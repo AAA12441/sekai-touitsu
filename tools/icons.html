@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>世界統一 アイコン一覧</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>*{box-sizing:border-box}body{margin:0;font:500 13px/1.4 "Hiragino Sans","Noto Sans JP",sans-serif}
+section{padding:18px 20px}.paper{background:#e2d9bd;color:#22231c}.dark{background:#141815;color:#e9e2ca}.red{background:#b22d1c;color:#fff}
+h1{font-size:20px;margin:0}h2{font-size:15px;margin:16px 0 6px;border-bottom:1px solid;padding-bottom:3px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.i{display:grid;justify-items:start;gap:4px}.s{display:flex;align-items:flex-end;gap:10px}code{opacity:.75;font-size:12px}
+svg{display:block}.a{width:16px}.b{width:24px}.c{width:96px}</style></head><body>
+<script src="../game/js/icons.js"></script><script>
+// 分類と日本語名。icons.js の全部を、16px・24px・96pxと3つの配色で並べる
+const L={'下のタブ':{nation:'国勢',research:'研究',general:'将軍',diplomacy:'外交',war:'戦況',log:'記録'},
+'上の表示と数値':{money:'資金',soldier:'兵士',tension:'世界の緊張',population:'人口',economy:'経済力',dead:'戦死',wounded:'負傷',captive:'捕虜'},
+'地域でできること':{draft:'徴兵',produce:'生産',move:'移動',attack:'攻撃',develop:'開発',building:'建物'},
+'建物':{fort:'砦',def:'防衛施設',hosp:'病院',brk:'兵舎',fac:'工場',lab:'研究所'},
+'外交':{good:'親善使節',aid:'資金援助',trade:'貿易協定',nap:'不可侵条約',ally:'同盟',call:'参戦要請',buy:'技術の購入',give:'技術の提供',peace:'講和',vassal:'属国化の要求',annex:'併合',declare:'宣戦布告',break:'同盟を解消'},
+'将軍の得意分野':{t_assault:'猛攻',t_guard:'鉄壁',t_plain:'機動戦',t_wild:'山野戦',t_city:'攻城',t_sea:'上陸戦',t_supply:'兵站',t_people:'人望'},
+'地図と操作':{home:'自国へ戻る',layers:'地図の表示切り替え',capital:'首都',capture:'占領',front:'前線',coalition:'包囲網',endturn:'ターン終了',settings:'設定'}};
+const named=Object.values(L).flatMap(Object.keys),rest=Object.keys(WU.GLYPH).filter(k=>!named.includes(k));if(rest.length)L['名前のないもの']=Object.fromEntries(rest.map(k=>[k,k]));
+const z=(k,c)=>WU.glyph(k).replace('class="gi"',`class="${c}"`);
+for(const[c,t]of[['paper','紙'],['dark','暗い帯'],['red','赤いボタン']])document.body.insertAdjacentHTML('beforeend',`<section class="${c}"><h1>${t}(${named.length}個)</h1>${Object.entries(L).map(([n,o])=>`<h2>${n}</h2><div class="g">${Object.entries(o).map(([k,v])=>`<div class="i"><div class="s">${z(k,'a')}${z(k,'b')}${z(k,'c')}</div><div>${v} <code>${k}</code></div></div>`).join('')}</div>`).join('')}</section>`);
+</script></body></html>
