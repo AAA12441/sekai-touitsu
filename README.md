@@ -27,4 +27,6 @@
 ## 注意
 国や地域の区切り、人口、兵力はゲーム用に簡略化した概数です。どの国の主張も支持しません。
 
+国旗:[flag-icons](https://github.com/lipis/flag-icons)(MIT License)。作り直しは `node tools/buildflags.js <flag-iconsのフォルダ>`
+
 地図データ:[Natural Earth](https://www.naturalearthdata.com/)(パブリックドメイン)

@@ -14,7 +14,9 @@ nav:['M2 21h58l-7 9H9zM18 14h20v7H18zM24 7h4v7h-4zM32 8h3v6h-3zM42 17h9v4h-9zM50
 const pick=(c,g)=>ART[c][Math.min(2,Math.floor((g-1)/2))];
 WU.icon=(c,g=1)=>`<svg viewBox="0 0 64 32" aria-hidden="true"><path d="${pick(c,g)}"/></svg>`;
 const pc={};WU.iconPath=(c,g=1)=>pc[c+Math.floor((g-1)/2)]||(pc[c+Math.floor((g-1)/2)]=new Path2D(pick(c,g)));
-WU.mark=(n,s)=>`<span class="em ${s?'s':''}" style="background:${WU.NAT[n][2]}">${WU.NAT[n][1]}</span>`;
+// 国旗。画像は1度だけスタイルに入れ、画面では国の記号で呼び出す
+{const st=document.createElement('style');st.textContent=Object.entries(WU.FLAG).map(([c,u])=>`.f-${c}{background-image:url("${u}")}`).join('\n');document.head.append(st)}
+WU.mark=(n,s)=>`<span class="em ${s?'s ':''}f-${n}" role="img" aria-label="${WU.NAT[n][0]}の国旗"></span>`;
 // 将軍の肖像。国の色を背にした影絵で、帽子・髪・襟を番号で組み合わせる
 WU.face=(c,x,s)=>{let h=x*7+3;for(const k of c)h=(h*31+k.charCodeAt(0))>>>0;const p=n=>{const v=h%n;h=Math.floor(h/n)+x*13+n;return v},cap=p(5),hair=p(4),col=p(3),ex=p(4),I='#17190f',S=['#e6d3a8','#d3b88a','#c4a677'][p(3)];
 const hat=['M13 17c0-9 22-9 22 0l2 3c-8-3-18-3-26 0z','M11 14c3-8 23-8 26 0l-2 5H13z','M14 18c-2-10 22-12 21-1l-3 1c-6-3-12-3-18 0z','M12 19c0-14 24-14 24 0l1 3H11z',''][cap],hr=['M15 20h2v7h-2zM31 20h2v7h-2z','M14 19h3v13l-4 2zM31 19h3l1 15-4-2z','M14 17c2-5 18-5 20 0v5l-3-3H17l-3 3z','M14 18c0-7 20-7 20 0l1 10-3-1-1-7H17l-1 7-3 1z'][hair];
