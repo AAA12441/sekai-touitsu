@@ -1,6 +1,6 @@
 // ゲームの計算(画面に依存しない)。状態 S はそのままJSONで保存できる
 (function(G){'use strict';
-const WU=G.WU,{NAT,CLS,COST,YEAR,TERR,LAW,POL,BLD,equip,TRAIT,genName,genCap}=WU,M=WU.MAP.reg;
+const WU=G.WU,{NAT,CLS,COST,YEAR,TERR,LAW,POL,BLD,TAC,equip,TRAIT,genName,genCap}=WU,M=WU.MAP.reg;
 const EQ=['at','art','arm','ftr','bmb','aa','nav'],RES=['inf',...EQ,'ind','gov'],CODES=Object.keys(NAT);
 const ID=Object.fromEntries(M.map((r,i)=>[r.n,i])),POPX={};
 for(const w of WU.POPS.split(/\s+/)){const q=w.match(/^(.*?)([\d.]+)$/);POPX[q[1]]=+q[2]}
@@ -69,13 +69,22 @@ const cat=k=>k==='arm'||k==='nav'?1:k==='ftr'||k==='bmb'?2:0;
 function side(f,sea){const u=[];for(const g of[f,...(f.co||[])]){const p=equip(g.n,'inf',g.inf).p;if(g.m>0)u.push({k:'inf',o:g.n,c:0,n:g.m,n0:g.m,s:p,h:.28*p,a:.02*p,m:1});
  for(const k in g.e){const q=eqOf(g.n,k);if(g.e[k]<=0||(q.cls==='nav'&&!sea))continue;u.push({k,o:g.n,c:cat(q.cls),n:g.e[k],n0:g.e[k],s:q.s,h:q.h,a:q.a,m:q.m,cl:q.cls})}}return u}
 const mass=(u,c)=>{let t=0;for(const x of u)if(c===undefined||x.c===c)t+=x.n*x.m;return t};
-// A,D:{n,m,e,inf,gen(率いる将軍)} ctx:{terr,fort,home,sea(0..1),dn} r:乱数関数かnull
+// 戦術の相性。a が d に勝てば1、負ければ-1、同じなら0。勝った側の攻撃は TACP[0] 倍、負けた側は TACP[1] 倍
+const TACS=Object.keys(TAC),TACP=[1.15,.87],versus=(a,d)=>!a||!d||a===d?0:TAC[a].beat===d?1:-1,tacP=v=>v>0?TACP[0]:v<0?TACP[1]:1;
+// どの戦術を選びやすいか(合計1)。装備・地形・将軍で偏る。画面の「敵の出方」はこの値そのもの
+const TACG={assault:'rush',plain:'rush',sea:'rush',city:'fire',supply:'fire',guard:'ambush',wild:'ambush'};
+function tacOdds(f,ctx,at){const u=side(f,ctx.sea>0),all=mass(u)||1,sh=(...c)=>{let t=0;for(const x of u)if(c.includes(x.cl))t+=x.n*x.m;return t/all},T=ctx.terr,w={rush:1,fire:1,ambush:1};
+ w.rush+=Math.min(1,sh('arm')*3);w.fire+=Math.min(1,sh('art','bmb','nav')*5);if(at)w.rush+=.4;else w.ambush+=.3;
+ if(T==='p'||T==='d')w.rush+=.4;else if('fmj'.includes(T))w.ambush+=.6;else if(T==='c')w[at?'fire':'ambush']+=.4;
+ if(f.gen&&TACG[f.gen.tr])w[TACG[f.gen.tr]]+=1;const s=w.rush+w.fire+w.ambush;for(const k in w)w[k]/=s;return w}
+const drawTac=(o,z)=>{for(const k of TACS)if((z-=o[k])<0)return k;return TACS[2]};
+// A,D:{n,m,e,inf,gen(率いる将軍),tac(戦術。なければ相性なし)} ctx:{terr,fort,home,sea(0..1),dn} r:乱数関数かnull
 function sim(A,D,ctx,r){
  const a=side(A,ctx.sea>0),d=side(D,ctx.sea>0),a0=mass(a),d0=mass(d),T=TERR[ctx.terr],out=[];
  const share=(u,cl)=>{let t=0;for(const x of u)if(x.cl===cl)t+=x.n*x.m;return t/(mass(u)||1)};
  const siege=Math.min(.7,(share(a,'art')+share(a,'bmb'))*2.5),nv=share(a,'nav')/(share(a,'nav')+share(d,'nav')+.02);
  const am=1-ctx.sea*(.74-.5*nv),dm=1.1*T[1]*(1+.22*ctx.fort*(1-siege))*(1+.08*(ctx.def||0))*(ctx.home?1.1:1);
- const ga=genMod(A.gen,ctx,true),gd=genMod(D.gen,ctx,false);
+ const ga=genMod(A.gen,ctx,true),gd=genMod(D.gen,ctx,false),vs=versus(A.tac,D.tac),ta=tacP(vs),td=tacP(-vs);
  const la=r?.9+r()*.2:1,ld=r?.9+r()*.2:1;
  const men=u=>u.reduce((t,x)=>x.k==='inf'?t+x.n:t,0);
  out.push([men(a),men(d),1,1]);let win=d0<=0;
@@ -83,7 +92,7 @@ function sim(A,D,ctx,r){
   for(const x of from){const f=x.n*(x.cl==='arm'?tank:1);dg[0]+=f*x.s*sh[0];dg[1]+=f*x.h*sh[1];dg[2]+=f*x.a*sh[2]}
   return dg.map((v,c)=>{const cm=mass(to,c);return cm?Math.min(.5,v*mod*rr*.075/cm):0})};
  if(!win&&a0>0)for(let t=0;t<16;t++){
-  const fd=hit(a,d,am*la*ga.p,r?.8+r()*.4:1,T[2]),fa=hit(d,a,dm*ld*gd.p,r?.8+r()*.4:1,1);
+  const fd=hit(a,d,am*la*ga.p*ta,r?.8+r()*.4:1,T[2]),fa=hit(d,a,dm*ld*gd.p*td,r?.8+r()*.4:1,1);
   for(const x of d)x.n*=1-fd[x.c]*gd.l;for(const x of a)x.n*=1-fa[x.c]*ga.l;
   const pa=mass(a)/a0,pd=mass(d)/d0;out.push([Math.round(men(a)),Math.round(men(d)),pa,pd]);
   if(pd<.35&&pd<pa){win=true;break}if(pa<.5)break}
@@ -113,8 +122,9 @@ const pledge=(z,t)=>S.pl[z+'|'+t];
 const coSrc=(n,t)=>partners(n,t).filter(z=>pledge(z,t)).flatMap(z=>coRegs(z,t).map(i=>[i,pledge(z,t).p]));
 const defender=t=>{const r=S.R[t];return{n:r.o,m:r.m,e:r.e,inf:S.N[r.o].rs.inf,gen:guardOf(t)}};
 const ctxOf=(t,sea)=>({terr:M[t].t,fort:S.R[t].f,def:lvl(t,'def'),home:M[t].g===S.R[t].o,sea});
-function forecast(n,src,t,N=60,gid){const g=gather(n,src,t,gid),D=defender(t),c=ctxOf(t,g.sea);if(!g.A.m)return null;
- const back=s=>s.a.m+Object.values(s.co).reduce((a,x)=>a+x.m,0);let w=0,h=0,rk=0,la=[],ld=[];const rr=Math.random;for(let k=0;k<N;k++){const s=sim(g.A,D,c,rr);if(s.win)w++;h+=holdP(s,c,g.tm,D.m);rk+=genRisk(s.win,1-back(s)/g.tm);la.push(g.tm-back(s));ld.push(D.m-s.d.m)}
+// tac:攻める側の戦術。決まっていなければ、選びやすさどおりに混ぜる。守る側はいつも混ぜる
+function forecast(n,src,t,N=60,gid,tac){const g=gather(n,src,t,gid),D=defender(t),c=ctxOf(t,g.sea);if(!g.A.m)return null;
+ const back=s=>s.a.m+Object.values(s.co).reduce((a,x)=>a+x.m,0);let w=0,h=0,rk=0,la=[],ld=[];const rr=Math.random,odds=tacOdds(D,c,false),aodds=tacOdds(g.A,c,true);for(let k=0;k<N;k++){D.tac=drawTac(odds,(k+.5)/N);g.A.tac=tac||drawTac(aodds,rr());const s=sim(g.A,D,c,rr);if(s.win)w++;h+=holdP(s,c,g.tm,D.m);rk+=genRisk(s.win,1-back(s)/g.tm);la.push(g.tm-back(s));ld.push(D.m-s.d.m)}
  la.sort((a,b)=>a-b);ld.sort((a,b)=>a-b);const q=(a,p)=>a[Math.floor((a.length-1)*p)],p=w/N;
  const lab=p>=.95?'圧倒的優勢':p>=.75?'優勢':p>=.55?'やや優勢':p>=.4?'互角':p>=.2?'劣勢':p>=.05?'かなり劣勢':'絶望的';
  const why=g.A.co.length?[[1,g.A.co.map(c=>nm(c.n)).join('、')+'の部隊が加わる']]:[],GA=g.A.gen,GD=D.gen,P=(u,f)=>u.reduce((s,x)=>s+f(x),0),a=side(g.A,g.sea>0),d=side(D,g.sea>0);
@@ -127,7 +137,7 @@ function forecast(n,src,t,N=60,gid){const g=gather(n,src,t,gid),D=defender(t),c=
  if(dt>mass(d)*.12&&ah<dt*.3)why.push([-1,'敵の戦車を止める対戦車兵器が足りない']);if(at>mass(a)*.12&&dh>at*.35)why.push([-1,'敵の対戦車兵器が多い']);
  cmp(P(a,x=>x.n*x.a),P(d,x=>x.n*x.a),'制空・防空で上回る','制空・防空で劣る',1.6);
  if(g.sea>0)why.push([-1,'海を渡る攻撃で不利']);const T=TERR[c.terr];if(T[1]>1.1)why.push([-1,T[0]+'は守る側が有利']);if(c.fort)why.push([-1,'砦がある(段階'+c.fort+')']);if(c.def)why.push([-1,'防衛施設がある(段階'+c.def+')']);if(c.home)why.push([-1,'敵は本土を守っている']);
- return{p,take:h/N,label:lab,la:[q(la,.1),q(la,.9)],ld:[q(ld,.1),q(ld,.9)],why,am:g.tm,own:g.A.m,co:g.A.co.map(c=>[c.n,c.m]),dm:D.m,ae:g.A.e,de:D.e,gen:GA,dgen:GD,risk:GA?rk/N:0}}
+ return{p,take:h/N,label:lab,la:[q(la,.1),q(la,.9)],ld:[q(ld,.1),q(ld,.9)],why,am:g.tm,own:g.A.m,co:g.A.co.map(c=>[c.n,c.m]),dm:D.m,ae:g.A.e,de:D.e,gen:GA,dgen:GD,odds,aodds,risk:GA?rk/N:0}}
 const sub=(r,f)=>{r.m-=f.m;for(const k in f.e){r.e[k]-=f.e[k];if(r.e[k]<=0)delete r.e[k]}};
 const add=(r,f,fresh)=>{r.m+=f.m;if(fresh)r.fm+=f.m;for(const k in f.e)if(f.e[k]>0){r.e[k]=(r.e[k]||0)+f.e[k];if(fresh)r.fe[k]=(r.fe[k]||0)+f.e[k]}};
 const clean=r=>{r.m=Math.max(0,Math.round(r.m));r.fm=Math.min(r.fm,r.m);for(const k in r.fe)if(!(k in r.e))delete r.fe[k];else r.fe[k]=Math.min(r.fe[k],r.e[k])};
@@ -145,7 +155,9 @@ const wounded=n=>regs(n).reduce((a,i)=>a+S.R[i].w,0);
 // n が foe との戦争で出した [戦死,負傷,捕虜] を S.ws[2国の組] に足していく。戦争が終わると消える
 function toll(n,foe,c){S.N[n].kd+=c[0];S.dd+=c[0];const k=K(n,foe);if(!(k in S.war))return;let w=S.ws[k];if(!w||w.t!==S.war[k])w=S.ws[k]={t:S.war[k]};w[n]=(w[n]||[0,0,0]).map((x,j)=>x+c[j])}
 const split=l=>{const w=Math.round(l*(HURT[0]+(HURT[1]-HURT[0])*rnd()));return[l-w,w,0]};
-function attack(n,src,t,land,gid){const g=gather(n,src,t,gid);if(!g.A.m)return null;const D=defender(t),o=D.n,c=ctxOf(t,g.sea);if(!war(n,o)||g.A.co.some(z=>!war(z.n,o)))return null;
+// tac:攻める側の戦術 dtac:守る側の戦術。渡さなければ、選びやすさに従ってくじで決まる
+function attack(n,src,t,land,gid,tac,dtac){const g=gather(n,src,t,gid);if(!g.A.m)return null;const D=defender(t),o=D.n,c=ctxOf(t,g.sea);if(!war(n,o)||g.A.co.some(z=>!war(z.n,o)))return null;
+ g.A.tac=TAC[tac]?tac:drawTac(tacOdds(g.A,c,true),rnd());D.tac=TAC[dtac]?dtac:drawTac(tacOdds(D,c,false),rnd());
  const s=sim(g.A,D,c,rnd),de0={...D.e},ae0={...g.A.e},R=S.R,out={[n]:s.a,...s.co},tot={[n]:g.A},isN=k=>k.startsWith('nav');for(const z of g.A.co)tot[z.n]=z;for(const[i,f]of g.parts)sub(R[i],f);
  const GA=g.A.gen,GD=D.gen,gr={};if(GA)GA.f=S.t; // 将軍は1か月に1回だけ攻撃を率いる
  const lost=Object.fromEntries(Object.keys(tot).map(z=>[z,tot[z].m-out[z].m])),lossA=Object.values(lost).reduce((a,b)=>a+b,0);let lossD=D.m-s.d.m,esc=null;
@@ -167,7 +179,7 @@ function attack(n,src,t,land,gid){const g=gather(n,src,t,gid);if(!g.A.m)return n
  if(real){scout(n,t,s.win);if(S.N[o].al)scout(o,t,!s.win)}
  const wa=(x,l)=>{const y=S.N[x];y.we=clamp(y.we+Math.min(4,l/(y.pk||1)*25),0,100);y.ls+=l};for(const z in lost)wa(z,lost[z]);if(S.N[o].al)wa(o,lossD);
  for(const z of g.A.co)addRel(n,z.n,s.win?4:-3);
- const res={win:s.win,took,rounds:s.rounds,a:n,d:o,t,am:g.tm,dm:D.m,lossA,lossD,cas:{a:cas[n],d:cd},ae:ae0,de:de0,ae1:s.a.e,de1:took?{}:s.d.e,esc,sea:g.sea>0,co:g.A.co.map(z=>({n:z.n,m:z.m,loss:lost[z.n]})),to:w,gen:gr},cn=g.A.co.map(z=>nm(z.n)).join('・');
+ const res={win:s.win,took,rounds:s.rounds,a:n,d:o,t,am:g.tm,dm:D.m,lossA,lossD,cas:{a:cas[n],d:cd},ae:ae0,de:de0,ae1:s.a.e,de1:took?{}:s.d.e,esc,sea:g.sea>0,co:g.A.co.map(z=>({n:z.n,m:z.m,loss:lost[z.n]})),to:w,gen:gr,tac:{a:g.A.tac,d:D.tac,v:versus(g.A.tac,D.tac)}},cn=g.A.co.map(z=>nm(z.n)).join('・');
  if(tot[S.me]||o===S.me)log(o===S.me?`${nm(n)}${cn?`と${cn}の連合軍`:''}が${M[t].n}を攻撃。${took?'奪われた':s.win?'敗れたが、占領は防いだ':'守り抜いた'}(味方の損害${fmt(lossD)}・敵の損害${fmt(lossA)})`:`${cn?'連合軍による':''}${M[t].n}への攻撃は${took?'成功':s.win?'勝ったが、占領できず引き揚げた':'失敗'}(味方の損害${fmt(lossA)}・敵の損害${fmt(lossD)})`,o===S.me?1:0,[n,o]);
  if(took&&S.N[o].al&&S.N[o].cl&&t===CAP0[o]&&o!==S.me){const p=surrender(o),ok=rnd()*100<p;res.sur={p,ok};if(ok)capitulate(o);else log(`${nm(o)}は首都を失っても降伏せず、${M[S.N[o].cap].n}へ政府を移した`,1,[n,o])}
  res.dead=!S.N[o].al;return res}
@@ -358,13 +370,16 @@ function aiMove(n){const R=regs(n),own=new Set(R),fr=fronts(n,R);if(!fr.length)r
   if(D>0){let j=i;for(let s=0;s<3;s++){const c=nb(j).filter(b=>own.has(b)&&d.get(b)<d.get(j)&&(s===0||!isSea(j,b)));if(!c.length)break;j=c.sort((a,b)=>(need.get(b)||0)-(need.get(a)||0))[0];if(d.get(j)===0)break}
    const keep=Math.max(Math.min(r.m*.1,4000),S.N[n].cap===i?r.m*.45:0),p=1-keep/r.m;if(j!==i&&p>.15)move(i,j,p)}
   else{const j=nb(i).filter(b=>own.has(b)&&need.has(b)).sort((a,b)=>need.get(b)-need.get(a))[0];if(j!==undefined&&need.get(j)>need.get(i)*2.2&&need.get(i)<.7)move(i,j,.35)}}}
-function aiAttack(n,cap=8){const tg=new Map(),bold=n===S.me?1:1+(S.dif-1)*.06;for(const i of regs(n))for(const j of nb(i))if(war(n,S.R[j].o)){if(!tg.has(j))tg.set(j,[]);tg.get(j).push(i)}
+// 自国が攻められて、守りの戦術を任せていないときは {def:1,…} を渡して止まる。next(戦術) で続き、結果を {res} で渡す
+const asks=(t,g,D)=>S.R[t].o===S.me&&!(S.auto&&S.auto.def)&&Math.min(g.tm,D.m)>=100&&Math.min(g.tm,D.m)>.08*Math.max(g.tm,D.m);
+function* aiAttackG(n,cap=8){const tg=new Map(),bold=n===S.me?1:1+(S.dif-1)*.06;for(const i of regs(n))for(const j of nb(i))if(war(n,S.R[j].o)){if(!tg.has(j))tg.set(j,[]);tg.get(j).push(i)}
  const L=[...tg].map(([t,s])=>[t,s,value(t)*(S.N[S.R[t].o].cap===t?2:1)/(1+strength(S.R[t].o,S.R[t].m,S.R[t].e)/40000)]).sort((a,b)=>b[2]-a[2]).slice(0,40);let c=0;
  for(const[t,s]of L){if(c>=cap)break;if(!war(n,S.R[t].o))continue;const src=s.filter(i=>S.R[i].o===n&&S.R[i].m-S.R[i].fm>150).map(i=>[i,.88]);if(!src.length)continue;
   const gid=genBest(n,src.map(x=>x[0]),t);let g=gather(n,src,t,gid);if(!g.A.m||g.A.m<300&&S.R[t].m>50)continue;const D=defender(t);let sm=sim(g.A,D,ctxOf(t,g.sea),null);
   // 1国で勝てないときは、同じ敵と戦う同盟国に出兵を頼む
   if(!sm.win&&sm.pd<.85&&n!==S.me){const h=partners(n,t).filter(z=>z!==S.me&&war(z,S.R[t].o)&&rnd()*100<coChance(n,z,t,'ask'));if(h.length){for(const z of h)for(const i of coRegs(z,t))src.push([i,.45]);g=gather(n,src,t,gid);sm=sim(g.A,D,ctxOf(t,g.sea),null)}}
-  const shy=agg(n)<50&&n!==S.me&&M[t].g!==n;if(sm.win&&sm.pa*bold>(shy?.74:.66)){attack(n,src,t,undefined,gid);c++}}}
+  const shy=agg(n)<50&&n!==S.me&&M[t].g!==n;if(sm.win&&sm.pa*bold>(shy?.74:.66)){let dt;if(asks(t,g,D))dt=yield{def:1,n,src,t,gid};const res=attack(n,src,t,undefined,gid,undefined,dt);c++;if(res&&dt)yield{res}}}}
+function aiAttack(n,cap){for(const _ of aiAttackG(n,cap));}
 function aiDip(n){const x=S.N[n],E=enemies(n),ag=agg(n);x.dn={};
  if(E.length&&!x.vs)for(const e of E){if(S.N[e].vs)continue;const d=S.t-S.war[K(n,e)];if(d>10&&rnd()<.12){const want=chance('peace',e,n);if(rnd()*100<want){if(e===S.me){if(!S.of.some(o=>o.f===n))S.of.push({f:n,ty:'peace'})}else if(rnd()*100<chance('peace',n,e))peace(n,e)}}}
  if(x.vs){if(pwr(n)>pwr(x.vs)*.8&&rnd()<.08){log(`${nm(n)}が${nm(x.vs)}からの独立を宣言した`,1,[n,x.vs]);x.vs=null}return}
@@ -386,10 +401,10 @@ function monthly(n){const x=S.N[n],inc=income(n);x.mo+=inc.net*(n===S.me?1:[.8,1
  x.we=clamp(x.we+(enemies(n).length?.5:-2.5),0,100);x.dn={};
  for(const i of regs(n)){const r=S.R[i];heal(i);r.pop*=1.0008;r.dr*=.9985;}}
 function check(){if(S.end)return S.end;if(!S.N[S.me].al)S.end='lose';else if(alive().every(n=>n===S.me||S.N[n].vs===S.me))S.end='win';return S.end}
-function* turnSteps(){ // UIが途中経過を出せるよう、国ごとに区切る
+function* turnSteps(){ // 国の記号か、守りの戦術の問い合わせ(aiAttackG)を渡す。 UIが途中経過を出せるよう、国ごとに区切る
  const me=S.me;if(S.auto.econ)aiEcon2();if(S.auto.move)aiMove(me);const mark=S.lc||0;
  const od=alive().filter(n=>n!==me);for(let i=od.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[od[i],od[j]]=[od[j],od[i]]}
- for(const n of od){if(!S.N[n].al)continue;aiDip(n);if(!S.N[n].al)continue;aiEcon(n);if(enemies(n).length){aiAttack(n,1+Math.floor(S.N[n].v/50));if(S.N[n].al)aiMove(n)}yield n}
+ for(const n of od){if(!S.N[n].al)continue;aiDip(n);if(!S.N[n].al)continue;aiEcon(n);if(enemies(n).length){yield* aiAttackG(n,1+Math.floor(S.N[n].v/50));if(S.N[n].al)aiMove(n)}yield n}
  for(const n of alive()){if(n===me)continue;const p=surrender(n);if(p&&rnd()*100<p*.35)capitulate(n)}
  S.t++;arrive();genArrive();for(const n of alive())monthly(n);for(const r of S.R){r.fm=0;r.fe={}}
  tension(-.9);refresh();for(const k in S.nap)if(S.nap[k]<=S.t)delete S.nap[k];for(const k in S.ws)if(S.ws[k].t!==S.war[k])delete S.ws[k];S.of=S.of.filter(o=>S.N[o.f].al);
@@ -419,5 +434,5 @@ function newGame(me,dif=1,seed){S={v:2,t:0,me,dif,sd:seed===undefined?(Math.rand
  log(`${nm(me)}の指揮を始めた。世界統一を目指そう`,1,[me]);S.hist.push([S.N[me].v,regs(me).length]);return S}
 const load=o=>{if(!o||o.v!==2||!Array.isArray(o.R)||o.R.length!==M.length||!NAT[o.me])throw Error('保存データを読めません');oc=null;o.mv=o.mv||[];S=fill(o);if(!o.G){Object.assign(o,{G:{},gu:{},gk:0,gd:[],ev:[],co:null,cx:o.t+6});genInit()}return S};
 Object.defineProperty(WU,'S',{get:()=>S});
-Object.assign(WU,{lvl,bslots,bcost,canRaise,raise,raze,BMAX,care,healing,wounded,TERM,partners,coRegs,coChance,coCost,coAsk,coSrc,pledge,agg,M,ID,HOME,CAP0,EQ,RES,CODES,ACT,newGame,load,rel,war,ally,nap,trade,friend,enemies,allies,vassals,alive,regs,nb,isSea,year,month,nm,resist,value,income,rpoints,tCost,eqOf,quota,draft,DRAFT,lawReq,setLaw,build,fort,fortCost,develop,devCost,best,strength,power,sim,movable,take,gather,forecast,attack,surrender,surrenderParts,capitulate,reach,move,arrive,turns,dist,overseas,marching,men,chance,price,can,act,answer,declare,peace,turnSteps,endTurn,refresh,check,fmt,aiAttack,aiMove,aiEcon,addRel,capture,GSLOT,LVX,gens,gname,ready,slots,genAt,guardOf,genMod,genRisk,genMove,genBest,hire,recruit,scout,coal,coalLim,infl,coalStep,coalLeave,genArrive});
+Object.assign(WU,{TACS,TACP,versus,tacOdds,lvl,bslots,bcost,canRaise,raise,raze,BMAX,care,healing,wounded,TERM,partners,coRegs,coChance,coCost,coAsk,coSrc,pledge,agg,M,ID,HOME,CAP0,EQ,RES,CODES,ACT,newGame,load,rel,war,ally,nap,trade,friend,enemies,allies,vassals,alive,regs,nb,isSea,year,month,nm,resist,value,income,rpoints,tCost,eqOf,quota,draft,DRAFT,lawReq,setLaw,build,fort,fortCost,develop,devCost,best,strength,power,sim,movable,take,gather,forecast,attack,surrender,surrenderParts,capitulate,reach,move,arrive,turns,dist,overseas,marching,men,chance,price,can,act,answer,declare,peace,turnSteps,endTurn,refresh,check,fmt,aiAttack,aiMove,aiEcon,addRel,capture,GSLOT,LVX,gens,gname,ready,slots,genAt,guardOf,genMod,genRisk,genMove,genBest,hire,recruit,scout,coal,coalLim,infl,coalStep,coalLeave,genArrive});
 })(globalThis);
