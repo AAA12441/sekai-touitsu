@@ -20,6 +20,7 @@
 
 ## 開発
 - 戦闘の絵:兵士・兵器・草木・爆発は `game/js/pixelart.js`、舞台と動きは `game/js/battlescene.js`。画像ファイルは使わず、起動後に点を打って作る
+- 兵器の絵:`game/js/weapons.js`。名前と世代から42種類の絵を選ぶ。形を直すときは `tools/buildweapons.js` を編集し、`npm i --no-save polygon-clipping` のあと `node tools/buildweapons.js` で書き出す
 - テスト:`node --test tools/test.js`
 - 地図の作り直し:`node tools/buildmap.js <Natural Earth のデータを置いたフォルダ>`(`ne_10m_admin_1_states_provinces.geojson` を `admin1.geojson`、`ne_50m_lakes.geojson` を `lakes.geojson` という名前で置く)
 - 制作の元になった指示:[制作プロンプト.md](制作プロンプト.md)
