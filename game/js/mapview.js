@@ -13,11 +13,11 @@ const cells=[thin,full].map(A=>{const c=[];return i=>c[i]||(c[i]=(()=>{const q=n
 const span=M.map(r=>Math.max(...r.r.map(g=>{const p=ringPts(g,thin);let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const[x,y]of p){a=Math.min(a,x);b=Math.max(b,x);c=Math.min(c,y);d=Math.max(d,y)}return Math.sqrt((b-a)*(d-c))})));
 const lakes=D.lakes.map(poly),decor=D.decor.map(([i,L])=>[i,L.map(poly)]),dot=M.map((r,i)=>r.k===1),dotR=5;
 const V={x:10,y:-40,z:3,mode:0,sel:-1,tg:null,src:null,ready:false};let W=0,H=0,dp=1,base=null,dirty=true,raf=0,idle=0,moving=false;
-const MODES=['国別','友好','反乱','人口'];
+const MODES=['国別','友好','人口'];
 const mix=(a,b,t)=>{const h=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),p=h(a),q=h(b);return`rgb(${p.map((v,i)=>Math.round(v+(q[i]-v)*t))})`};
-function color(i){const S=WU.S,r=S?S.R[i]:{o:M[i].o,u:0,pop:1},o=r.o;if(!S||V.mode===0)return S&&r.u>30?mix(WU.NAT[o][2],'#3a2a22',.22):WU.NAT[o][2];
+function color(i){const S=WU.S,r=S?S.R[i]:{o:M[i].o,pop:1},o=r.o;if(!S||V.mode===0)return WU.NAT[o][2];
  if(V.mode===1){if(o===S.me)return'#d9b24a';if(WU.war(o,S.me))return'#a93222';if(WU.friend(o,S.me))return'#4d7a99';const v=WU.rel(o,S.me);return v>=0?mix('#b9b292','#5b8a55',Math.min(1,v/70)):mix('#b9b292','#b06a3a',Math.min(1,-v/60))}
- if(V.mode===2)return mix('#b9b292','#a32a1a',Math.min(1,r.u/80));return mix('#c6bf9f','#2f4a3a',Math.min(1,Math.log10(1+r.pop*4)/2.3))}
+ return mix('#c6bf9f','#2f4a3a',Math.min(1,Math.log10(1+r.pop*4)/2.3))}
 const shape=i=>{if(dot[i]&&span[i]*V.z<14){const q=new Path2D();q.arc(M[i].x,M[i].y,dotR/V.z,0,7);return q}return cells[V.z>=9?1:0](i)};
 function drawBase(){const w=W*1.5,h=H*1.5;off.width=w*dp;off.height=h*dp;base={x:V.x,y:V.y,z:V.z,w,h};const c=ox,z=V.z;c.setTransform(dp,0,0,dp,0,0);const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#20393a');g.addColorStop(1,'#162829');c.fillStyle=g;c.fillRect(0,0,w,h);
  c.translate(w/2,h/2);c.scale(z,z);c.translate(-V.x,-V.y);c.lineJoin='round';const px=1/z,S=WU.S,A=z>=9?full:thin,cell=cells[z>=9?1:0],vx=[V.x-w/2/z,V.y-h/2/z,V.x+w/2/z,V.y+h/2/z],inv=b=>b[0]<vx[2]&&b[2]>vx[0]&&b[1]<vx[3]&&b[3]>vx[1];
