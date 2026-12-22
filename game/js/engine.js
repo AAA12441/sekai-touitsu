@@ -34,6 +34,7 @@ function income(n){const x=S.N[n];let g=0;for(const i of regs(n))g+=value(i)*150
  const base=g*(1+.08*x.rs.ind)*lawPen(n);let tr=0;for(const o of listOf(S.tr,n))tr+=90*Math.sqrt(Math.min(x.v||1,S.N[o].v||1));
  let tb=0;for(const v of vassals(n))tb+=(S.N[v].v||1)*150*.2;if(x.vs)tb-=base*.2;
  let up=0;for(const i of regs(n)){const r=S.R[i];up+=r.m*.0012;for(const k in r.e)up+=r.e[k]*eqOf(n,k).c*.008}
+ for(const f of marching(n)){up+=f.m*.0012;for(const k in f.e)up+=f.e[k]*eqOf(n,k).c*.008}
  let pc=0;for(const p in x.pol)if(x.pol[p])pc+=base*POL[p].c;
  const rs=Math.max(0,base*x.rp/100);
  return{base,trade:tr,trib:tb,up,pol:pc,res:rs,net:base+tr+tb-up-pc-rs}}
@@ -54,7 +55,7 @@ const best=(n,c)=>c+S.N[n].rs[c];
 
 /* ---- 戦闘 ---- */
 const strength=(n,m,e)=>{let p=m*equip(n,'inf',S.N[n].rs.inf).p;for(const k in e){if(k.startsWith('nav'))continue;const q=eqOf(n,k);p+=e[k]*(q.s*.45+q.h*.3+q.a*.25+q.m*.2)}return p};
-const power=n=>regs(n).reduce((a,i)=>a+strength(n,S.R[i].m,S.R[i].e),0);
+const power=n=>regs(n).reduce((a,i)=>a+strength(n,S.R[i].m,S.R[i].e),0)+marching(n).reduce((a,f)=>a+strength(n,f.m,f.e),0);
 const cat=k=>k==='arm'||k==='nav'?1:k==='ftr'||k==='bmb'?2:0;
 function side(f,sea){const u=[];for(const g of[f,...(f.co||[])]){const p=equip(g.n,'inf',g.inf).p;if(g.m>0)u.push({k:'inf',o:g.n,c:0,n:g.m,n0:g.m,s:p,h:.28*p,a:.02*p,m:1});
  for(const k in g.e){const q=eqOf(g.n,k);if(g.e[k]<=0||(q.cls==='nav'&&!sea))continue;u.push({k,o:g.n,c:cat(q.cls),n:g.e[k],n0:g.e[k],s:q.s,h:q.h,a:q.a,m:q.m,cl:q.cls})}}return u}
@@ -145,10 +146,10 @@ const fmt=x=>Math.round(x).toLocaleString('ja-JP');
 
 /* ---- 降伏・滅亡 ---- */
 function surrenderParts(n){const x=S.N[n];let h=0,t=0;for(let i=0;i<M.length;i++)if(S.own0[i]===n){const w=M[i].v*(HOME[i]?1:.35);t+=w;if(S.R[i].o===n)h+=w}
- const lost=t?1-h/t:0,army=regs(n).reduce((a,i)=>a+S.R[i].m,0),ad=1-Math.min(1,army/(x.pk||1));return{lost,cl:!!x.cl,we:x.we,ad,rs:resist(n)}}
+ const lost=t?1-h/t:0,army=men(n),ad=1-Math.min(1,army/(x.pk||1));return{lost,cl:!!x.cl,we:x.we,ad,rs:resist(n)}}
 function surrender(n){const p=surrenderParts(n);if(!enemies(n).length||(p.lost<.1&&!p.cl))return 0;
  return Math.round(clamp((p.lost*75+(p.cl?20:0)+p.we*.25+p.ad*15)*(1.25-p.rs/100)-8,0,95))}
-function unlink(n){for(const T of[S.war,S.al,S.nap,S.tr])for(const k in T)if(other(k,n))delete T[k];for(const v of CODES)if(S.N[v].vs===n)S.N[v].vs=null;S.of=S.of.filter(o=>o.f!==n)}
+function unlink(n){for(const T of[S.war,S.al,S.nap,S.tr])for(const k in T)if(other(k,n))delete T[k];for(const v of CODES)if(S.N[v].vs===n)S.N[v].vs=null;S.of=S.of.filter(o=>o.f!==n);S.mv=S.mv.filter(f=>f.n!==n)}
 function destroy(n,by){const x=S.N[n];if(!x.al)return;x.al=0;x.vs=null;x.q=[];unlink(n);tension(.4);log(`${nm(n)}が滅亡した`,1,[n,by])}
 function capitulate(n){const sc={};for(let i=0;i<M.length;i++)if(S.own0[i]===n&&S.R[i].o!==n&&war(S.R[i].o,n))sc[S.R[i].o]=(sc[S.R[i].o]||0)+value(i);
  for(const e of enemies(n))sc[e]=(sc[e]||0)+S.N[e].v*.12;let w=Object.keys(sc).sort((a,b)=>sc[b]-sc[a])[0]||enemies(n).sort((a,b)=>S.N[b].v-S.N[a].v)[0];if(!w)return;if(S.N[w].vs&&S.N[S.N[w].vs].al)w=S.N[w].vs;
@@ -156,8 +157,27 @@ function capitulate(n){const sc={};for(let i=0;i<M.length;i++)if(S.own0[i]===n&&
  x.vs=null;x.q=[];unlink(n);tension(2)}
 
 /* ---- 移動 ---- */
-function reach(i,max=4){const n=S.R[i].o,d=new Map([[i,0]]),q=[i];while(q.length){const a=q.shift();for(const b of nb(a)){if(S.R[b].o!==n)continue;const c=d.get(a)+(isSea(a,b)?2:1);if(c<=max&&(!d.has(b)||c<d.get(b))){d.set(b,c);q.push(b)}}}d.delete(i);return d}
-function move(i,j,pct){const f=take(i,pct);if(!f.m&&!Object.keys(f.e).length)return false;if(!M[j].s.length)for(const k in f.e)if(k.startsWith('nav'))delete f.e[k];sub(S.R[i],f);add(S.R[j],f,true);clean(S.R[i]);clean(S.R[j]);return f}
+// 1ターンで進める距離は約2000km。陸続きでない(海を隔てた)地域へは1ターン余計にかかる
+const LEG=2000,SEA=1,RAD=Math.PI/180,POS=M.map(r=>[r.x*RAD,(Math.atan(Math.exp(-r.y*RAD*.8))-Math.PI/4)/.4]);
+const LAND=(()=>{const c=M.map(()=>-1);M.forEach((_,i)=>{if(c[i]>=0)return;c[i]=i;const q=[i];while(q.length)for(const b of M[q.pop()].a)if(c[b]<0){c[b]=i;q.push(b)}});return c})();
+const overseas=(i,j)=>LAND[i]!==LAND[j];
+function dist(i,j){const[a,b]=POS[i],[c,d]=POS[j],h=Math.sin((d-b)/2)**2+Math.cos(b)*Math.cos(d)*Math.sin((c-a)/2)**2;return 12742*Math.asin(Math.min(1,Math.sqrt(h)))}
+const turns=(i,j)=>Math.max(1,Math.ceil(dist(i,j)/LEG))+(overseas(i,j)?SEA:0);
+// 移動できる地域と、かかるターン数
+const reach=i=>new Map(regs(S.R[i].o).filter(j=>j!==i).map(j=>[j,turns(i,j)]));
+const marching=n=>S.mv.filter(f=>f.n===n),men=n=>regs(n).reduce((a,i)=>a+S.R[i].m,0)+marching(n).reduce((a,f)=>a+f.m,0);
+// 1ターンの移動はすぐ着いて来月から動ける。それより遠いと S.mv に入り、t の月に着く
+function move(i,j,pct){const n=S.R[i].o;if(i===j||S.R[j].o!==n)return false;const f=take(i,pct);if(!M[j].s.length)for(const k in f.e)if(k.startsWith('nav'))delete f.e[k];if(!f.m&&!Object.keys(f.e).length)return false;
+ const k=turns(i,j);sub(S.R[i],f);clean(S.R[i]);if(k>1)S.mv.push({n,i,j,m:f.m,e:f.e,t:S.t+k});else{add(S.R[j],f,true);clean(S.R[j])}return f}
+// 着く月になった部隊を降ろす。行き先を失っていたら、そこから一番近い自国の地域へ向かい直す
+function arrive(){const go=[],got=new Map();for(const f of S.mv){if(f.t>S.t){go.push(f);continue}
+  if(S.R[f.j].o===f.n){add(S.R[f.j],f);clean(S.R[f.j]);if(f.n===S.me)got.set(f.j,(got.get(f.j)||0)+f.m);continue}
+  const near=L=>L.sort((a,b)=>dist(f.j,a)-dist(f.j,b))[0],to=near(regs(f.n));if(to===undefined)continue;
+  const e={},nv={};for(const k in f.e)(k.startsWith('nav')&&!M[to].s.length?nv:e)[k]=f.e[k];const send=(j,m,e)=>go.push({n:f.n,i:f.j,j,m,e,t:S.t+turns(f.j,j)});
+  if(f.m||Object.keys(e).length)send(to,f.m,e);
+  if(Object.keys(nv).length){const p=near(regs(f.n).filter(i=>M[i].s.length));if(p!==undefined)send(p,0,nv)} // 艦艇は海に面した地域へ
+  if(f.n===S.me)log(`${M[f.j].n}を失ったため、移動中の部隊は${M[to].n}へ向かい直した`,1,[f.n])}
+ S.mv=go;for(const[j,m]of got)log(`${M[j].n}に${m?fmt(m)+'人の部隊':'装備'}が着いた`,S.auto.move?0:1,[S.me])}
 
 /* ---- 外交 ---- */
 const ACT={good:'親善使節',aid:'資金援助',trade:'貿易協定',nap:'不可侵条約',ally:'同盟',call:'参戦要請',buy:'技術の購入',give:'技術の提供',peace:'講和',vassal:'属国化の要求',annex:'併合',war:'宣戦布告',brk:'同盟を解消'};
@@ -201,7 +221,7 @@ function agree(ty,a,b,cls){const k=K(a,b);if(ty==='trade'){S.tr[k]=1;addRel(a,b,
  if(ty==='call')for(const e of enemies(a))if(!war(b,e)&&!friend(b,e)){setWar(b,e);for(const v of vassals(b))setWar(v,e);log(`${nm(b)}が${nm(a)}側で参戦した`,1,[a,b])}
  if(ty==='buy')S.N[a].rs[cls]++;if(ty==='peace')peace(a,b);
  if(ty==='vassal'){const y=S.N[b];for(const v of vassals(b))S.N[v].vs=a;for(const T of[S.al,S.nap])for(const q in T)if(other(q,b))delete T[q];for(const e of enemies(b))delete S.war[K(b,e)];y.vs=a;y.vt=S.t;addRel(a,b,20);for(const e of enemies(a))setWar(b,e);log(`${nm(b)}が${nm(a)}の属国になった`,1,[a,b])}
- if(ty==='annex'){for(const i of regs(b)){const r=S.R[i];own(r,a);r.fe={...r.e};r.fm=r.m;r.u=M[i].g===a?0:Math.round(resist(M[i].g)*.25)}S.N[b].al=0;S.N[b].vs=null;unlink(b);log(`${nm(a)}が${nm(b)}を併合した`,1,[a,b])}}
+ if(ty==='annex'){for(const i of regs(b)){const r=S.R[i];own(r,a);r.fe={...r.e};r.fm=r.m;r.u=M[i].g===a?0:Math.round(resist(M[i].g)*.25)}for(const f of S.mv)if(f.n===b)f.n=a;S.N[b].al=0;S.N[b].vs=null;unlink(b);log(`${nm(a)}が${nm(b)}を併合した`,1,[a,b])}}
 function answer(k,yes){const o=S.of.splice(k,1)[0];if(!o||!S.N[o.f].al)return;if(o.ty==='join'){if(yes)setWar(S.me,o.e),vassals(S.me).forEach(v=>setWar(v,o.e));else{delete S.al[K(S.me,o.f)];addRel(S.me,o.f,-35);log(`${nm(o.f)}との同盟が破れた`,1,[S.me])}return}
  if(yes&&(o.ty==='peace')===war(o.f,S.me))agree(o.ty,o.f,S.me);else if(!yes)addRel(S.me,o.f,-4)}
 
@@ -245,7 +265,7 @@ function aiDip(n){const x=S.N[n],E=enemies(n),ag=agg(n);x.dn={};
 const M_far=(n,e)=>!regs(n).some(i=>M[i].a.some(j=>S.R[j].o===e));
 
 /* ---- ターン ---- */
-function refresh(){for(const n of CODES){const x=S.N[n];x.v=0}for(let i=0;i<M.length;i++)S.N[S.R[i].o].v+=value(i);for(const n of CODES){const x=S.N[n];if(!x.al)continue;x.pw=Math.max(20,power(n)+x.v*1500);x.pk=Math.max(x.pk*.99,regs(n).reduce((a,i)=>a+S.R[i].m,0),1)}}
+function refresh(){for(const n of CODES){const x=S.N[n];x.v=0}for(let i=0;i<M.length;i++)S.N[S.R[i].o].v+=value(i);for(const n of CODES){const x=S.N[n];if(!x.al)continue;x.pw=Math.max(20,power(n)+x.v*1500);x.pk=Math.max(x.pk*.99,men(n),1)}}
 function monthly(n){const x=S.N[n],inc=income(n);x.mo+=inc.net*(n===S.me?1:[.8,1,1.25][S.dif]);
  if(x.mo<0){for(const i of regs(n)){S.R[i].m=Math.floor(S.R[i].m*.97)}x.mo=0;if(n===S.me)log('資金が尽き、兵士の一部が離れた',1,[n])}
  for(const[k,c,i]of x.q)if(S.R[i].o===n)S.R[i].e[k]=(S.R[i].e[k]||0)+c;x.q=[];
@@ -266,14 +286,14 @@ function* turnSteps(){ // UIが途中経過を出せるよう、国ごとに区�
  const od=alive().filter(n=>n!==me);for(let i=od.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[od[i],od[j]]=[od[j],od[i]]}
  for(const n of od){if(!S.N[n].al)continue;aiDip(n);if(!S.N[n].al)continue;aiEcon(n);if(enemies(n).length){aiAttack(n,1+Math.floor(S.N[n].v/50));if(S.N[n].al)aiMove(n)}yield n}
  for(const n of alive()){if(n===me)continue;const p=surrender(n);if(p&&rnd()*100<p*.35)capitulate(n)}
- S.t++;for(const n of alive())monthly(n);for(const r of S.R){r.fm=0;r.fe={}}
+ S.t++;arrive();for(const n of alive())monthly(n);for(const r of S.R){r.fm=0;r.fe={}}
  tension(-.9);refresh();for(const k in S.nap)if(S.nap[k]<=S.t)delete S.nap[k];S.of=S.of.filter(o=>S.N[o.f].al);
  S.pl={};S.hist.push([S.N[me].v,regs(me).length]);S.rep=S.log.filter(l=>l.k>mark&&l.i);check()}
 function endTurn(){for(const _ of turnSteps());}
 function aiEcon2(){const me=S.me,x=S.N[me],l=x.law;aiEcon(me);x.law=l}
 
 /* ---- 開始・保存 ---- */
-function newGame(me,dif=1,seed){S={v:2,t:0,me,dif,sd:seed===undefined?(Math.random()*2**31)|0:seed,ten:12,R:[],N:{},rel:{},war:{},al:{},nap:{},tr:{},log:[],of:[],own0:M.map(r=>r.o),ag:{},pl:{},auto:{econ:false,move:false,res:true},hist:[],rep:[],end:null};oc=null;
+function newGame(me,dif=1,seed){S={v:2,t:0,me,dif,sd:seed===undefined?(Math.random()*2**31)|0:seed,ten:12,R:[],N:{},rel:{},war:{},al:{},nap:{},tr:{},log:[],of:[],own0:M.map(r=>r.o),ag:{},pl:{},mv:[],auto:{econ:false,move:false,res:true},hist:[],rep:[],end:null};oc=null;
  for(const n of CODES)S.ag[n]=5+Math.floor(rnd()**1.6*85);
  for(const n of CODES){const rs=Object.fromEntries(RES.map(c=>[c,c==='ind'||c==='gov'?0:1+NAT[n][7]]));
   S.N[n]={al:CAP0[n]!==undefined?1:0,mo:0,rs,cur:null,pr:{},rp:10,law:1,pol:{},we:0,cl:0,cap:CAP0[n]??-1,vs:null,vt:-12,q:[],dn:{},cr:{},pk:1,ls:0,v:0}}
@@ -290,7 +310,7 @@ function newGame(me,dif=1,seed){S={v:2,t:0,me,dif,sd:seed===undefined?(Math.rand
  for(const n in CAP0)if(M[CAP0[n]].v>=2)S.R[CAP0[n]].f=M[CAP0[n]].v>=5?2:1;
  refresh();for(const n of alive()){S.N[n].mo=Math.max(80,income(n).base*1.5);if(n!==me)S.N[n].cur=pickRes(n)}
  log(`${nm(me)}の指揮を始めた。世界統一を目指そう`,1,[me]);S.hist.push([S.N[me].v,regs(me).length]);return S}
-const load=o=>{if(!o||o.v!==2||!Array.isArray(o.R)||o.R.length!==M.length||!NAT[o.me])throw Error('保存データを読めません');oc=null;return S=o};
+const load=o=>{if(!o||o.v!==2||!Array.isArray(o.R)||o.R.length!==M.length||!NAT[o.me])throw Error('保存データを読めません');oc=null;o.mv=o.mv||[];return S=o};
 Object.defineProperty(WU,'S',{get:()=>S});
-Object.assign(WU,{TERM,partners,coRegs,coChance,coCost,coAsk,coSrc,pledge,agg,M,ID,HOME,CAP0,EQ,RES,CODES,ACT,newGame,load,rel,war,ally,nap,trade,friend,enemies,allies,vassals,alive,regs,nb,isSea,year,month,nm,resist,value,income,rpoints,tCost,eqOf,quota,draft,DRAFT,lawReq,setLaw,build,fort,fortCost,develop,devCost,best,strength,power,sim,movable,take,gather,forecast,attack,surrender,surrenderParts,capitulate,reach,move,chance,price,can,act,answer,declare,peace,garrison,turnSteps,endTurn,refresh,check,fmt,aiAttack,aiMove,aiEcon,addRel,capture,uprising});
+Object.assign(WU,{TERM,partners,coRegs,coChance,coCost,coAsk,coSrc,pledge,agg,M,ID,HOME,CAP0,EQ,RES,CODES,ACT,newGame,load,rel,war,ally,nap,trade,friend,enemies,allies,vassals,alive,regs,nb,isSea,year,month,nm,resist,value,income,rpoints,tCost,eqOf,quota,draft,DRAFT,lawReq,setLaw,build,fort,fortCost,develop,devCost,best,strength,power,sim,movable,take,gather,forecast,attack,surrender,surrenderParts,capitulate,reach,move,arrive,turns,dist,overseas,marching,men,chance,price,can,act,answer,declare,peace,garrison,turnSteps,endTurn,refresh,check,fmt,aiAttack,aiMove,aiEcon,addRel,capture,uprising});
 })(globalThis);
