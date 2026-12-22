@@ -44,10 +44,14 @@ function income(n){const x=S.N[n];let g=0;for(const i of regs(n))g+=value(i)*150
 function rpoints(n){const x=S.N[n],i=income(n);return 12+8*Math.sqrt(x.v||1)+.8*Math.sqrt(i.res)+6*Math.sqrt(regs(n).reduce((a,k)=>a+lvl(k,'lab'),0))}
 function tCost(n,c){const l=S.N[n].rs[c]+1;if(c==='ind'||c==='gov')return l>5?0:80*l*l+60;if(l>6)return 0;return Math.round(COST[l]*(1+.25*Math.max(0,YEAR[l]-year())))}
 const eqOf=(n,k)=>equip(n,k.slice(0,-1),+k.slice(-1));
-function quota(i){const r=S.R[i],x=S.N[r.o];const own=HOME[i]&&M[i].g===r.o;
- let q=r.pop*1e6*LAW[x.law].r*(.7+S.ten*.008+(x.pol.moral?.1:0))*(own?1:.3*(x.pol.colony?2:1))*(1+.15*lvl(i,'brk'));return Math.max(0,Math.floor((q-r.dr)/10)*10)}
-const DRAFT=.1; // 1人あたりの費用
-function draft(n,i,c){const r=S.R[i];if(r.o!==n)return 0;c=Math.floor(Math.min(c,quota(i),S.N[n].mo/DRAFT));if(c<=0)return 0;r.m+=c;r.fm+=c;r.dr+=c;S.N[n].mo-=c*DRAFT;return c}
+// 占領地(もとは他国の地域)でも徴兵できる。上限は本国の1/10、費用は5倍。前の持ち主が集めた人数(dr)とは別に、占領してから集めた人数(od)で数える
+const OCC={cap:.1,cost:5},DRAFT=.1; // DRAFT は本国での1人あたりの費用
+const occupied=i=>!(HOME[i]&&M[i].g===S.R[i].o),draftCost=i=>DRAFT*(occupied(i)?OCC.cost:1);
+function quota(i){const r=S.R[i],x=S.N[r.o],oc=occupied(i);
+ let q=r.pop*1e6*LAW[x.law].r*(.7+S.ten*.008+(x.pol.moral?.1:0))*(oc?OCC.cap*(x.pol.colony?2:1):1)*(1+.15*lvl(i,'brk'));return Math.max(0,Math.floor((q-(oc?r.od:r.dr))/10)*10)}
+function draft(n,i,c){const r=S.R[i],k=draftCost(i);if(r.o!==n)return 0;c=Math.floor(Math.min(c,quota(i),S.N[n].mo/k));if(c<=0)return 0;r.m+=c;r.fm+=c;r[occupied(i)?'od':'dr']+=c;S.N[n].mo=Math.max(0,S.N[n].mo-c*k);return c}
+// 予算の範囲で全国から集める。費用の安い本国が先で、余った予算を占領地に回す
+function draftAll(n,b){let t=0;for(const oc of[false,true]){const L=regs(n).filter(i=>occupied(i)===oc).map(i=>[i,quota(i)]),T=L.reduce((a,x)=>a+x[1],0),k=DRAFT*(oc?OCC.cost:1),f=T?Math.min(1,b/(T*k)):0;for(const[i,q]of L){const c=draft(n,i,q*f);t+=c;b-=c*k}if(f<1)break}return t}
 const lawReq=(n,l)=>Math.max(0,LAW[l].t-(enemies(n).length?40:0));
 function setLaw(n,l){if(S.ten<lawReq(n,l)||l===S.N[n].law)return false;S.N[n].law=l;return true}
 function build(n,k,c,i){const u=eqOf(n,k).c,x=S.N[n];c=Math.floor(Math.min(c,x.mo/u));if(c<=0||S.R[i].o!==n)return 0;if(k.startsWith('nav')&&!M[i].s.length)return 0;x.mo-=c*u;const q=x.q.find(q=>q[0]===k&&q[2]===i);q?q[1]+=c:x.q.push([k,c,i]);return c}
@@ -141,7 +145,7 @@ function forecast(n,src,t,N=60,gid,tac){const g=gather(n,src,t,gid),D=defender(t
 const sub=(r,f)=>{r.m-=f.m;for(const k in f.e){r.e[k]-=f.e[k];if(r.e[k]<=0)delete r.e[k]}};
 const add=(r,f,fresh)=>{r.m+=f.m;if(fresh)r.fm+=f.m;for(const k in f.e)if(f.e[k]>0){r.e[k]=(r.e[k]||0)+f.e[k];if(fresh)r.fe[k]=(r.fe[k]||0)+f.e[k]}};
 const clean=r=>{r.m=Math.max(0,Math.round(r.m));r.fm=Math.min(r.fm,r.m);for(const k in r.fe)if(!(k in r.e))delete r.fe[k];else r.fe[k]=Math.min(r.fe[k],r.e[k])};
-function capture(t,n){const r=S.R[t],o=r.o,g=M[t].g;if(r.w)toll(o,n,[0,0,r.w]);own(r,n);r.f=Math.max(0,r.f-1);for(const k in r.b)if(--r.b[k]<=0)delete r.b[k];r.dr=Math.max(r.dr,0);
+function capture(t,n){const r=S.R[t],o=r.o,g=M[t].g;if(r.w)toll(o,n,[0,0,r.w]);own(r,n);r.f=Math.max(0,r.f-1);for(const k in r.b)if(--r.b[k]<=0)delete r.b[k];r.od=0;
  r.m=0;r.e={};r.fm=0;r.fe={};const x=S.N[o];x.q=x.q.filter(q=>q[2]!==t);
  if(x.cap===t){tension(1);const rest=regs(o);x.cl=1;{const w=j=>value(j)*(M[j].g===o?(HOME[j]?20:3):1);x.cap=rest.length?rest.sort((a,b)=>w(b)-w(a))[0]:-1};log(`${nm(o)}の首都${M[t].n}が${nm(n)}の手に落ちた`,1,[o,n])}
  evac(o,t);const y=S.N[n];if(t===CAP0[n]){y.cl=0;y.cap=t}
@@ -355,7 +359,7 @@ function aiEcon(n){const x=S.N[n],R=regs(n);if(!R.length)return;const f=fronts(n
  for(let l=4;l>=0;l--)if(l<=(atW?(surrenderParts(n).lost>.2?4:3):agg(n)>50?2:1)&&S.ten>=lawReq(n,l)){x.law=l;break}
  let bud=x.mo*(atW?.95:.6);if(bud<20)return;const ups=income(n);if(ups.net<0&&!atW)return;if(ups.net<-x.mo*.3)return;
  let dm=bud*.42;const order=[...f.slice(0,4).map(a=>a[0]),...R.map(i=>[i,quota(i)]).sort((a,b)=>b[1]-a[1]).slice(0,8).map(a=>a[0])];
- for(const i of order){if(dm<10)break;const c=draft(n,i,Math.min(dm/DRAFT,quota(i)*.35));dm-=c*DRAFT}
+ for(const i of order){if(dm<10)break;const c=draft(n,i,Math.min(dm/draftCost(i),quota(i)*.35));dm-=c*draftCost(i)}
  bud=Math.min(bud*.58+dm,x.mo);const site=f.length?f[Math.floor(rnd()*Math.min(3,f.length))][0]:base;
  const port=M[site].s.length?site:R.find(i=>M[i].s.length);
  for(const c in MIX){const u=eqOf(n,best(n,c)).c,w=bud*MIX[c]+(x.cr[c]||0),k=Math.floor(w/u),at=c==='nav'?port:site;if(at===undefined)continue;if(k>0){build(n,best(n,c),k,at);x.cr[c]=0}else x.cr[c]=Math.min(w,u*1.2)}
@@ -399,7 +403,7 @@ function monthly(n){const x=S.N[n],inc=income(n);x.mo+=inc.net*(n===S.me?1:[.8,1
  const rp=rpoints(n);x.bank=0;if(x.cur){x.pr[x.cur]=(x.pr[x.cur]||0)+rp;const c=tCost(n,x.cur);if(c&&x.pr[x.cur]>=c){x.pr[x.cur]-=c;x.rs[x.cur]++;const k=x.cur;if(n===S.me)log(`研究完了:${CLS[k]?equip(n,k,x.rs[k]).n:WU.CIV[k].n+' 段階'+x.rs[k]}`,1,[n]);if(!tCost(n,k)||n!==S.me)x.cur=null}}
  else if(n===S.me)x.save=Math.min(400,(x.save||0)+rp*.5);
  x.we=clamp(x.we+(enemies(n).length?.5:-2.5),0,100);x.dn={};
- for(const i of regs(n)){const r=S.R[i];heal(i);r.pop*=1.0008;r.dr*=.9985;}}
+ for(const i of regs(n)){const r=S.R[i];heal(i);r.pop*=1.0008;r.dr*=.9985;r.od*=.9985;}}
 function check(){if(S.end)return S.end;if(!S.N[S.me].al)S.end='lose';else if(alive().every(n=>n===S.me||S.N[n].vs===S.me))S.end='win';return S.end}
 function* turnSteps(){ // 国の記号か、守りの戦術の問い合わせ(aiAttackG)を渡す。 UIが途中経過を出せるよう、国ごとに区切る
  const me=S.me;if(S.auto.econ)aiEcon2();if(S.auto.move)aiMove(me);const mark=S.lc||0;
@@ -414,7 +418,7 @@ function aiEcon2(){const me=S.me,x=S.N[me],l=x.law;aiEcon(me);x.law=l}
 
 /* ---- 開始・保存 ---- */
 // 古い保存データを今の形に合わせる。建物・戦死・負傷の記録を足し、なくなった反乱度を消す
-const fill=o=>{o.ws=o.ws||{};o.dd=o.dd||0;for(const r of o.R){delete r.u;r.b=r.b||{};for(const k in r.b)if(!BLD[k])delete r.b[k];r.w=r.w||0}for(const n in o.N)o.N[n].kd=o.N[n].kd||0;return o};
+const fill=o=>{o.ws=o.ws||{};o.dd=o.dd||0;for(const r of o.R){delete r.u;r.b=r.b||{};for(const k in r.b)if(!BLD[k])delete r.b[k];r.w=r.w||0;r.od=r.od||0}for(const n in o.N)o.N[n].kd=o.N[n].kd||0;return o};
 function newGame(me,dif=1,seed){S={v:2,t:0,me,dif,sd:seed===undefined?(Math.random()*2**31)|0:seed,ten:12,R:[],N:{},rel:{},war:{},al:{},nap:{},tr:{},log:[],of:[],own0:M.map(r=>r.o),G:{},gu:{},gk:0,gd:[],ev:[],co:null,cx:0,ag:{},pl:{},mv:[],auto:{econ:false,move:false,res:true},hist:[],rep:[],end:null};oc=null;
  for(const n of CODES)S.ag[n]=5+Math.floor(rnd()**1.6*85);
  for(const n of CODES){const rs=Object.fromEntries(RES.map(c=>[c,c==='ind'||c==='gov'?0:1+NAT[n][7]]));
@@ -434,5 +438,5 @@ function newGame(me,dif=1,seed){S={v:2,t:0,me,dif,sd:seed===undefined?(Math.rand
  log(`${nm(me)}の指揮を始めた。世界統一を目指そう`,1,[me]);S.hist.push([S.N[me].v,regs(me).length]);return S}
 const load=o=>{if(!o||o.v!==2||!Array.isArray(o.R)||o.R.length!==M.length||!NAT[o.me])throw Error('保存データを読めません');oc=null;o.mv=o.mv||[];S=fill(o);if(!o.G){Object.assign(o,{G:{},gu:{},gk:0,gd:[],ev:[],co:null,cx:o.t+6});genInit()}return S};
 Object.defineProperty(WU,'S',{get:()=>S});
-Object.assign(WU,{TACS,TACP,versus,tacOdds,lvl,bslots,bcost,canRaise,raise,raze,BMAX,care,healing,wounded,TERM,partners,coRegs,coChance,coCost,coAsk,coSrc,pledge,agg,M,ID,HOME,CAP0,EQ,RES,CODES,ACT,newGame,load,rel,war,ally,nap,trade,friend,enemies,allies,vassals,alive,regs,nb,isSea,year,month,nm,resist,value,income,rpoints,tCost,eqOf,quota,draft,DRAFT,lawReq,setLaw,build,fort,fortCost,develop,devCost,best,strength,power,sim,movable,take,gather,forecast,attack,surrender,surrenderParts,capitulate,reach,move,arrive,turns,dist,overseas,marching,men,chance,price,can,act,answer,declare,peace,turnSteps,endTurn,refresh,check,fmt,aiAttack,aiMove,aiEcon,addRel,capture,GSLOT,LVX,gens,gname,ready,slots,genAt,guardOf,genMod,genRisk,genMove,genBest,hire,recruit,scout,coal,coalLim,infl,coalStep,coalLeave,genArrive});
+Object.assign(WU,{TACS,TACP,versus,tacOdds,lvl,bslots,bcost,canRaise,raise,raze,BMAX,care,healing,wounded,TERM,partners,coRegs,coChance,coCost,coAsk,coSrc,pledge,agg,M,ID,HOME,CAP0,EQ,RES,CODES,ACT,newGame,load,rel,war,ally,nap,trade,friend,enemies,allies,vassals,alive,regs,nb,isSea,year,month,nm,resist,value,income,rpoints,tCost,eqOf,quota,draft,draftAll,draftCost,occupied,OCC,lawReq,setLaw,build,fort,fortCost,develop,devCost,best,strength,power,sim,movable,take,gather,forecast,attack,surrender,surrenderParts,capitulate,reach,move,arrive,turns,dist,overseas,marching,men,chance,price,can,act,answer,declare,peace,turnSteps,endTurn,refresh,check,fmt,aiAttack,aiMove,aiEcon,addRel,capture,GSLOT,LVX,gens,gname,ready,slots,genAt,guardOf,genMod,genRisk,genMove,genBest,hire,recruit,scout,coal,coalLim,infl,coalStep,coalLeave,genArrive});
 })(globalThis);
