@@ -54,3 +54,12 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red);margin:0;touch-
 #toast{position:absolute;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:#14130f;color:#fff;padding:9px 16px;border-radius:4px;opacity:0;pointer-events:none;transition:.2s;width:max-content;max-width:88%;text-align:center}#toast.on{opacity:1;transform:translate(-50%,0)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .srow{display:flex;align-items:center;gap:4px;margin:4px 0}.srow .src{margin:0;flex:1;min-width:0}.srow .src span{overflow-wrap:anywhere}.stp{width:44px;height:44px;flex:none;border:1px solid var(--ink);border-radius:5px;background:var(--paper2);font-size:20px;font-weight:700}.pct{width:44px;text-align:center;flex:none}h3 small{font-weight:500}
+
+/* アイコン(js/icons.js) */
+.gi,.row svg.gi{width:1.15em;height:1.15em;fill:currentColor;flex:none;vertical-align:-.2em;margin-right:.2em}
+.row>svg.gi,.gc svg.gi{width:26px;height:26px;margin:0;color:var(--olive)}.gc{width:44px;display:grid;place-items:center}
+#nav button,#tools button:nth-child(n+3){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:13px;line-height:1.2}#nav .gi{width:23px;height:23px;margin:0}#tools .gi{width:20px;height:20px;margin:0}#nav #end{font-size:14px}
+.btns>.btn>.gi{width:20px;height:20px;vertical-align:-.28em}
+/* 上の欄は、1行に入らないときだけ文字を隠してアイコンにする */
+#top .r i{font-style:normal}#top .r.tight i{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.kv>.lab{flex:none}
