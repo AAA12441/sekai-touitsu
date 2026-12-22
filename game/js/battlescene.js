@@ -4,12 +4,13 @@
 const rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a),pick=l=>l[Math.random()*l.length|0],K=[0,1];
 
 /* ---- 音 ---- */
-let ac=null,nbuf=null;
-function audio(){if(!WU.sound)return null;try{ac=ac||new(G.AudioContext||G.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
- if(!nbuf){nbuf=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=nbuf.getChannelData(0);let h=0;for(let i=0;i<d.length;i++){if(i%5===0)h=Math.random()*2-1;d[i]=h}}return ac}catch{return null}}
+let nbuf=null;
+// つなぎ先と音量は sound.js が決める。鳴らせないときは null
+function audio(){const o=WU.snd&&WU.snd.out();if(!o)return null;const ac=o.ac;
+ if(!nbuf){nbuf=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=nbuf.getChannelData(0);let h=0;for(let i=0;i<d.length;i++){if(i%5===0)h=Math.random()*2-1;d[i]=h}}return o}
 // 粗い雑音を絞って鳴らす。低くこもらせると爆発、短く高いと銃声になる
-function burst(v,f0,f1,len,type='lowpass'){const a=audio();if(!a)return;const t=a.currentTime,s=a.createBufferSource(),l=a.createBiquadFilter(),g=a.createGain();s.buffer=nbuf;l.type=type;l.frequency.setValueAtTime(f0,t);l.frequency.exponentialRampToValueAtTime(f1,t+len);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0005,t+len);s.connect(l).connect(g).connect(a.destination);s.start(t,Math.random()*1.2,len+.05)}
-function thump(v,len=.45){const a=audio();if(!a)return;const t=a.currentTime,o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.setValueAtTime(110,t);o.frequency.exponentialRampToValueAtTime(30,t+len);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0005,t+len);o.connect(g).connect(a.destination);o.start(t);o.stop(t+len)}
+function burst(v,f0,f1,len,type='lowpass'){const q=audio();if(!q)return;const a=q.ac;const t=a.currentTime,s=a.createBufferSource(),l=a.createBiquadFilter(),g=a.createGain();s.buffer=nbuf;l.type=type;l.frequency.setValueAtTime(f0,t);l.frequency.exponentialRampToValueAtTime(f1,t+len);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0005,t+len);s.connect(l).connect(g).connect(q.to);s.start(t,Math.random()*1.2,len+.05)}
+function thump(v,len=.45){const q=audio();if(!q)return;const a=q.ac;const t=a.currentTime,o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.setValueAtTime(110,t);o.frequency.exponentialRampToValueAtTime(30,t+len);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0005,t+len);o.connect(g).connect(q.to);o.start(t);o.stop(t+len)}
 const SND={gun:()=>burst(rnd(.02,.04),rnd(2200,4000),700,.08),boom:k=>{burst(.13*k,rnd(700,1100),60,.45+k*.4);thump(.2*k)},cannon:()=>{burst(.12,2400,120,.4);thump(.16,.3)},jet:()=>burst(.12,500,2400,1,'bandpass')};
 
 /* ---- 地形ごとの色 ---- g:地面(暗→明) sky:空(上→地平線) mt:遠くの山 lf:草木 */

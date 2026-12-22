@@ -10,6 +10,7 @@
 - 徴兵、生産、研究、外交、占領
 - サーバーもログインも不要。途中経過は端末に保存
 - 病院や防衛施設など5種類の建物。勝っても占領しきれないことがある。戦いの損害は戦死と負傷に分かれ、負傷兵は療養して戻る
+- 場面に合わせて変わるBGMと効果音。音量は「国勢」とタイトルの「音の設定」で別々に変えられる
 - 世界で起きている戦争を陣営ごとにまとめて見られる「戦況」
 
 ## 遊び方
@@ -21,6 +22,7 @@
 ## 開発
 - 戦闘の絵:兵士・兵器・草木・爆発は `game/js/pixelart.js`、舞台と動きは `game/js/battlescene.js`。画像ファイルは使わず、起動後に点を打って作る
 - 兵器の絵:`game/js/weapons.js`。名前と世代から42種類の絵を選ぶ。形を直すときは `tools/buildweapons.js` を編集し、`npm i --no-save polygon-clipping` のあと `node tools/buildweapons.js` で書き出す
+- 音:BGMと効果音の楽譜は `game/js/score.js`、楽器の音作りは `game/js/synth.js`、鳴らし方と場面の切り替えは `game/js/sound.js`。音のファイルは使わず、起動後に計算で作る
 - バージョン:タイトル画面と「国勢」の設定に表示する。公開する変更のたびに `game/js/version.js` の番号と更新日を書き換える(機能の追加は2つ目、直しだけなら3つ目の数字を上げる)
 - テスト:`node --test tools/test.js`
 - 地図の作り直し:`node tools/buildmap.js <Natural Earth のデータを置いたフォルダ>`(`ne_10m_admin_1_states_provinces.geojson` を `admin1.geojson`、`ne_50m_lakes.geojson` を `lakes.geojson` という名前で置く)
