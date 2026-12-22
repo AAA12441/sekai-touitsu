@@ -225,6 +225,17 @@ function agree(ty,a,b,cls){const k=K(a,b);if(ty==='trade'){S.tr[k]=1;addRel(a,b,
 function answer(k,yes){const o=S.of.splice(k,1)[0];if(!o||!S.N[o.f].al)return;if(o.ty==='join'){if(yes)setWar(S.me,o.e),vassals(S.me).forEach(v=>setWar(v,o.e));else{delete S.al[K(S.me,o.f)];addRel(S.me,o.f,-35);log(`${nm(o.f)}との同盟が破れた`,1,[S.me])}return}
  if(yes&&(o.ty==='peace')===war(o.f,S.me))agree(o.ty,o.f,S.me);else if(!yes)addRel(S.me,o.f,-4)}
 
+/* ---- 世界の戦況 ---- */
+// 2国ずつの交戦を、同じ陣営どうしの1つの戦争にまとめる。[{id,t:始まった月,A,B:両陣営の国(国力順),ta,tb:相手から奪った地域,f:前線の地域の組}]
+// 自国のいる側、いなければ国力の大きい側を A にする
+WU.wars=()=>{const L=[],pw=X=>X.reduce((a,n)=>a+pwr(n),0),fits=(n,X,Y)=>X.includes(n)||!Y.includes(n)&&!X.some(x=>war(x,n))&&X.some(x=>friend(x,n));
+ const P=Object.keys(S.war).map(k=>[S.war[k],...k.split('|')]).filter(p=>S.N[p[1]].al&&S.N[p[2]].al).sort((a,b)=>a[0]-b[0]||pwr(b[1])+pwr(b[2])-pwr(a[1])-pwr(a[2]));
+ for(const[t,a,b]of P){let w=null;for(const x of L){if(fits(a,x.A,x.B)&&fits(b,x.B,x.A))w=[x,a,b];else if(fits(b,x.A,x.B)&&fits(a,x.B,x.A))w=[x,b,a];if(w)break}
+  if(!w){L.push({id:K(a,b),t,A:[a],B:[b]});continue}const[x,p,q]=w;if(!x.A.includes(p))x.A.push(p);if(!x.B.includes(q))x.B.push(q)}
+ for(const x of L){if(x.B.includes(S.me)||!x.A.includes(S.me)&&pw(x.B)>pw(x.A))[x.A,x.B]=[x.B,x.A];for(const X of[x.A,x.B])X.sort((a,b)=>pwr(b)-pwr(a));
+  x.ta=[];x.tb=[];x.f=[];S.R.forEach((r,i)=>{const o=S.own0[i];if(x.A.includes(r.o)){if(x.B.includes(o))x.ta.push(i);for(const j of nb(i))if(x.B.includes(S.R[j].o)&&war(r.o,S.R[j].o))x.f.push([i,j])}else if(x.B.includes(r.o)&&x.A.includes(o))x.tb.push(i)})}
+ return L.sort((a,b)=>b.A.includes(S.me)-a.A.includes(S.me)||pw([...b.A,...b.B])-pw([...a.A,...a.B]))};
+
 /* ---- AI(委任でも使う) ---- */
 const MIX={art:.26,at:.12,arm:.24,ftr:.15,bmb:.12,aa:.08,nav:.03};
 const threat=(n,i)=>{let t=0;for(const j of nb(i)){const o=S.R[j].o;if(o!==n&&war(n,o))t+=strength(o,S.R[j].m,S.R[j].e)*(isSea(i,j)?.35:1)+50}return t};

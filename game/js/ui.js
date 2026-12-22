@@ -73,7 +73,29 @@ nat(){const n=P.n,s=S(),y=s.N[n],w=WU.war(n,me());if(!y.al)return P.dip();const 
  <div class="lab">${E.length?'交戦:'+E.map(nm).join('、')+'<br>':''}${A.length?'同盟:'+A.map(nm).join('、')+'<br>':''}${vs.length?'属国:'+vs.map(nm).join('、')+'<br>':''}${y.vs?nm(y.vs)+'の属国':''}</div>${w?surLine(n):''}
  <button class="btn sub w" data-a="jump" data-v="${y.cap}">首都を地図で見る</button><h3>働きかけ</h3><div class="lab">右の数字は受け入れられる確率</div>
  ${w?row('peace','占領した地域はそのまま領土になる'):row('good','友好度が上がる')+row('aid','相手の資金になり、友好度+16')+row('trade','おたがいの収入が増える')+row('nap','24か月は攻撃しあわない')+(WU.ally(n,me())?row('call','いまの戦争に加わってもらう')+row('brk','友好度が大きく下がる'):row('ally','攻められたとき助けあう'))+(buy?row('buy','研究を1段階進める',buy):'')+(give?row('give','友好度+18',give):'')+(y.vs===me()?row('annex','領土と軍をすべて受けつぐ'):row('vassal','断られると友好度−25'))+row('war','同盟国も参戦することがある。友好国の印象も悪くなる')}`},
+wars(){const s=S(),L=WU.wars(),f=P.wf||'all',nbs=new Set(WU.regs(me()).flatMap(WU.nb).map(i=>s.R[i].o)),mine=w=>w.A.includes(me()),sets={all:()=>true,me:mine,near:w=>!mine(w)&&[...w.A,...w.B].some(n=>nbs.has(n))},V=L.filter(sets[f]);
+ const ev=s.log.filter(l=>s.t-l.t<=12&&/宣戦|参戦|交戦状態|講和|降伏|滅亡|首都|包囲網/.test(l.x)).slice(-10).reverse();
+ return`<div class="head"><div><h2>戦況</h2><p>${L.length?'いま世界で起きている戦争':'いま世界で戦争は起きていない'}</p></div>${close('shut')}</div>
+ <div class="facts"><div>戦争<b>${L.length}</b></div><div>交戦国<b>${new Set(L.flatMap(w=>[...w.A,...w.B])).size}</b></div><div>占領地域<b>${L.reduce((a,w)=>a+w.ta.length+w.tb.length,0)}</b></div><div>緊張<b>${Math.round(s.ten)}</b></div></div>
+ ${L.length?`<div class="chips">${[['all','すべて'],['me','自国'],['near','隣国']].map(a=>`<button data-a="wf" data-v="${a[0]}" class="${f===a[0]?'on':''}">${a[1]} ${L.filter(sets[a[0]]).length}</button>`).join('')}</div>`:''}
+ ${V.map(w=>`<button class="wcard ${mine(w)?'on':''}" data-a="war" data-v="${w.id}">${warTop(w)}</button>`).join('')||(L.length?'<p>あてはまる戦争はない</p>':'<p>戦争が始まると、どの国が争い、どちらが優勢かをここで見られる。</p>')}
+ ${ev.length?`<h3>この1年の動き</h3>${ev.map(evLine).join('')}`:''}`},
+war(){const w=WU.wars().find(w=>w.id===P.w);if(!w)return P.wars();const s=S(),ev=s.log.filter(l=>l.t>=w.t&&l.w.some(n=>w.A.includes(n))&&l.w.some(n=>w.B.includes(n))).slice(-12).reverse();
+ const hot=w.f.slice().sort((a,b)=>s.R[b[0]].m+s.R[b[1]].m-s.R[a[0]].m-s.R[a[1]].m)[0],go=hot?hot[1]:s.N[w.B[0]].cap;
+ const side=(X,T,c)=>`<h3 class="${c}">${sideName(X)}</h3>${X.map(n=>{const h=`${mark(n,1)}<span>${nm(n)}<small>兵${man(powerSum(n))}・戦争疲れ${Math.round(s.N[n].we)}${s.N[n].cl?'・首都陥落':''}</small></span><span class="r">降伏率${WU.surrender(n)}%</span>`;return n===me()?`<div class="row on">${h}</div>`:`<button class="row" data-a="nat" data-v="${n}">${h}</button>`}).join('')}
+ <div class="lab">奪った地域 ${T.length||'なし'}</div>${T.length?`<div class="chips">${T.sort((a,b)=>WU.value(b)-WU.value(a)).slice(0,12).map(i=>`<button data-a="jump" data-v="${i}">${M[i].n}</button>`).join('')}${T.length>12?`<span class="lab">ほか${T.length-12}</span>`:''}</div>`:''}`;
+ return`<div class="head"><div><h2>${sideName(w.A)} 対 ${sideName(w.B)}</h2></div>${close('wback')}</div><div class="wcard">${warTop(w)}</div>
+ <button class="btn sub w" data-a="jump" data-v="${go}">${hot?'一番大きな前線を地図で見る':'地図で見る'}</button>${side(w.A,w.ta,'sa')}${side(w.B,w.tb,'sb')}
+ ${ev.length?`<h3>この戦争の動き</h3>${ev.map(evLine).join('')}`:''}`},
 log(){return`<div class="head"><div><h2>記録</h2><p>新しい順</p></div>${close('shut')}</div>${S().log.slice().reverse().map(l=>`<div class="kv"><span ${l.w.includes(me())?'style="font-weight:900"':''}>${esc(l.x)}</span><span class="lab" style="white-space:nowrap">${2027+Math.floor(l.t/12)}.${l.t%12+1}</span></div>`).join('')}`}};
+/* 戦況 */
+const evLine=l=>`<div class="kv"><span ${l.w.includes(me())?'style="font-weight:900"':''}>${esc(l.x)}</span><span class="lab" style="white-space:nowrap">${2027+Math.floor(l.t/12)}.${l.t%12+1}</span></div>`;
+const sideName=X=>nm(X[0])+(X.length>1?`ほか${X.length-1}か国`:'');
+function warTop(w){const s=S(),sum=(X,f)=>X.reduce((a,n)=>a+f(n),0),pa=sum(w.A,n=>s.N[n].pw),p=pa/(pa+sum(w.B,n=>s.N[n].pw)),q=Math.max(p,1-p),d=s.t-w.t;
+ const half=(X,T)=>`<span>${X.slice(0,4).map(n=>mark(n,1)).join('')}<strong>${sideName(X)}</strong><small>兵${man(sum(X,powerSum))}</small><small>奪った地域 ${T.length}</small></span>`;
+ return`<span class="wvs">${half(w.A,w.ta)}<i>対</i>${half(w.B,w.tb)}</span><span class="wbar"><i style="width:${p*100}%"></i></span><span class="lab"><span>${q<.55?'国力は互角':`国力は${nm((p>.5?w.A:w.B)[0])}側が${q<.75?'優勢':'圧倒'}`}(${Math.round(p*100)}対${100-Math.round(p*100)})</span> <span>${d?`開戦から${d}か月`:'今月開戦'}</span> <span>${w.f.length?`前線${new Set(w.f.map(x=>x[1])).size}地域`:'前線なし'}</span></span>`}
+// 下のタブに「戦況」を「記録」の前へ加える
+$('#nav [data-v=log]').insertAdjacentHTML('beforebegin','<button data-a="open" data-v="wars">戦況</button>');
 const stateOf=n=>WU.war(n,me())?'交戦中':S().N[n].vs===me()?'自国の属国':WU.ally(n,me())?'同盟国':S().N[me()].vs===n?'宗主国':S().N[n].vs?nm(S().N[n].vs)+'の属国':WU.nap(n,me())?'不可侵条約':WU.trade(n,me())?'貿易相手':'中立';
 function show(p,keep){panel=p;const el=$('#panel'),y=el.scrollTop;el.innerHTML=P[p]();el.hidden=false;el.scrollTop=keep?y:0;const r=$('#rp');if(r){r.oninput=()=>$('#rpv').textContent=r.value;r.onchange=()=>{N().rp=+r.value;done();show('research',1)}}}
 const shut=()=>{panel=null;$('#panel').hidden=true};
@@ -106,7 +128,7 @@ pc:v=>{prod={c:v,g:N().rs[v]};prodUI()},pg:v=>{prod.g=+v;prodUI()},dobuild:()=>{
 domove:()=>{const p=+$('#mr').value/100,{i,j}=sheet;if(!p)return;const k=WU.turns(i,j);if(!WU.move(i,j,p))return toast('動かせる部隊がない');toast(k>1?`${M[j].n}へ出発した。${k}ターン後に着く`:`${M[j].n}へ移動した`);moveFrom=-1;done();region(j)},atk:()=>{atk=null;atkUI()},co:v=>coUI(v),sp:(v,b)=>{atk.q[v]=Math.max(10,Math.min(100,(atk.q[v]??atk.p)+ +b.dataset.d));atkUI()},src:v=>{v=+v;atk.on.has(v)?atk.on.delete(v):atk.on.add(v);atkUI()},
 doatk:()=>{const t=atk.t,r=WU.attack(me(),srcs(),t,landTo());if(!r)return;atk=null;save();WU.playBattle(r,()=>{done();if(!S().end)region(t)})},
 law:v=>{if(WU.setLaw(me(),+v)){done();show('nation',1)}},pol:v=>{N().pol[v]=!N().pol[v];done();show('nation',1)},auto:v=>{S().auto[v]=!S().auto[v];done();show('nation',1)},jump:v=>{shut();region(+v);WU.map.focus(+v,WU.map.fit(+v),H4())},snd:()=>{WU.sound=!WU.sound;show('nation',1)},help,
-res:v=>{N().cur=v;S().auto.res=false;done();show('research',1)},df:v=>{P.f=v;show('dip')},nat:v=>{P.n=v;show('nat')},dipback:()=>show('dip'),
+res:v=>{N().cur=v;S().auto.res=false;done();show('research',1)},df:v=>{P.f=v;show('dip')},nat:v=>{P.bk=panel==='war'?'war':'dip';P.n=v;show('nat')},dipback:()=>show(P.bk||'dip'),wf:v=>{P.wf=v;show('wars')},war:v=>{P.w=v;show('war')},wback:()=>show('wars'),
 act:(v,b)=>{const n=P.n,go=()=>{const r=WU.act(v,me(),n,b.dataset.c||undefined);toast(r.x);done();if(!S().end)show(S().N[n].al?'nat':'dip')};v==='war'?modal(`<h2>${nm(n)}に宣戦布告</h2><p>${[...WU.allies(n),...WU.vassals(n)].length?`${[...WU.allies(n),...WU.vassals(n)].map(nm).join('、')}も敵になる恐れがある。`:'同盟国はいない。'}取り消しはできない。</p>`,[['宣戦布告する',go,'red'],['やめる',null,'sub']]):v==='brk'?modal(`<h2>${nm(n)}との同盟を解消</h2><p>友好度が大きく下がる。</p>`,[['解消する',go,'red'],['やめる',null,'sub']]):go()},
 code:async()=>{let c;try{c=await pack(JSON.stringify(S()))}catch{return toast('この端末では作れない')}modal(`<h2>保存コード</h2><p>控えておくと、別の端末でも続きから遊べる。</p><textarea id="codeo" rows="5" readonly>${c}</textarea>`,[['コピーする',()=>navigator.clipboard.writeText(c).then(()=>toast('コピーした'),()=>toast('コピーできなかった。長押しで選んでください'))],['閉じる',null,'sub']])},
 codein:()=>modal('<h2>保存コードを使う</h2><textarea id="codei" rows="5" placeholder="ここに貼り付け"></textarea>',[['読み込む',async()=>{const v=$('#codei').value;try{WU.load(JSON.parse(await unpack(v)));begin()}catch{toast('コードを読み取れなかった')}}],['閉じる',null,'sub']]),
