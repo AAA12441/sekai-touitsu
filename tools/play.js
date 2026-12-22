@@ -1,5 +1,5 @@
 // 長いターンの自動進行:node tools/play.js 国 ターン数 種 [auto]
-require('../game/js/map.js');require('../game/js/data.js');require('../game/js/engine.js');
+require('../game/js/map.js');require('../game/js/data.js');require('../game/js/generals.js');require('../game/js/engine.js');
 const W=WU,[,,me='JPN',T='60',seed='1',auto]=process.argv;W.newGame(me,1,+seed);let mx=0;
 for(let t=0;t<+T&&!W.S.end;t++){if(auto&&W.S.N[me].al){W.S.auto={econ:true,move:true,res:true};W.S.of.length=0;W.aiAttack(me,20);
  if(t%5===0&&W.enemies(me).length<2){const c=[...new Set(W.regs(me).flatMap(W.nb).map(i=>W.S.R[i].o))].filter(o=>!W.can('war',me,o)).sort((a,b)=>W.S.N[a].pw-W.S.N[b].pw)[0];if(c)W.act('war',me,c)}}
