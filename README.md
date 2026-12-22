@@ -13,7 +13,11 @@
 ## 遊び方
 `index.html` をブラウザで開くと始まります。ゲーム本体は `game/` にあります。
 
+## 戦闘の表示
+攻撃すると、地形に合わせた立体の戦場で両軍が戦う様子が流れます。兵や車両は、実際の兵数と戦力の減り方に合わせて倒れます。WebGLが使えない端末では平面の絵になります。
+
 ## 開発
+- 戦闘の立体表示は `game/js/scene3d.js`。`game/js/three.min.js` は [three.js](https://threejs.org/) 0.188.0(MIT)から必要な部品だけを取り出したもので、部品を足すときは `tools/three-entry.js` を直し、`npm i three@0.188.0 esbuild` のあと `npx esbuild tools/three-entry.js --bundle --minify --format=iife --global-name=THREE --target=es2020 --outfile=game/js/three.min.js` で作り直す
 - テスト:`node --test tools/test.js`
 - 地図の作り直し:`node tools/buildmap.js <Natural Earth のデータを置いたフォルダ>`(`ne_10m_admin_1_states_provinces.geojson` を `admin1.geojson`、`ne_50m_lakes.geojson` を `lakes.geojson` という名前で置く)
 - 制作の元になった指示:[制作プロンプト.md](制作プロンプト.md)
