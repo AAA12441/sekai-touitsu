@@ -1,0 +1,4 @@
+const g=JSON.parse(require('fs').readFileSync(process.argv[2],'utf8'));const by={};let v=0;for(const f of g.features){const p=f.properties;(by[p.adm0_a3]=by[p.adm0_a3]||[]).push(p);if(f.geometry)for(const q of f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates)for(const r of q)v+=r.length}
+console.log(g.features.length,'頂点',v,Object.keys(by).length);console.log(Object.entries(by).sort((a,b)=>b[1].length-a[1].length).map(([k,l])=>k+l.length).join(' '));
+for(const c of['JPN','CHN','USA','RUS','UKR','KOR','IND','DEU','TWN','ISR','PSX','PSE','MAR','SAH','SOL','CYN','FRA'])console.log(c,(by[c]||[]).map(p=>p.iso_3166_2+':'+p.name_ja+(['FRA'].includes(c)?'/'+p.region:'')).slice(0,90).join(' ').slice(0,1500));
+const p=g.features[0].properties;console.log(Object.keys(p).join(' '));

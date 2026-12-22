@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>世界統一</title>
+<meta name="claude:search" content="現代の装備で戦う、スマホ縦画面のターン制戦略ゲーム。2027年の平和な世界から197の国と地域の1つを選び、都道府県や州まで分かれた829地域の世界地図で徴兵・生産・研究・外交・攻撃を行い、世界統一を目指す。複数の地域からの合同出兵、同盟国との連合軍の交渉がある。国盗り、征服シミュレーション、modern war strategy, world conquest game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Zen+Antique&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="css/style.css"></head>
+<body><div id="app">
+<canvas id="map" aria-label="世界地図"></canvas>
+<header id="top"></header>
+<div id="tools"><button data-a="zoom" data-v="1.6" aria-label="拡大">+</button><button data-a="zoom" data-v=".625" aria-label="縮小">−</button><button data-a="home">自国</button><button data-a="mode" id="modeb">国別</button></div>
+<div id="hint" hidden></div>
+<section id="sheet" hidden></section>
+<nav id="nav"><button data-a="open" data-v="nation">国勢</button><button data-a="open" data-v="research">研究</button><button data-a="open" data-v="dip">外交</button><button data-a="open" data-v="log">記録</button><button id="end" data-a="end">ターン終了</button></nav>
+<section id="panel" hidden></section>
+<section id="battle" hidden></section>
+<section id="title"></section>
+<div id="modal" hidden></div><div id="toast" role="status"></div>
+</div>
+<script src="js/map.js"></script><script src="js/data.js"></script><script src="js/engine.js"></script><script src="js/art.js"></script><script src="js/mapview.js"></script><script src="js/battle.js"></script><script src="js/ui.js"></script>
+</body></html>
