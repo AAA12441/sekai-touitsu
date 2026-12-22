@@ -1,5 +1,5 @@
 // 簡単な自動プレイヤーで統一まで到達できるか:node tools/win.js 国 種 難易度
-require('../game/js/map.js');require('../game/js/data.js');require('../game/js/engine.js');const W=WU,[,,me,seed,dif]=process.argv;W.newGame(me,+dif,+seed);const t0=Date.now();let pk=0;
+require('../game/js/map.js');require('../game/js/data.js');require('../game/js/generals.js');require('../game/js/engine.js');const W=WU,[,,me,seed,dif]=process.argv;W.newGame(me,+dif,+seed);const t0=Date.now();let pk=0;
 while(!W.S.end&&W.S.t<400&&Date.now()-t0<50000){const S=W.S,x=S.N[me];S.auto={econ:true,move:true,res:true};while(S.of.length)W.answer(0,S.of[0].ty!=='join');
  for(let l=4;l>=0;l--)if(S.ten>=W.lawReq(me,l)&&l<=(W.enemies(me).length?3:2)){W.setLaw(me,l);break}
  for(let k=0;k<4;k++)W.aiAttack(me,30);
