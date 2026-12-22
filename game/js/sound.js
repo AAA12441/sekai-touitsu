@@ -2,8 +2,8 @@
 (function(G){'use strict';const WU=G.WU,{all,sfx,jin}=WU.score,KEY='sekai2027snd',doc=G.document;
 // 場面ごとの曲。複数あるときは、2回くり返すごとに次の曲へ移る
 const SCENE={title:['title'],peace:['peace1','peace2'],war:['war1','war2'],battle:['battle']},KEEP=3;
-const vol={b:60,s:80};try{Object.assign(vol,JSON.parse(G.localStorage.getItem(KEY)))}catch{}
-for(const k of['b','s'])if(!(vol[k]>=0&&vol[k]<=100))vol[k]=60;
+const INIT={b:10,s:25},vol={...INIT};try{Object.assign(vol,JSON.parse(G.localStorage.getItem(KEY)))}catch{}
+for(const k of['b','s'])if(!(vol[k]>=0&&vol[k]<=100))vol[k]=INIT[k];
 const gain=v=>Math.pow(v/100,1.5);let ac=null,bus=null,count=0;
 
 /* ---- 音を作る ---- 作った順にためておき、長い曲は最近使った3つだけ残す */
