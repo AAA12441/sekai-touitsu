@@ -28,7 +28,7 @@ b,.num{font-family:var(--num);font-weight:600;letter-spacing:.01em}
 #panel h3.sa{border-color:var(--olive)}#panel h3.sb{border-color:var(--red)}
 .big{font:600 34px/1 var(--num)}.lab{font-size:13px;color:var(--dim)}
 .facts{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border-block:1px solid var(--line);margin:8px 0}.facts div{background:var(--paper);padding:5px 4px;font-size:13px;color:var(--dim);line-height:1.25}.facts b{display:block;font-size:17px;color:var(--ink)}
-.eq{display:flex;flex-wrap:wrap;gap:4px 12px;margin:6px 0}.eq span{display:flex;align-items:center;gap:5px;font-size:13px}.eq svg,.row svg{width:44px;height:24px;fill:var(--olive);flex:none}
+.eq{display:flex;flex-wrap:wrap;gap:4px 12px;margin:6px 0}.eq span{display:flex;align-items:center;gap:5px;font-size:13px}.eq svg,.row svg{width:56px;height:28px;fill:var(--olive);flex:none}
 .btns{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin-top:8px}.btn{background:var(--olive);color:#f4eed9;border-radius:5px;padding:4px 8px}.btn.red{background:var(--red)}.btn.sub{background:var(--paper2);color:var(--ink)}.btn small{display:block;font-weight:500;font-size:13px;opacity:.9;line-height:1.2}#ago,#sheet [data-a=dobuild]{position:sticky;bottom:-6px;box-shadow:0 0 0 6px var(--paper)}.btn.w{width:100%;min-height:50px;margin-top:8px;font-size:16px}
 #panel{position:absolute;inset:calc(66px + env(safe-area-inset-top)) 0 calc(62px + env(safe-area-inset-bottom));background:var(--paper);overflow-y:auto;overscroll-behavior:contain;padding:14px 16px 28px}
 #panel h3{font:400 19px/1.2 var(--ttl);margin:20px 0 6px;border-bottom:2px solid var(--ink);padding-bottom:3px}
@@ -57,7 +57,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red);margin:0;touch-
 
 /* アイコン(js/icons.js) */
 .gi,.row svg.gi{width:1.15em;height:1.15em;fill:currentColor;flex:none;vertical-align:-.2em;margin-right:.2em}
-.row>svg.gi,.gc svg.gi{width:26px;height:26px;margin:0;color:var(--olive)}.gc{width:44px;display:grid;place-items:center}
+.row>svg.gi,.gc svg.gi{width:26px;height:26px;margin:0;color:var(--olive)}.gc{width:56px;display:grid;place-items:center}
 #nav button,#tools button:nth-child(n+3){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:13px;line-height:1.2}#nav .gi{width:23px;height:23px;margin:0}#tools .gi{width:20px;height:20px;margin:0}#nav #end{font-size:14px}
 .btns>.btn>.gi{width:20px;height:20px;vertical-align:-.28em}
 /* 上の欄は、1行に入らないときだけ文字を隠してアイコンにする */
