@@ -190,6 +190,10 @@ function warOpen(e,t){let r=S.wr.find(r=>Object.keys(r.E).some(x=>fighting(r,x)&
 // 戦争中に n が使った軍事費。同時に戦っている戦争があれば等分する
 function spent(n,k,c){if(n!==S.me||!c)return;const l=S.wr.length;for(const r of S.wr){r.c[k]+=c/l;if(l>1)r.m=1}}
 function warToll(n,foe,c){const me=S.me,ours=x=>x===me||friend(x,me);for(const r of S.wr){const s=fighting(r,foe)&&ours(n)?n===me?'me':'al':fighting(r,n)&&ours(foe)?'en':null;if(s)r.k[s]=r.k[s].map((x,j)=>x+c[j])}}
+// 開戦の知らせ S.nw=[{t:月,E:[新しい敵国],by:宣戦した国,to:宣戦された国,sd:味方した同盟国,co:包囲網の約束か,add:続いている戦争に敵が加わったか}]。同じきっかけの分は1件にまとめ、画面が新聞にして見せたら消す
+let cue={};
+function newsOpen(e,add){const l=S.nw[S.nw.length-1];if(l&&l.t===S.t&&['by','to','sd','co'].every(k=>l[k]===cue[k]))return void(l.E.includes(e)||l.E.push(e));S.nw.push({t:S.t,E:[e],...cue,...(add?{add:1}:{})})}
+const cued=(c,f)=>{const o=cue;cue=c;try{f()}finally{cue=o}};
 // n と自国の戦いが x という形で終わった。n が自国なら、すべての戦争が終わる
 function warOver(n,x){for(const r of S.wr.slice()){for(const e in r.E)if(fighting(r,e)&&(e===n||n===S.me))r.E[e]=n===S.me?`自国が${x}`:x;if(Object.values(r.E).includes(null))continue;
   r.e=S.t;S.wr=S.wr.filter(q=>q!==r);S.wd.push(r);const E=Object.keys(r.E);log(`${nm(E[0])}${E.length>1?`など${E.length}か国`:''}との戦争が終わった。使った資金${fmt(warCost(r))}・自国の戦死${fmt(r.k.me[0])}人`,0,[S.me,...E])}}
@@ -417,13 +421,13 @@ function can(ty,a,b,cls){const x=S.N[a],y=S.N[b];if(!y.al||a===b)return'相手�
  if(ty==='call')return!ally(a,b)?'同盟国ではない':enemies(a).some(e=>!war(b,e)&&!friend(b,e))?'':'要請する戦争がない';
  if(ty==='vassal')return mine?'すでに属国':y.vs?'他国の属国':ally(a,b)?'同盟国には求められない':'';
  if(ty==='buy')return cls&&y.rs[cls]>x.rs[cls]?'':'買える技術がない';if(ty==='give')return cls&&x.rs[cls]>y.rs[cls]?'':'渡せる技術がない';return''}
-function setWar(a,b){if(a===b||war(a,b)||!S.N[a].al||!S.N[b].al)return;const k=K(a,b);S.war[k]=S.t;delete S.al[k];delete S.nap[k];delete S.tr[k];addRel(a,b,-60);if(a===S.me||b===S.me)warOpen(a===S.me?b:a,S.t)}
+function setWar(a,b){if(a===b||war(a,b)||!S.N[a].al||!S.N[b].al)return;const k=K(a,b);S.war[k]=S.t;delete S.al[k];delete S.nap[k];delete S.tr[k];addRel(a,b,-60);if(a===S.me||b===S.me){const e=a===S.me?b:a,l=S.wr.length;warOpen(e,S.t);newsOpen(e,S.wr.length===l)}}
 function declare(a,b){if(S.N[a].vs===b){S.N[a].vs=null}tension(1+Math.min(5,S.N[b].v/4));log(`${nm(a)}が${nm(b)}に宣戦布告した`,1,[a,b]);
  const top=S.N[b].vs&&S.N[S.N[b].vs].al?S.N[b].vs:b,A=[a,...vassals(a)],B=[...new Set([b,top,...vassals(top)])].filter(z=>z!==a);
  for(const al of allies(top))if(!friend(al,a)&&!B.includes(al)&&!war(al,a)){if(al===S.me){S.of.push({f:top,ty:'join',e:a});continue}if(rnd()*100<55+rel(al,top)*.4){B.push(al,...vassals(al));log(`${nm(al)}が${nm(top)}側で参戦した`,1,[al,a])}else if(rel(al,top)<50)delete S.al[K(al,top)]}
  // 包囲網の相手が加盟国を攻めたら、全加盟国が加わる
  if(S.co&&S.co.st&&S.co.h===a&&S.co.m.includes(b)){S.co.w=1;for(const m of S.co.m)if(!B.includes(m)&&!friend(m,a)){B.push(m);if(m===S.me)log(`包囲網の約束により、${nm(m)}も${nm(a)}と交戦状態になった`,1,[m,a])}}
- for(const p of A)for(const q of B)if(!friend(p,q)||(p===a&&(q===b||q===top)))setWar(p,q);
+ cued(S.co&&S.co.w&&S.co.h===a&&S.co.m.includes(S.me)&&b!==S.me?{by:a,to:b,co:1}:{by:a,to:b},()=>{for(const p of A)for(const q of B)if(!friend(p,q)||(p===a&&(q===b||q===top)))setWar(p,q)});
  for(const n of alive())if(n!==a&&!B.includes(n))addRel(n,a,rel(n,b)>30?-14:-4)}
 function peace(a,b){const A=[a,...vassals(a)],B=[b,...vassals(b)];for(const p of A)for(const q of B){const k=K(p,q);if(k in S.war){endWar(k,`${nm(a)}と${nm(b)}の講和により`);S.nap[k]=S.t+12;addRel(p,q,20);if(p===S.me||q===S.me)warOver(p===S.me?q:p,'講和')}}
  freeAll(p=>A.includes(p.by)&&B.includes(p.o)||B.includes(p.by)&&A.includes(p.o),`${nm(a)}と${nm(b)}の講和により`);
@@ -444,8 +448,8 @@ function agree(ty,a,b,cls){const k=K(a,b);if(ty==='trade'){S.tr[k]=1;addRel(a,b,
  if(ty==='vassal'){const y=S.N[b];for(const v of vassals(b))S.N[v].vs=a;for(const T of[S.al,S.nap])for(const q in T)if(other(q,b))delete T[q];for(const e of enemies(b))endWar(K(b,e),`${nm(b)}が属国になり`);warOver(b,`${nm(a)}の属国に`);y.vs=a;y.vt=S.t;freeAll(p=>p.by===a&&p.o===b||p.by===b&&p.o===a,`${nm(b)}が属国になり`);addRel(a,b,20);for(const e of enemies(a))setWar(b,e);log(`${nm(b)}が${nm(a)}の属国になった`,1,[a,b])}
  if(ty==='annex'){for(const i of regs(b)){const r=S.R[i],w=r.w;if(native(i))r.od=r.dr; // 兵ごと引き継ぐので、集め済みの人数も引き継ぐ
   own(r,a);r.w=w;r.fe={...r.e};r.fm=r.m}for(const f of S.mv)if(f.n===b)f.n=a;for(const g of gens(b).sort((p,q)=>q.lv-p.lv))if(used(a)<slots(a))S.G[a].push(g);S.N[b].al=0;S.N[b].vs=null;warOver(b,`${nm(a)}に併合`);unlink(b);log(`${nm(a)}が${nm(b)}を併合した`,1,[a,b])}}
-function answer(k,yes){const o=S.of.splice(k,1)[0];if(!o||!S.N[o.f].al)return;if(o.ty==='deal'){const d=yes&&deal(o.g);return d?haggle(o.g,d.f):null}if(o.ty==='join'){if(yes)setWar(S.me,o.e),vassals(S.me).forEach(v=>setWar(v,o.e));else{delete S.al[K(S.me,o.f)];addRel(S.me,o.f,-35);log(`${nm(o.f)}との同盟が破れた`,1,[S.me])}return}
- if(o.ty==='coal'){if(yes&&S.co&&S.co.st&&S.co.h===o.e&&!friend(S.me,o.e)){S.co.m.push(S.me);log(`${nm(S.me)}が${nm(o.e)}への包囲網に加わった`,1,[S.me,o.e]);if(S.co.w)setWar(S.me,o.e)}return}
+function answer(k,yes){const o=S.of.splice(k,1)[0];if(!o||!S.N[o.f].al)return;if(o.ty==='deal'){const d=yes&&deal(o.g);return d?haggle(o.g,d.f):null}if(o.ty==='join'){if(yes)cued({sd:o.f,to:o.e},()=>setWar(S.me,o.e)),vassals(S.me).forEach(v=>setWar(v,o.e));else{delete S.al[K(S.me,o.f)];addRel(S.me,o.f,-35);log(`${nm(o.f)}との同盟が破れた`,1,[S.me])}return}
+ if(o.ty==='coal'){if(yes&&S.co&&S.co.st&&S.co.h===o.e&&!friend(S.me,o.e)){S.co.m.push(S.me);log(`${nm(S.me)}が${nm(o.e)}への包囲網に加わった`,1,[S.me,o.e]);if(S.co.w)cued({co:1,to:o.e},()=>setWar(S.me,o.e))}return}
  if(yes&&(o.ty==='peace')===war(o.f,S.me))agree(o.ty,o.f,S.me);else if(!yes)addRel(S.me,o.f,-4)}
 
 /* ---- 世界の戦況 ---- */
@@ -527,8 +531,8 @@ function aiEcon2(){const me=S.me,x=S.N[me],l=x.law;aiEcon(me);x.law=l}
 
 /* ---- 開始・保存 ---- */
 // 古い保存データを今の形に合わせる。建物・戦死・負傷の記録を足し、なくなった反乱度を消す
-const fill=o=>{o.ws=o.ws||{};o.jl=o.jl||[];o.dd=o.dd||0;for(const r of o.R){delete r.u;r.b=r.b||{};for(const k in r.b)if(!BLD[k])delete r.b[k];r.w=r.w||0;r.od=r.od||0}for(const n in o.N)o.N[n].kd=o.N[n].kd||0;return o};
-function newGame(me,dif=1,seed){S={v:2,t:0,me,dif,sd:seed===undefined?(Math.random()*2**31)|0:seed,ten:12,R:[],N:{},rel:{},war:{},al:{},nap:{},tr:{},log:[],of:[],own0:M.map(r=>r.o),G:{},gu:{},gk:0,gd:[],ev:[],co:null,cx:0,ag:{},pl:{},mv:[],auto:{econ:false,move:false,res:true},hist:[],rep:[],end:null,wr:[],wd:[]};oc=null;
+const fill=o=>{o.ws=o.ws||{};o.nw=o.nw||[];o.jl=o.jl||[];o.dd=o.dd||0;for(const r of o.R){delete r.u;r.b=r.b||{};for(const k in r.b)if(!BLD[k])delete r.b[k];r.w=r.w||0;r.od=r.od||0}for(const n in o.N)o.N[n].kd=o.N[n].kd||0;return o};
+function newGame(me,dif=1,seed){S={v:2,t:0,me,dif,sd:seed===undefined?(Math.random()*2**31)|0:seed,ten:12,R:[],N:{},rel:{},war:{},al:{},nap:{},tr:{},log:[],of:[],own0:M.map(r=>r.o),G:{},gu:{},gk:0,gd:[],ev:[],co:null,cx:0,ag:{},pl:{},mv:[],auto:{econ:false,move:false,res:true},hist:[],rep:[],end:null,wr:[],wd:[],nw:[]};oc=null;
  for(const n of CODES)S.ag[n]=5+Math.floor(rnd()**1.6*85);
  for(const n of CODES){const rs=Object.fromEntries(RES.map(c=>[c,c==='ind'||c==='gov'?0:1+NAT[n][7]]));
   S.N[n]={al:CAP0[n]!==undefined?1:0,mo:0,rs,cur:null,pr:{},rp:10,law:1,pol:{},we:0,cl:0,cap:CAP0[n]??-1,vs:null,vt:-12,q:[],dn:{},cr:{},pk:1,ls:0,v:0}}
