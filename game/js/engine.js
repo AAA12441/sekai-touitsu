@@ -273,14 +273,19 @@ function release(id){const p=held(id);if(!p)return false;if(S.N[p.o].al)mood(p.o
 function execute(id){const p=held(id);if(!p)return false;unjail(p);if(S.N[p.o].al)mood(p.o,KILL);for(const n of alive())if(n!==p.o)addRel(S.me,n,KILL[2]);log(`捕らえていた${nm(p.o)}の将軍${gname(p.g)}を処刑した`,1,[S.me,p.o]);return true}
 // 将軍の値打ち(資金に直した額)。身代金の額と、物資の量のめやす
 const worth=g=>400+400*g.lv;
-// 捕虜と引き換えに相手国が出せる物資。[{c:資金}か{k:装備,c:数}]。手持ちの6割(装備は半分)までしか出さない
-function offers(id){const p=held(id),L=[];if(!p||!S.N[p.o].al)return L;const o=p.o,w=worth(p.g),mo=Math.floor(Math.min(w,S.N[o].mo*.6)/10)*10,T={};if(mo>=100)L.push({c:mo});
- for(const i of regs(o))for(const k in S.R[i].e)if(!k.startsWith('nav'))T[k]=(T[k]||0)+S.R[i].e[k];
- return L.concat(Object.keys(T).map(k=>({k,c:Math.floor(Math.min(w/eqOf(o,k).c,T[k]/2))})).filter(x=>x.c>0&&x.c*eqOf(o,x.k).c>=100).sort((a,b)=>b.c*eqOf(o,b.k).c-a.c*eqOf(o,a.k).c||best2(b.k)-best2(a.k)).slice(0,3))}
-const best2=k=>+k.slice(-1);
-function ransom(id,j){const p=held(id),x=offers(id)[j];if(!x)return null;const n=S.me,o=p.o;if(!x.k){S.N[o].mo-=x.c;S.N[n].mo+=x.c}
- else{let c=x.c;for(const i of regs(o).sort((a,b)=>(S.R[b].e[x.k]||0)-(S.R[a].e[x.k]||0))){const r=S.R[i],v=Math.min(c,r.e[x.k]||0);if(!v)break;sub(r,{m:0,e:{[x.k]:v}});clean(r);c-=v}add(S.R[S.N[n].cap],{m:0,e:{[x.k]:x.c}},true)}
- goHome(p);log(`将軍${gname(p.g)}を${nm(o)}へ返し、${x.k?`${eqOf(o,x.k).n}${fmt(x.c)}`:`資金${fmt(x.c)}`}を受け取った`,0,[n,o]);return x}
+// 捕虜と引き換えに相手国へ求められる物資。[{k:装備(資金なら空),u:1つの値打ち,c:必ず応じる量,max:求められる上限}]。上限は手持ちの6割(装備は半分)か、値打ちの RMAX 倍まで
+const RMAX=3;
+function offers(id){const p=held(id),T={};if(!p||!S.N[p.o].al)return[];const o=p.o,w=worth(p.g);for(const i of regs(o))for(const k in S.R[i].e)if(!k.startsWith('nav'))T[k]=(T[k]||0)+S.R[i].e[k];
+ const mk=(k,u,have,st)=>{const q=v=>Math.floor(Math.min(v/u,have)/st)*st;return{k,u,c:q(w),max:q(w*RMAX*.99)}}; // 応じる見込みが0になる量は選ばせない
+ return[mk('',1,S.N[o].mo*.6,10),...Object.keys(T).map(k=>mk(k,eqOf(o,k).c,T[k]/2,1)).sort((a,b)=>b.c*b.u-a.c*a.u||+b.k.slice(-1)-+a.k.slice(-1)).slice(0,3)].filter(x=>x.c>0&&x.c*x.u>=100)}
+// 相手国が応じる確率(%)。将軍の値打ちまでは必ず応じ、それを超えると下がって、RMAX 倍で0になる
+const ransomP=(id,x,c)=>Math.floor(clamp((RMAX-c*x.u/worth(held(id).g))/(RMAX-1),0,1)*100);
+const refused=id=>held(id).no===S.t; // 断られた月は、もう求められない
+function ransom(id,k,c){const p=held(id),x=offers(id).find(x=>x.k===k);if(!x||refused(id)||!(c>0)||c>x.max)return null;const n=S.me,o=p.o;c=Math.floor(c);
+ if(rnd()*100>=ransomP(id,x,c)){p.no=S.t;return{ok:false}}
+ if(!k){S.N[o].mo-=c;S.N[n].mo+=c}
+ else{let m=c;for(const i of regs(o).sort((a,b)=>(S.R[b].e[k]||0)-(S.R[a].e[k]||0))){const r=S.R[i],v=Math.min(m,r.e[k]||0);if(!v)break;sub(r,{m:0,e:{[k]:v}});clean(r);m-=v}add(S.R[S.N[n].cap],{m:0,e:{[k]:c}},true)}
+ goHome(p);log(`将軍${gname(p.g)}を${nm(o)}へ返し、${k?`${eqOf(o,k).n}${fmt(c)}`:`資金${fmt(c)}`}を受け取った`,0,[n,o]);return{ok:true}}
 // 捕虜どうしの交換。id:捕らえている敵将 mine:同じ国の捕虜になっている自国の将軍
 const swaps=id=>{const p=held(id);return p?lost(S.me).filter(q=>q.by===p.o):[]};
 function swap(id,mine){const p=held(id),q=prisoner(mine);if(!p||!q||q.o!==S.me||q.by!==p.o)return false;goHome(p);goHome(q);log(`${nm(p.o)}と捕虜を交換し、将軍${gname(q.g)}が帰ってきた`,0,[S.me,p.o]);return true}
@@ -513,5 +518,5 @@ function newGame(me,dif=1,seed){S={v:2,t:0,me,dif,sd:seed===undefined?(Math.rand
  log(`${nm(me)}の指揮を始めた。世界統一を目指そう`,1,[me]);S.hist.push([S.N[me].v,regs(me).length]);return S}
 const load=o=>{if(!o||o.v!==2||!Array.isArray(o.R)||o.R.length!==M.length||!NAT[o.me])throw Error('保存データを読めません');oc=null;o.mv=o.mv||[];S=fill(o);if(!o.G){Object.assign(o,{G:{},gu:{},gk:0,gd:[],ev:[],co:null,cx:o.t+6});genInit()}return S};
 Object.defineProperty(WU,'S',{get:()=>S});
-Object.assign(WU,{SPCD,SPLUCK,spReady,spOf,TACS,TACP,versus,lvl,bslots,bcost,canRaise,raise,raze,BMAX,care,healing,wounded,TERM,partners,coRegs,coChance,coCost,coAsk,coSrc,aiders,aidSrc,aidMen,aidChance,aidAsk,pledge,agg,M,ID,HOME,CAP0,EQ,RES,CODES,ACT,newGame,load,rel,war,ally,nap,trade,friend,enemies,allies,vassals,alive,regs,nb,isSea,year,month,nm,resist,value,income,rpoints,tCost,eqOf,quota,draft,draftAll,draftCost,occupied,OCC,lawReq,setLaw,build,fort,fortCost,develop,devCost,best,strength,power,sim,movable,take,gather,forecast,attack,surrender,surrenderParts,capitulate,reach,move,arrive,turns,dist,overseas,marching,men,chance,price,can,act,answer,declare,peace,turnSteps,endTurn,refresh,check,fmt,aiAttack,aiMove,aiEcon,addRel,capture,GSLOT,LVX,gens,gname,ready,slots,genAt,guardOf,genMod,streak,STK,CATCH,FREE,KILL,used,jail,lost,prisoner,enlist,release,execute,worth,offers,ransom,swaps,swap,buyBack,genRisk,genMove,genBest,hire,recruit,scout,coal,coalLim,infl,coalStep,coalLeave,genArrive});
+Object.assign(WU,{SPCD,SPLUCK,spReady,spOf,TACS,TACP,versus,lvl,bslots,bcost,canRaise,raise,raze,BMAX,care,healing,wounded,TERM,partners,coRegs,coChance,coCost,coAsk,coSrc,aiders,aidSrc,aidMen,aidChance,aidAsk,pledge,agg,M,ID,HOME,CAP0,EQ,RES,CODES,ACT,newGame,load,rel,war,ally,nap,trade,friend,enemies,allies,vassals,alive,regs,nb,isSea,year,month,nm,resist,value,income,rpoints,tCost,eqOf,quota,draft,draftAll,draftCost,occupied,OCC,lawReq,setLaw,build,fort,fortCost,develop,devCost,best,strength,power,sim,movable,take,gather,forecast,attack,surrender,surrenderParts,capitulate,reach,move,arrive,turns,dist,overseas,marching,men,chance,price,can,act,answer,declare,peace,turnSteps,endTurn,refresh,check,fmt,aiAttack,aiMove,aiEcon,addRel,capture,GSLOT,LVX,gens,gname,ready,slots,genAt,guardOf,genMod,streak,STK,CATCH,FREE,KILL,used,jail,lost,prisoner,enlist,release,execute,worth,offers,ransomP,refused,ransom,swaps,swap,buyBack,genRisk,genMove,genBest,hire,recruit,scout,coal,coalLim,infl,coalStep,coalLeave,genArrive});
 })(globalThis);
