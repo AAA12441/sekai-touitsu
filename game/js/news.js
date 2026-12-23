@@ -14,6 +14,7 @@ function open(q){const n=me(),a=q.by,b=q.to,E=q.E,foe=E.includes(a)?a:E.includes
  const [h,s,x]=a===n?[[F+'に','宣戦布告'],`${N}政府、開戦を決断`,`${N}政府は${ym(q.t)}、${F}に宣戦を布告し、両国は戦争に入った。`]
   :a===foe&&mine?[[F+'が','宣戦布告'],b===n?`${N}、戦争へ`:`属国${nm(b)}への攻撃で`,b===n?`${F}は${ym(q.t)}、${N}に宣戦を布告した。政府はただちに応戦すると発表した。`:`${F}は${ym(q.t)}、${N}の属国である${nm(b)}に宣戦を布告し、${N}も戦争に入った。`]
   :q.sd?[[nm(q.sd)+'側で','参戦'],`${F}と交戦状態に`,`${N}は${ym(q.t)}、同盟国${nm(q.sd)}の求めに応じて参戦し、${F}と交戦状態に入った。`]
+  :q.co&&b===n?[['包囲網が','宣戦布告'],`${N}、戦争へ`,`${N}への包囲網を結ぶ国々は${ym(q.t)}、${N}に宣戦を布告した。政府はただちに応戦すると発表した。`]
   :q.co?[[F+'と','開戦'],'包囲網の約束により',`包囲網に加わる${N}は${ym(q.t)}、${F}と交戦状態に入った。`]
   :[[F+'と','交戦状態に'],`${N}、戦争へ`,`${N}は${ym(q.t)}、${F}と交戦状態に入った。`];
  return{h,s,x:x+(E.length>1?`敵に回った国は合わせて${kan(E.length)}か国。`:'')+(q.add?'すでに続いている戦争は、さらに広がることになる。':pick(['駅前では号外を求める人の列ができた。','政府は国民に、落ち着いて行動するよう呼びかけている。','各地の基地では、部隊の出発が続いている。'],q.t)),p:'war',foe,c:'にらみ合う両軍'}}
@@ -34,9 +35,9 @@ const html=(a,t,more)=>{const k=Math.max(...a.h.map(x=>[...x].length)),z=Math.mi
 // 記事が入りきらない幅の狭い端末や長い国名では、紙面を縦に伸ばす
 function fit(el){const p=el.querySelector('.npt p');for(let h=el.querySelector('.npt').clientHeight;p.scrollWidth>p.clientWidth+1&&h<520;)p.parentNode.style.height=(h+=24)+'px'}
 /* 写真 */
-// 戦闘画面の舞台を、音を止めて少しだけ進めた1枚を使う。白黒と網点は style.css
+// 戦闘画面の舞台を、音を止めて少しだけ進めた1枚を使う。敵の装備は、自国から見える部隊の分だけを写す。白黒と網点は style.css
 function photo(cv,a){const s=S(),n=me(),R=WU.regs(n),f=R.find(i=>WU.nb(i).some(j=>s.R[j].o===a.foe)),i=f??(s.N[n].cap>=0?s.N[n].cap:M.findIndex((r,j)=>s.own0[j]===n));
- const kit=c=>{const by={};for(const j of WU.regs(c))for(const k in s.R[j].e)if(!k.startsWith('nav')){const g=k.slice(0,-1),x=by[g]=by[g]||[g,1,0];x[1]=Math.max(x[1],+k.slice(-1));x[2]+=s.R[j].e[k]}return[['inf',s.N[c].rs.inf,1],...Object.values(by).filter(x=>x[2]>0)]};
+ const kit=c=>{const by={};for(const j of WU.regs(c))if(WU.seen(n,j))for(const k in s.R[j].e)if(!k.startsWith('nav')){const g=k.slice(0,-1),x=by[g]=by[g]||[g,1,0];x[1]=Math.max(x[1],+k.slice(-1));x[2]+=s.R[j].e[k]}return[['inf',s.N[c].rs.inf,1],...Object.values(by).filter(x=>x[2]>0)]};
  const calm=a.p==='calm',won=a.p!=='lost',out=WU.snd.out;WU.snd.out=()=>null;
  try{const v=WU.battleScene(cv,{t:M[i].t,seed:i,sea:false,navy:false,atkL:a.p!=='lost',col:[NAT[n][2],NAT[a.foe][2]],kit:[kit(n),calm?[]:kit(a.foe)],men:[1e4,calm?0:1e4],took:!calm&&a.p!=='war',calm:true}),st={dt:.1,sp:1,p:.5,fr:.5,mf:[1,1],al:1,ar:1,over:false,winL:won};
   for(let k=0;k<18;k++)v.frame(st);if(a.p==='won'||a.p==='lost'){Object.assign(st,{over:true,fr:won?.8:.2,mf:won?[1,.2]:[.2,1]});for(let k=0;k<22;k++)v.frame(st)}}
