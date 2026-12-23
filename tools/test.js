@@ -192,3 +192,4 @@ test('新聞:終戦は終わり方ごとに見出しが変わり、どの国の�
  for(const n of W.CODES)for(const v of['講和','滅亡','日本に降伏','中国の属国に','中国に併合','自国が滅亡']){const a=f({[n]:v},n.charCodeAt(0)%3),h=W.news.html(a,3,'');A.ok(!/undefined|NaN/.test(h),n+v);A.ok(a.x.endsWith('。'))}});
 test('新聞:漢数字',()=>{A.deepEqual([0,1,10,11,20,34,100,105,110,114,230,2027].map(W.news.kan),['〇','一','十','十一','二十','三十四','百','百五','百十','百十四','二百三十','二〇二七'])});
 test('新聞:記録のない古い保存データも読める',()=>{ng('JPN');const o=JSON.parse(JSON.stringify(W.S));delete o.nw;W.load(o);A.deepEqual(W.S.nw,[])});
+test('新聞:名前は操作している国ごとに違う',()=>{const L=W.CODES.map(n=>W.news.NAME[n]);A.ok(L.every(x=>/^[^A-Z]+新報$/.test(x)));A.equal(new Set(L).size,W.CODES.length);A.equal(Object.keys(W.news.NAME).length,W.CODES.length);for(const n of['JPN','FRA']){ng(n);A.ok(W.news.html({h:['a'],s:'b',x:'c',c:'d'},0,'').includes(W.news.NAME[n]))}});

@@ -1,5 +1,7 @@
 // 新聞。自国の戦争が始まったときと終わったときに、1面の見出し・記事・写真を作る
-(function(G){'use strict';const WU=G.WU,{NAT,M,nm}=WU,NAME='地球新報';
+(function(G){'use strict';const WU=G.WU,{NAT,M,nm}=WU;
+// 新聞の名前。国ごとの名所・自然・象徴に「新報」をつける。すべて架空の新聞
+const NAME={};for(const x of `USA自由の鐘 CHN長城 RUS白樺 INDガンジス JPN桜花 KORむくげ PRK白頭山 TWN玉山 MON草原 GER黒鷲 FRAセーヌ UKテムズ ITAコロッセオ ESPフラメンコ POR大航海 NED風車 BELアルデンヌ LUXモーゼル IREシャムロック ICE氷河 SUIマッターホルン AUTワルツ LIEファドゥーツ MCOグランプリ ANDピレネー SMRティターノ VATサンピエトロ MLT騎士団 DEN人魚 NORフィヨルド SWE北極星 FIN湖水 ESTつばめ LAT琥珀 LITこうのとり POL白鷲 CZEプラハ城 SLOタトラ HUNドナウ ROMカルパチア BULばらの谷 MDAぶどう畑 GREオリンポス ALB鷲の国 SRBベオグラード HRVアドリア SVNトリグラウ BIHモスタル MNE黒い山 KOSプリシュティナ MKDオフリド CYPアフロディーテ UKRひまわり BLR矢車菊 GEOカズベギ ARMあんず AZE火の国 TUR三日月 SYRダマスカス LBNレバノン杉 ISRやつがしら PSEオリーブ JORペトラ IRQチグリス IRNペルセポリス KWTダウ船 SAUなつめやし BHR真珠 QATドーハ UAEはやぶさ OMA乳香 YEMモカ KAZ大草原 UZBサマルカンド TKMカラクム KGZイシククル TJKパミール AFGヒンドゥークシュ PAKインダス NEPエベレスト BHU雷龍 BGDベンガル LKAセイロン MDV環礁 MMRパゴダ THA白象 LAOメコン CAMアンコール VIE蓮の花 MASハイビスカス SGPマーライオン BRN金のモスク IDNガルーダ TLSディリ PHLマニラ湾 PNG極楽鳥 AUS南十字 NZLキーウィ FJIビチレブ SLBホニアラ VUTヤスール WSMアピア TONくじらの海 KIR日付変更線 TUVフナフチ NRUヤレン MHLマジュロ FSMナンマトル PLWロックアイランド CANメープル MEXアステカ GUAケツァール BLZブルーホール HONコパン ELSイサルコ NICニカラグア湖 COSプラビダ PAN運河 CUBハバナ HAIシタデル DOMサントドミンゴ JAMレゲエ BAHフラミンゴ TTOスチールパン BRBとびうお GRDナツメグ VCTグレナディーン LCAピトン DMAシセロウ ATGセントジョンズ KNAブリムストーン COLエメラルド VENオリノコ GUYカイエトゥール SURパラマリボ ECUガラパゴス PERマチュピチュ BOLチチカカ PARグアラニー CHLアタカマ ARGパンパ URUラプラタ BRAコルコバード EGYピラミッド LBYサハラ TUNカルタゴ ALGカスバ MARアトラス MRTシンゲッティ MLIトンブクトゥ NIGアガデス TCDチャド湖 SDNハルツーム SSDジュバ ERIアスマラ ETHアクスム DJIアッサル湖 SOMアフリカの角 SENバオバブ GMBバンジュール GNBビサゴス GINコナクリ SLEフリータウン LBRモンロビア CIVカカオ BFAワガドゥグー GHA黒い星 TOGロメ BENコトヌー NGAラゴス CMRカメルーン山 CAFバンギ GNQマラボ GABオゴウェ COGブラザビル STPカカオの島 CPVモルナ CODコンゴ川 UGAかんむりづる RWA千の丘 BDIタンガニーカ KENサバンナ TZAキリマンジャロ ANGルアンダ ZAMザンベジ MWIマラウイ湖 MOZマプト ZIM石の家 BWAオカバンゴ NAMナミブ RSA虹の国 LSO天空の王国 SWZムババーネ MADきつねざる COMシーラカンス MUSドードー SYCぞうがめ`.split(' ')){const[,c,w]=x.match(/^([A-Z]+)(.+)$/);NAME[c]=w+'新報'}
 const S=()=>WU.S,me=()=>WU.S.me,D='〇一二三四五六七八九';
 // 縦書きの記事に使う漢数字。年は1字ずつ並べる
 const kan=n=>n<10?D[n]:n<20?'十'+(n%10?D[n%10]:''):n<100?D[n/10|0]+kan(10+n%10):n<1000?(n<200?'':D[n/100|0])+'百'+(n%100?kan(n%100):''):[...String(n)].map(x=>D[x]).join('');
@@ -27,8 +29,8 @@ function close(r){const n=me(),N=nm(n),E=Object.keys(r.E),foe=E[0],F=nm(foe),v=E
  else{h=[F+'、',w];s='戦争に幕';x=`${F}は${ym(r.e)}、${w}なった。${len}は終わった。`;if(w.endsWith('に併合'))x=`${F}は${ym(r.e)}、${w}された。${len}は終わった。`}
  return{h,s,x:x+(lost?'':pick(won?['街には国旗が並び、兵士の帰りを待つ家族が集まった。','前線の兵士たちは、旗を掲げて喜びを分かち合った。']:['前線では銃声がやみ、兵士たちが帰り支度を始めている。','街には、ほっとした表情の人々が戻ってきた。'],r.e)),p,foe,c:{won:`喜ぶ${N}軍の兵士`,calm:'銃声のやんだ前線',lost:'敵の旗が立った戦場'}[p]}}
 // a:記事 t:発行した月 more:写真の下に続ける内容
-const html=(a,t,more)=>{const k=Math.max(...a.h.map(x=>[...x].length)),z=Math.min(44,Math.floor(238/k)),sz=Math.min(17,Math.floor(238/[...a.s].length));
- return`<article class="np"><div class="npd"><span>${ymd(t)}</span><b>号外</b></div><div class="npt"><div class="npn">${NAME}</div><h2 style="font-size:min(${z}px,11vw)">${a.h.map(x=>`<span>${x}</span>`).join('')}</h2><div class="nps" style="font-size:${sz}px">${a.s}</div><p>${a.x}</p></div><figure><canvas id="npc" role="img" aria-label="${a.c}"></canvas><figcaption>${a.c}</figcaption></figure>${more}</article>`};
+const html=(a,t,more)=>{const k=Math.max(...a.h.map(x=>[...x].length)),z=Math.min(44,Math.floor(238/k)),nn=NAME[me()],nz=Math.min(27,Math.floor(230/[...nn].length/1.15)),sz=Math.min(17,Math.floor(238/[...a.s].length));
+ return`<article class="np"><div class="npd"><span>${ymd(t)}</span><b>号外</b></div><div class="npt"><div class="npn" style="font-size:${nz}px">${nn}</div><h2 style="font-size:min(${z}px,11vw)">${a.h.map(x=>`<span>${x}</span>`).join('')}</h2><div class="nps" style="font-size:${sz}px">${a.s}</div><p>${a.x}</p></div><figure><canvas id="npc" role="img" aria-label="${a.c}"></canvas><figcaption>${a.c}</figcaption></figure>${more}</article>`};
 // 記事が入りきらない幅の狭い端末や長い国名では、紙面を縦に伸ばす
 function fit(el){const p=el.querySelector('.npt p');for(let h=el.querySelector('.npt').clientHeight;p.scrollWidth>p.clientWidth+1&&h<520;)p.parentNode.style.height=(h+=24)+'px'}
 /* 写真 */
@@ -39,5 +41,5 @@ function photo(cv,a){const s=S(),n=me(),R=WU.regs(n),f=R.find(i=>WU.nb(i).some(j
  try{const v=WU.battleScene(cv,{t:M[i].t,seed:i,sea:false,navy:false,atkL:a.p!=='lost',col:[NAT[n][2],NAT[a.foe][2]],kit:[kit(n),calm?[]:kit(a.foe)],men:[1e4,calm?0:1e4],took:!calm&&a.p!=='war',calm:true}),st={dt:.1,sp:1,p:.5,fr:.5,mf:[1,1],al:1,ar:1,over:false,winL:won};
   for(let k=0;k<18;k++)v.frame(st);if(a.p==='won'||a.p==='lost'){Object.assign(st,{over:true,fr:won?.8:.2,mf:won?[1,.2]:[.2,1]});for(let k=0;k<22;k++)v.frame(st)}}
  finally{WU.snd.out=out}}
-WU.news={open,close,html,fit,photo,kan};
+WU.news={NAME,open,close,html,fit,photo,kan};
 })(globalThis);
