@@ -13,10 +13,11 @@ const cells=[thin,full].map(A=>{const c=[];return i=>c[i]||(c[i]=(()=>{const q=n
 const span=M.map(r=>Math.max(...r.r.map(g=>{const p=ringPts(g,thin);let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const[x,y]of p){a=Math.min(a,x);b=Math.max(b,x);c=Math.min(c,y);d=Math.max(d,y)}return Math.sqrt((b-a)*(d-c))})));
 const lakes=D.lakes.map(poly),decor=D.decor.map(([i,L])=>[i,L.map(poly)]),dot=M.map((r,i)=>r.k===1),dotR=5;
 const V={x:10,y:-40,z:3,mode:0,sel:-1,tg:null,src:null,ready:false};let W=0,H=0,dp=1,base=null,dirty=true,raf=0,idle=0,moving=false;
-const MODES=['国別','友好','人口'];
+const MODES=['国別','友好','人口','視界'];
 const mix=(a,b,t)=>{const h=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),p=h(a),q=h(b);return`rgb(${p.map((v,i)=>Math.round(v+(q[i]-v)*t))})`};
 function color(i){const S=WU.S,r=S?S.R[i]:{o:M[i].o,pop:1},o=r.o;if(!S||V.mode===0)return WU.NAT[o][2];
  if(V.mode===1){if(o===S.me)return'#d9b24a';if(WU.war(o,S.me))return'#a93222';if(WU.friend(o,S.me))return'#4d7a99';const v=WU.rel(o,S.me);return v>=0?mix('#b9b292','#5b8a55',Math.min(1,v/70)):mix('#b9b292','#b06a3a',Math.min(1,-v/60))}
+ if(V.mode===3)return o===S.me?'#d9b24a':WU.friend(o,S.me)?'#4d7a99':WU.seen(S.me,i)?'#9aa67c':'#41463d';
  return mix('#c6bf9f','#2f4a3a',Math.min(1,Math.log10(1+r.pop*4)/2.3))}
 const shape=i=>{if(dot[i]&&span[i]*V.z<14){const q=new Path2D();q.arc(M[i].x,M[i].y,dotR/V.z,0,7);return q}return cells[V.z>=9?1:0](i)};
 function drawBase(){const w=W*1.5,h=H*1.5;off.width=w*dp;off.height=h*dp;base={x:V.x,y:V.y,z:V.z,w,h};const c=ox,z=V.z;c.setTransform(dp,0,0,dp,0,0);const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#20393a');g.addColorStop(1,'#162829');c.fillStyle=g;c.fillRect(0,0,w,h);
@@ -51,10 +52,10 @@ function chips(S,hit,box,at){if(V.z<9)return;const s=V.z>=22?17:14,h=s+3,g=s+1,q
  for(const[,i,x,y,L]of q){const a=at.get(i),put=(L,n)=>{const w=n*g-1,H=Math.ceil(L.length/n)*(h+1)-1;for(const t of a?[a[1]+1,a[0]-H-1]:[y-H/2]){const b=[x-w/2-1,t-1,x+w/2+1,t+H+1];if(hit(b))continue;box.push(b);L.forEach(([k,l],j)=>chip(x-w/2+j%n*g,t+Math.floor(j/n)*(h+1),k,l,s,tone(S.R[i].o,S)));return true}return false};
   put(L,L.length)||L.length>2&&put(L,Math.ceil(L.length/2))||L.length>1&&put([['building',0]],1)}}
 let vis=[];
-function labels(S){const gm=new Set();for(const n in S.G)if(n===S.me||WU.war(n,S.me))for(const g of S.G[n])if(g.at>=0)gm.add(g.at);const box=[],at=new Map();vis=[];const hit=(a)=>box.some(b=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1]);cx.textAlign='center';cx.textBaseline='middle';const q=[],big=i=>V.z>=9&&(span[i]*V.z>30||V.z>90||(dot[i]&&V.z>=36));
+function labels(S){const gm=new Set();for(const n in S.G)if(n===S.me||WU.war(n,S.me))for(const g of S.G[n])if(g.at>=0&&WU.seen(S.me,g.at))gm.add(g.at);const box=[],at=new Map();vis=[];const hit=(a)=>box.some(b=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1]);cx.textAlign='center';cx.textBaseline='middle';const q=[],big=i=>V.z>=9&&(span[i]*V.z>30||V.z>90||(dot[i]&&V.z>=36));
  M.forEach((r,i)=>{const x=sx(r.x),y=sy(r.y);if(x<-30||y<40||x>W+30||y>H-40)return;const o=S.R[i].o,cap=S.N[o].cap===i;const p=(i===V.sel?1e4:0)+(cap?S.N[o].v+30:0)+(o===S.me?(cap?999:25):WU.war(o,S.me)?12:0)+M[i].v*2;if(big(i)||cap||i===V.sel)q.push([p,i,x,y,cap,o])});
  q.sort((a,b)=>b[0]-a[0]);for(const[,i,x,y,cap,o]of q){const r=S.R[i],near=V.z>=9&&(big(i)||i===V.sel);if(!near){const t=WU.nm(o);cx.font=`900 ${S.N[o].v>30?15:13}px "Zen Kaku Gothic New",sans-serif`;const w=cx.measureText(t).width/2+3,b=[x-w,y-10,x+w,y+10];if(hit(b))continue;box.push(b);at.set(i,[y-10,y+10]);cx.strokeStyle='#14181599';cx.lineWidth=4;cx.lineJoin='round';cx.strokeText(t,x,y);cx.fillStyle=o===S.me?'#ffe59a':'#fff';cx.fillText(t,x,y);continue}
-  const t=V.tg&&V.tg.has(i)?V.tg.get(i)+'ターン':WU.man(r.m);cx.font='600 13px Oswald,sans-serif';const w=cx.measureText(t).width/2+6,named=i===V.sel||span[i]*V.z>(cap?22:46),nw=named?Math.max(w,M[i].n.length*6.8):w,b=[x-nw-2,y-11,x+nw+2,y+(named?28:12)];if(hit(b))continue;box.push(b);const[bg,ink]=tone(o,S);at.set(i,[gm.has(i)||cap?y-17:y-11,b[3]]);
+  const t=V.tg&&V.tg.has(i)?V.tg.get(i)+'ターン':WU.seen(S.me,i)?WU.man(r.m):'?';cx.font='600 13px Oswald,sans-serif';const w=cx.measureText(t).width/2+6,named=i===V.sel||span[i]*V.z>(cap?22:46),nw=named?Math.max(w,M[i].n.length*6.8):w,b=[x-nw-2,y-11,x+nw+2,y+(named?28:12)];if(hit(b))continue;box.push(b);const[bg,ink]=tone(o,S);at.set(i,[gm.has(i)||cap?y-17:y-11,b[3]]);
   cx.fillStyle=bg;cx.fillRect(x-w,y-9,w*2,18);cx.strokeStyle='#0c0e0a';cx.lineWidth=1;cx.strokeRect(x-w,y-9,w*2,18);cx.fillStyle=ink;cx.fillText(t,x,y+1);
   if(cap){cx.beginPath();for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,R=k%2?3:7;cx.lineTo(x-w+Math.cos(a)*R,y-9+Math.sin(a)*R)}cx.fillStyle='#e8b53c';cx.fill();cx.stroke()}
   if(gm.has(i)){cx.beginPath();cx.moveTo(x+w-6,y-16);cx.lineTo(x+w+6,y-16);cx.lineTo(x+w+6,y-7);cx.lineTo(x+w,y-2);cx.lineTo(x+w-6,y-7);cx.closePath();cx.fillStyle=o===S.me?'#e8b53c':'#e2331d';cx.fill();cx.strokeStyle='#0c0e0a';cx.stroke()} // 将軍のいる地域
