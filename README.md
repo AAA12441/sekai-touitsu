@@ -26,7 +26,7 @@
 攻撃すると、地形に合わせたドット絵の戦場で両軍が戦う様子が流れます。兵や車両は、実際の兵数と戦力の減り方に合わせて倒れます。
 
 ## 開発
-- 戦闘の絵:兵士・兵器・草木・爆発は `game/js/pixelart.js`、舞台と動きは `game/js/battlescene.js`。画像ファイルは使わず、起動後に点を打って作る
+- 戦闘の絵:兵士・兵器・草木・爆発の点の並びは `game/js/sprites.js`、国や地形の色への塗り替えは `game/js/pixelart.js`、舞台と動きは `game/js/battlescene.js`。`sprites.js` は、背景がマゼンタの元の絵8枚から `node tools/buildsprites.js <元の絵のフォルダ>` で作る(`playwright` が必要)
 - 兵器の絵:`game/js/weapons.js`。名前と世代から42種類の絵を選ぶ。形を直すときは `tools/buildweapons.js` を編集し、`npm i --no-save polygon-clipping` のあと `node tools/buildweapons.js` で書き出す
 - 新聞:見出しと記事の文、写真の作り方は `game/js/news.js`。写真は戦闘画面の舞台を白黒にした1枚
 - 音:BGMと効果音の楽譜は `game/js/score.js`、楽器の音作りは `game/js/synth.js`、鳴らし方と場面の切り替えは `game/js/sound.js`。音のファイルは使わず、起動後に計算で作る
