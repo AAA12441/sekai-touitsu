@@ -82,21 +82,23 @@ function tacOdds(f,ctx,at){const u=side(f,ctx.sea>0),all=mass(u)||1,sh=(...c)=>{
  if(T==='p'||T==='d')w.rush+=.4;else if('fmj'.includes(T))w.ambush+=.6;else if(T==='c')w[at?'fire':'ambush']+=.4;
  if(f.gen&&TACG[f.gen.tr])w[TACG[f.gen.tr]]+=1;const s=w.rush+w.fire+w.ambush;for(const k in w)w[k]/=s;return w}
 // 必殺技。戦術の代わりに使い、どの戦術にも必ず勝つ(両軍が使えば互角)。技は将軍の特性で決まる。将軍ごとに SPCD か月に1回。g.sp は次に使える月
+// 必殺技は SPLUCK の確率で大成功になり、与える攻撃が SPBIG 倍、受ける攻撃が SPBIG 分の1になる。5倍の敵にもたいてい勝てる強さ
+const SPLUCK=.3,SPBIG=5.5;
 const SPCD=6,SPAI=.25,spReady=g=>!!g&&(g.sp||0)<=S.t,realFight=(a,d)=>Math.min(a,d)>=500&&Math.min(a,d)>.08*Math.max(a,d);
 // 他国の将軍が必殺技を使う確率。自国の将軍は、選んだときだけ使う
 const spOdds=(n,g,am,dm)=>n!==S.me&&spReady(g)&&realFight(am,dm)?SPAI:0;
-const spOf=g=>TACG[g.tr]||'ambush',spEff=s=>({p:s==='rush'?1.4:1,hit:s==='fire'?.85:1,cut:s==='ambush'?.7:1});
+const spOf=g=>TACG[g.tr]||'ambush',spEff=(s,big)=>({p:(s==='rush'?1.4:1)*(big?SPBIG:1),hit:s==='fire'?.85:1,cut:(s==='ambush'?.7:1)/(big?SPBIG:1)});
 const clash=(A,D)=>A.sp||D.sp?(A.sp?1:0)-(D.sp?1:0):versus(A.tac,D.tac);
 // 使うと決まったら、戦術を外して技の種類を入れる
-const setSp=(f,on)=>{f.sp=on&&spReady(f.gen)?spOf(f.gen):null;if(f.sp)f.tac=null};
+const setSp=(f,on,r)=>{f.sp=on&&spReady(f.gen)?spOf(f.gen):null;f.big=!!f.sp&&r()<SPLUCK;if(f.sp)f.tac=null};
 const drawTac=(o,z)=>{for(const k of TACS)if((z-=o[k])<0)return k;return TACS[2]};
-// A,D:{n,m,e,inf,gen(率いる将軍),tac(戦術。なければ相性なし),sp(必殺技の種類)} ctx:{terr,fort,home,sea(0..1),dn} r:乱数関数かnull
+// A,D:{n,m,e,inf,gen(率いる将軍),tac(戦術。なければ相性なし),sp(必殺技の種類),big(大成功か)} ctx:{terr,fort,home,sea(0..1),dn} r:乱数関数かnull
 function sim(A,D,ctx,r){
  const a=side(A,ctx.sea>0),d=side(D,ctx.sea>0),a0=mass(a),d0=mass(d),T=TERR[ctx.terr],out=[];
  const share=(u,cl)=>{let t=0;for(const x of u)if(x.cl===cl)t+=x.n*x.m;return t/(mass(u)||1)};
  const siege=Math.min(.7,(share(a,'art')+share(a,'bmb'))*2.5),nv=share(a,'nav')/(share(a,'nav')+share(d,'nav')+.02);
  const am=1-ctx.sea*(.74-.5*nv),dm=1.1*T[1]*(1+.22*ctx.fort*(1-siege))*(1+.08*(ctx.def||0))*(ctx.home?1.1:1);
- const ga=genMod(A.gen,ctx,true),gd=genMod(D.gen,ctx,false),vs=clash(A,D),xa=spEff(A.sp),xd=spEff(D.sp),ta=tacP(vs)*xa.p*xd.cut,td=tacP(-vs)*xd.p*xa.cut;
+ const ga=genMod(A.gen,ctx,true),gd=genMod(D.gen,ctx,false),vs=clash(A,D),xa=spEff(A.sp,A.big),xd=spEff(D.sp,D.big),ta=tacP(vs)*xa.p*xd.cut,td=tacP(-vs)*xd.p*xa.cut;
  const la=r?.9+r()*.2:1,ld=r?.9+r()*.2:1;
  const men=u=>u.reduce((t,x)=>x.k==='inf'?t+x.n:t,0);
  out.push([men(a),men(d),1,1]);let win=d0<=0;for(const x of d)x.n*=xa.hit;for(const x of a)x.n*=xd.hit; // 集中砲火
@@ -136,7 +138,7 @@ const defender=t=>{const r=S.R[t];return{n:r.o,m:r.m,e:r.e,inf:S.N[r.o].rs.inf,g
 const ctxOf=(t,sea)=>({terr:M[t].t,fort:S.R[t].f,def:lvl(t,'def'),home:M[t].g===S.R[t].o,sea});
 // tac,sp:攻める側の戦術と必殺技 dtac,dsp:守る側。決まっていないものは、選びやすさどおりに混ぜる
 function forecast(n,src,t,N=60,gid,{tac,sp,dtac,dsp}={}){const g=gather(n,src,t,gid),D=defender(t),c=ctxOf(t,g.sea);if(!g.A.m)return null;
- const back=s=>s.a.m+Object.values(s.co).reduce((a,x)=>a+x.m,0);let w=0,h=0,rk=0,la=[],ld=[];const rr=Math.random,odds=tacOdds(D,c,false),aodds=tacOdds(g.A,c,true),pa=spOdds(n,g.A.gen,g.tm,D.m),pd=spOdds(D.n,D.gen,g.tm,D.m);for(let k=0;k<N;k++){D.tac=dtac||drawTac(odds,(k+.5)/N);g.A.tac=tac||drawTac(aodds,rr());setSp(g.A,sp===undefined?rr()<pa:sp);setSp(D,dsp===undefined?rr()<pd:dsp);const s=sim(g.A,D,c,rr);if(s.win)w++;h+=holdP(s,c,g.tm,D.m);rk+=genRisk(s.win,1-back(s)/g.tm);la.push(g.tm-back(s));ld.push(D.m-s.d.m)}
+ const back=s=>s.a.m+Object.values(s.co).reduce((a,x)=>a+x.m,0);let w=0,h=0,rk=0,la=[],ld=[];const rr=Math.random,odds=tacOdds(D,c,false),aodds=tacOdds(g.A,c,true),pa=spOdds(n,g.A.gen,g.tm,D.m),pd=spOdds(D.n,D.gen,g.tm,D.m);for(let k=0;k<N;k++){D.tac=dtac||drawTac(odds,(k+.5)/N);g.A.tac=tac||drawTac(aodds,rr());setSp(g.A,sp===undefined?rr()<pa:sp,rr);setSp(D,dsp===undefined?rr()<pd:dsp,rr);const s=sim(g.A,D,c,rr);if(s.win)w++;h+=holdP(s,c,g.tm,D.m);rk+=genRisk(s.win,1-back(s)/g.tm);la.push(g.tm-back(s));ld.push(D.m-s.d.m)}
  la.sort((a,b)=>a-b);ld.sort((a,b)=>a-b);const q=(a,p)=>a[Math.floor((a.length-1)*p)],p=w/N;
  const lab=p>=.95?'圧倒的優勢':p>=.75?'優勢':p>=.55?'やや優勢':p>=.4?'互角':p>=.2?'劣勢':p>=.05?'かなり劣勢':'絶望的';
  const why=g.A.co.length?[[1,g.A.co.map(c=>nm(c.n)).join('、')+'の部隊が加わる']]:[],GA=g.A.gen,GD=D.gen,P=(u,f)=>u.reduce((s,x)=>s+f(x),0),a=side(g.A,g.sea>0),d=side(D,g.sea>0);
@@ -170,7 +172,7 @@ const split=l=>{const w=Math.round(l*(HURT[0]+(HURT[1]-HURT[0])*rnd()));return[l
 // tac,sp:攻める側の戦術と必殺技 dtac,dsp:守る側。渡さなければ、選びやすさに従ってくじで決まる
 function attack(n,src,t,land,gid,{tac,sp,dtac,dsp}={}){const g=gather(n,src,t,gid);if(!g.A.m)return null;const D=defender(t),o=D.n,c=ctxOf(t,g.sea);if(!war(n,o)||g.A.co.some(z=>!war(z.n,o)))return null;
  g.A.tac=TAC[tac]?tac:drawTac(tacOdds(g.A,c,true),rnd());D.tac=TAC[dtac]?dtac:drawTac(tacOdds(D,c,false),rnd());
- setSp(g.A,sp===undefined?rnd()<spOdds(n,g.A.gen,g.tm,D.m):sp);setSp(D,dsp===undefined?rnd()<spOdds(o,D.gen,g.tm,D.m):dsp);for(const f of[g.A,D])if(f.sp)f.gen.sp=S.t+SPCD;
+ setSp(g.A,sp===undefined?rnd()<spOdds(n,g.A.gen,g.tm,D.m):sp,rnd);setSp(D,dsp===undefined?rnd()<spOdds(o,D.gen,g.tm,D.m):dsp,rnd);for(const f of[g.A,D])if(f.sp)f.gen.sp=S.t+SPCD;
  const s=sim(g.A,D,c,rnd),de0={...D.e},ae0={...g.A.e},R=S.R,out={[n]:s.a,...s.co},tot={[n]:g.A},isN=k=>k.startsWith('nav');for(const z of g.A.co)tot[z.n]=z;for(const[i,f]of g.parts)sub(R[i],f);
  const GA=g.A.gen,GD=D.gen,gr={};if(GA)GA.f=S.t; // 将軍は1か月に1回だけ攻撃を率いる
  const lost=Object.fromEntries(Object.keys(tot).map(z=>[z,tot[z].m-out[z].m])),lossA=Object.values(lost).reduce((a,b)=>a+b,0);let lossD=D.m-s.d.m,esc=null;
@@ -192,7 +194,7 @@ function attack(n,src,t,land,gid,{tac,sp,dtac,dsp}={}){const g=gather(n,src,t,gi
  if(real){scout(n,t,s.win);if(S.N[o].al)scout(o,t,!s.win)}
  const wa=(x,l)=>{const y=S.N[x];y.we=clamp(y.we+Math.min(4,l/(y.pk||1)*25),0,100);y.ls+=l};for(const z in lost)wa(z,lost[z]);if(S.N[o].al)wa(o,lossD);
  for(const z of g.A.co)addRel(n,z.n,s.win?4:-3);
- const res={win:s.win,took,rounds:s.rounds,a:n,d:o,t,am:g.tm,dm:D.m,lossA,lossD,cas:{a:cas[n],d:cd},ae:ae0,de:de0,ae1:s.a.e,de1:took?{}:s.d.e,esc,sea:g.sea>0,co:g.A.co.map(z=>({n:z.n,m:z.m,loss:lost[z.n]})),to:w,gen:gr,tac:{a:g.A.tac,d:D.tac,v:clash(g.A,D),sa:g.A.sp,sd:D.sp}},cn=g.A.co.map(z=>nm(z.n)).join('・');
+ const res={win:s.win,took,rounds:s.rounds,a:n,d:o,t,am:g.tm,dm:D.m,lossA,lossD,cas:{a:cas[n],d:cd},ae:ae0,de:de0,ae1:s.a.e,de1:took?{}:s.d.e,esc,sea:g.sea>0,co:g.A.co.map(z=>({n:z.n,m:z.m,loss:lost[z.n]})),to:w,gen:gr,tac:{a:g.A.tac,d:D.tac,v:clash(g.A,D),sa:g.A.sp,sd:D.sp,ba:g.A.big,bd:D.big}},cn=g.A.co.map(z=>nm(z.n)).join('・');
  if(tot[S.me]||o===S.me)log(o===S.me?`${nm(n)}${cn?`と${cn}の連合軍`:''}が${M[t].n}を攻撃。${took?'奪われた':s.win?'敗れたが、占領は防いだ':'守り抜いた'}(味方の損害${fmt(lossD)}・敵の損害${fmt(lossA)})`:`${cn?'連合軍による':''}${M[t].n}への攻撃は${took?'成功':s.win?'勝ったが、占領できず引き揚げた':'失敗'}(味方の損害${fmt(lossA)}・敵の損害${fmt(lossD)})`,o===S.me?1:0,[n,o]);
  if(took&&S.N[o].al&&S.N[o].cl&&t===CAP0[o]&&o!==S.me){const p=surrender(o),ok=rnd()*100<p;res.sur={p,ok};if(ok)capitulate(o);else log(`${nm(o)}は首都を失っても降伏せず、${M[S.N[o].cap].n}へ政府を移した`,1,[n,o])}
  res.dead=!S.N[o].al;return res}
@@ -447,5 +449,5 @@ function newGame(me,dif=1,seed){S={v:2,t:0,me,dif,sd:seed===undefined?(Math.rand
  log(`${nm(me)}の指揮を始めた。世界統一を目指そう`,1,[me]);S.hist.push([S.N[me].v,regs(me).length]);return S}
 const load=o=>{if(!o||o.v!==2||!Array.isArray(o.R)||o.R.length!==M.length||!NAT[o.me])throw Error('保存データを読めません');oc=null;o.mv=o.mv||[];S=fill(o);if(!o.G){Object.assign(o,{G:{},gu:{},gk:0,gd:[],ev:[],co:null,cx:o.t+6});genInit()}return S};
 Object.defineProperty(WU,'S',{get:()=>S});
-Object.assign(WU,{SPCD,spReady,spOf,TACS,TACP,versus,tacOdds,lvl,bslots,bcost,canRaise,raise,raze,BMAX,care,healing,wounded,TERM,partners,coRegs,coChance,coCost,coAsk,coSrc,pledge,agg,M,ID,HOME,CAP0,EQ,RES,CODES,ACT,newGame,load,rel,war,ally,nap,trade,friend,enemies,allies,vassals,alive,regs,nb,isSea,year,month,nm,resist,value,income,rpoints,tCost,eqOf,quota,draft,draftAll,draftCost,occupied,OCC,lawReq,setLaw,build,fort,fortCost,develop,devCost,best,strength,power,sim,movable,take,gather,forecast,attack,surrender,surrenderParts,capitulate,reach,move,arrive,turns,dist,overseas,marching,men,chance,price,can,act,answer,declare,peace,turnSteps,endTurn,refresh,check,fmt,aiAttack,aiMove,aiEcon,addRel,capture,GSLOT,LVX,gens,gname,ready,slots,genAt,guardOf,genMod,genRisk,genMove,genBest,hire,recruit,scout,coal,coalLim,infl,coalStep,coalLeave,genArrive});
+Object.assign(WU,{SPCD,SPLUCK,spReady,spOf,TACS,TACP,versus,tacOdds,lvl,bslots,bcost,canRaise,raise,raze,BMAX,care,healing,wounded,TERM,partners,coRegs,coChance,coCost,coAsk,coSrc,pledge,agg,M,ID,HOME,CAP0,EQ,RES,CODES,ACT,newGame,load,rel,war,ally,nap,trade,friend,enemies,allies,vassals,alive,regs,nb,isSea,year,month,nm,resist,value,income,rpoints,tCost,eqOf,quota,draft,draftAll,draftCost,occupied,OCC,lawReq,setLaw,build,fort,fortCost,develop,devCost,best,strength,power,sim,movable,take,gather,forecast,attack,surrender,surrenderParts,capitulate,reach,move,arrive,turns,dist,overseas,marching,men,chance,price,can,act,answer,declare,peace,turnSteps,endTurn,refresh,check,fmt,aiAttack,aiMove,aiEcon,addRel,capture,GSLOT,LVX,gens,gname,ready,slots,genAt,guardOf,genMod,genRisk,genMove,genBest,hire,recruit,scout,coal,coalLim,infl,coalStep,coalLeave,genArrive});
 })(globalThis);
