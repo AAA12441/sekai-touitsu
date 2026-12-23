@@ -84,9 +84,13 @@ function tacOdds(f,ctx,at){const u=side(f,ctx.sea>0),all=mass(u)||1,sh=(...c)=>{
 // 必殺技。戦術の代わりに使い、どの戦術にも必ず勝つ(両軍が使えば互角)。技は将軍の特性で決まる。将軍ごとに SPCD か月に1回。g.sp は次に使える月
 // 必殺技は SPLUCK の確率で大成功になり、与える攻撃が SPBIG 倍、受ける攻撃が SPBIG 分の1になる。5倍の敵にもたいてい勝てる強さ
 const SPLUCK=.3,SPBIG=5.5;
-const SPCD=6,SPAI=.25,spReady=g=>!!g&&(g.sp||0)<=S.t,realFight=(a,d)=>Math.min(a,d)>=500&&Math.min(a,d)>.08*Math.max(a,d);
-// 他国の将軍が必殺技を使う確率。自国の将軍は、選んだときだけ使う
-const spOdds=(n,g,am,dm)=>n!==S.me&&spReady(g)&&realFight(am,dm)?SPAI:0;
+const SPCD=6,spReady=g=>!!g&&(g.sp||0)<=S.t,realFight=(a,d)=>Math.min(a,d)>=500&&Math.min(a,d)>.08*Math.max(a,d);
+// 他国の将軍は、戦局を見て必殺技を使う。使うなら理由、使わないなら空の文字を返す。自国の将軍は、選んだときだけ使う
+// 楽に勝てる戦いでは温存し、首都の戦い・必殺技で逆転できる戦い・国が追い詰められたときに使う
+function spPlan(A,D,c,t,am,at){const me=at?A:D,o=S.R[t].o;if(me.n===S.me||!spReady(me.gen)||!realFight(am,D.m))return'';const X={...A,tac:null,sp:null},Y={...D,tac:null,sp:null},s=sim(X,Y,c,null),ok=at?s.win:!s.win;
+ if(ok&&(at?s.pa>.8:s.pd>.75))return'';if(S.N[o].cap===t)return at?'首都を落とす決戦だから':'首都を守る決戦だから';
+ if(!ok){(at?X:Y).sp=spOf(me.gen);if(sim(X,Y,c,null).win===at)return'必殺技で逆転できるから'}
+ const p=surrenderParts(me.n);return p.lost>=.3||p.cl?'国が追い詰められているから':''}
 const spOf=g=>TACG[g.tr]||'ambush',spEff=(s,big)=>({p:(s==='rush'?1.4:1)*(big?SPBIG:1),hit:s==='fire'?.85:1,cut:(s==='ambush'?.7:1)/(big?SPBIG:1)});
 const clash=(A,D)=>A.sp||D.sp?(A.sp?1:0)-(D.sp?1:0):versus(A.tac,D.tac);
 // 使うと決まったら、戦術を外して技の種類を入れる
@@ -138,7 +142,7 @@ const defender=t=>{const r=S.R[t];return{n:r.o,m:r.m,e:r.e,inf:S.N[r.o].rs.inf,g
 const ctxOf=(t,sea)=>({terr:M[t].t,fort:S.R[t].f,def:lvl(t,'def'),home:M[t].g===S.R[t].o,sea});
 // tac,sp:攻める側の戦術と必殺技 dtac,dsp:守る側。決まっていないものは、選びやすさどおりに混ぜる
 function forecast(n,src,t,N=60,gid,{tac,sp,dtac,dsp}={}){const g=gather(n,src,t,gid),D=defender(t),c=ctxOf(t,g.sea);if(!g.A.m)return null;
- const back=s=>s.a.m+Object.values(s.co).reduce((a,x)=>a+x.m,0);let w=0,h=0,rk=0,la=[],ld=[];const rr=Math.random,odds=tacOdds(D,c,false),aodds=tacOdds(g.A,c,true),pa=spOdds(n,g.A.gen,g.tm,D.m),pd=spOdds(D.n,D.gen,g.tm,D.m);for(let k=0;k<N;k++){D.tac=dtac||drawTac(odds,(k+.5)/N);g.A.tac=tac||drawTac(aodds,rr());setSp(g.A,sp===undefined?rr()<pa:sp,rr);setSp(D,dsp===undefined?rr()<pd:dsp,rr);const s=sim(g.A,D,c,rr);if(s.win)w++;h+=holdP(s,c,g.tm,D.m);rk+=genRisk(s.win,1-back(s)/g.tm);la.push(g.tm-back(s));ld.push(D.m-s.d.m)}
+ const back=s=>s.a.m+Object.values(s.co).reduce((a,x)=>a+x.m,0);let w=0,h=0,rk=0,la=[],ld=[];const rr=Math.random,odds=tacOdds(D,c,false),aodds=tacOdds(g.A,c,true),pa=spPlan(g.A,D,c,t,g.tm,true),pd=spPlan(g.A,D,c,t,g.tm,false);for(let k=0;k<N;k++){D.tac=dtac||drawTac(odds,(k+.5)/N);g.A.tac=tac||drawTac(aodds,rr());setSp(g.A,sp===undefined?pa:sp,rr);setSp(D,dsp===undefined?pd:dsp,rr);const s=sim(g.A,D,c,rr);if(s.win)w++;h+=holdP(s,c,g.tm,D.m);rk+=genRisk(s.win,1-back(s)/g.tm);la.push(g.tm-back(s));ld.push(D.m-s.d.m)}
  la.sort((a,b)=>a-b);ld.sort((a,b)=>a-b);const q=(a,p)=>a[Math.floor((a.length-1)*p)],p=w/N;
  const lab=p>=.95?'圧倒的優勢':p>=.75?'優勢':p>=.55?'やや優勢':p>=.4?'互角':p>=.2?'劣勢':p>=.05?'かなり劣勢':'絶望的';
  const why=g.A.co.length?[[1,g.A.co.map(c=>nm(c.n)).join('、')+'の部隊が加わる']]:[],GA=g.A.gen,GD=D.gen,P=(u,f)=>u.reduce((s,x)=>s+f(x),0),a=side(g.A,g.sea>0),d=side(D,g.sea>0);
@@ -172,7 +176,7 @@ const split=l=>{const w=Math.round(l*(HURT[0]+(HURT[1]-HURT[0])*rnd()));return[l
 // tac,sp:攻める側の戦術と必殺技 dtac,dsp:守る側。渡さなければ、選びやすさに従ってくじで決まる
 function attack(n,src,t,land,gid,{tac,sp,dtac,dsp}={}){const g=gather(n,src,t,gid);if(!g.A.m)return null;const D=defender(t),o=D.n,c=ctxOf(t,g.sea);if(!war(n,o)||g.A.co.some(z=>!war(z.n,o)))return null;
  g.A.tac=TAC[tac]?tac:drawTac(tacOdds(g.A,c,true),rnd());D.tac=TAC[dtac]?dtac:drawTac(tacOdds(D,c,false),rnd());
- setSp(g.A,sp===undefined?rnd()<spOdds(n,g.A.gen,g.tm,D.m):sp,rnd);setSp(D,dsp===undefined?rnd()<spOdds(o,D.gen,g.tm,D.m):dsp,rnd);for(const f of[g.A,D])if(f.sp)f.gen.sp=S.t+SPCD;
+ const pa=spPlan(g.A,D,c,t,g.tm,true),pd=spPlan(g.A,D,c,t,g.tm,false);setSp(g.A,sp===undefined?pa:sp,rnd);setSp(D,dsp===undefined?pd:dsp,rnd);for(const f of[g.A,D])if(f.sp)f.gen.sp=S.t+SPCD;
  const s=sim(g.A,D,c,rnd),de0={...D.e},ae0={...g.A.e},R=S.R,out={[n]:s.a,...s.co},tot={[n]:g.A},isN=k=>k.startsWith('nav');for(const z of g.A.co)tot[z.n]=z;for(const[i,f]of g.parts)sub(R[i],f);
  const GA=g.A.gen,GD=D.gen,gr={};if(GA)GA.f=S.t; // 将軍は1か月に1回だけ攻撃を率いる
  const lost=Object.fromEntries(Object.keys(tot).map(z=>[z,tot[z].m-out[z].m])),lossA=Object.values(lost).reduce((a,b)=>a+b,0);let lossD=D.m-s.d.m,esc=null;
