@@ -39,15 +39,27 @@ function draw(){raf=0;if(!W)return;if(!base||(dirty&&!moving))drawBase();cx.setT
  if(V.sel>=0)ring(V.sel,'#e2331d',2.6);
  if(V.src&&V.sel>=0)for(const i of V.src){const x=sx(M[i].x),y=sy(M[i].y),u=sx(M[V.sel].x),v=sy(M[V.sel].y),a=Math.atan2(v-y,u-x),L=Math.hypot(u-x,v-y),e=Math.max(10,L-14);cx.strokeStyle=cx.fillStyle=S.R[i].o===S.me?'#e2331d':'#2f6f9a';cx.lineWidth=5;cx.lineCap='round';cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+Math.cos(a)*(e-8),y+Math.sin(a)*(e-8));cx.stroke();cx.beginPath();cx.moveTo(x+Math.cos(a)*(e+4),y+Math.sin(a)*(e+4));for(const s of[2.5,-2.5])cx.lineTo(x+Math.cos(a)*(e+4)+Math.cos(a+s)*17,y+Math.sin(a)*(e+4)+Math.sin(a+s)*17);cx.fill()}
  labels(S)}
+// 砦と建物の小さな印。段階は下の点の数
+const chipG={},chipP=k=>chipG[k]||(chipG[k]=new Path2D(WU.GLYPH[k]));
+const tone=(o,S)=>o===S.me?['#fff3c4','#1c1d16']:WU.war(o,S.me)?['#a82b1a','#fff']:WU.friend(o,S.me)?['#2f566e','#fff']:['#2a2c23','#fff'];
+function chip(x,y,k,l,s,[bg,ink]){cx.fillStyle=bg;cx.strokeStyle='#0c0e0a';cx.lineWidth=1;cx.beginPath();cx.rect(x,y,s,s+3);cx.fill();cx.stroke();cx.fillStyle=ink;cx.save();cx.translate(x+1.5,y+1);cx.scale((s-3)/24,(s-3)/24);cx.fill(chipP(k),'evenodd');cx.restore();
+ for(let j=0;j<l;j++)cx.fillRect(x+s/2-l*2+.5+j*4,y+s-.5,3,2)}
+// 兵数の札を置いたあとに、空いている所へ置く。1列で入らなければ2列、それも無理なら、まとめて1つの印にする。at:札を置いた地域の [上端,下端]
+function chips(S,hit,box,at){if(V.z<9)return;const s=V.z>=22?17:14,h=s+3,g=s+1,q=[];
+ M.forEach((r,i)=>{const x=sx(r.x),y=sy(r.y);if(x<-30||y<40||x>W+30||y>H-40)return;const L=WU.built(i);if(L.length)q.push([(i===V.sel?1e4:0)+(S.R[i].o===S.me?1e3:0)+(S.N[S.R[i].o].cap===i?500:0)+M[i].v,i,x,y,L])});
+ q.sort((a,b)=>b[0]-a[0]);
+ for(const[,i,x,y,L]of q){const a=at.get(i),put=(L,n)=>{const w=n*g-1,H=Math.ceil(L.length/n)*(h+1)-1;for(const t of a?[a[1]+1,a[0]-H-1]:[y-H/2]){const b=[x-w/2-1,t-1,x+w/2+1,t+H+1];if(hit(b))continue;box.push(b);L.forEach(([k,l],j)=>chip(x-w/2+j%n*g,t+Math.floor(j/n)*(h+1),k,l,s,tone(S.R[i].o,S)));return true}return false};
+  put(L,L.length)||L.length>2&&put(L,Math.ceil(L.length/2))||L.length>1&&put([['building',0]],1)}}
 let vis=[];
-function labels(S){const gm=new Set();for(const n in S.G)if(n===S.me||WU.war(n,S.me))for(const g of S.G[n])if(g.at>=0)gm.add(g.at);const box=[];vis=[];const hit=(a)=>box.some(b=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1]);cx.textAlign='center';cx.textBaseline='middle';const q=[],big=i=>V.z>=9&&(span[i]*V.z>30||V.z>90||(dot[i]&&V.z>=36));
+function labels(S){const gm=new Set();for(const n in S.G)if(n===S.me||WU.war(n,S.me))for(const g of S.G[n])if(g.at>=0)gm.add(g.at);const box=[],at=new Map();vis=[];const hit=(a)=>box.some(b=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1]);cx.textAlign='center';cx.textBaseline='middle';const q=[],big=i=>V.z>=9&&(span[i]*V.z>30||V.z>90||(dot[i]&&V.z>=36));
  M.forEach((r,i)=>{const x=sx(r.x),y=sy(r.y);if(x<-30||y<40||x>W+30||y>H-40)return;const o=S.R[i].o,cap=S.N[o].cap===i;const p=(i===V.sel?1e4:0)+(cap?S.N[o].v+30:0)+(o===S.me?(cap?999:25):WU.war(o,S.me)?12:0)+M[i].v*2;if(big(i)||cap||i===V.sel)q.push([p,i,x,y,cap,o])});
- q.sort((a,b)=>b[0]-a[0]);for(const[,i,x,y,cap,o]of q){const r=S.R[i],near=V.z>=9&&(big(i)||i===V.sel);if(!near){const t=WU.nm(o);cx.font=`900 ${S.N[o].v>30?15:13}px "Zen Kaku Gothic New",sans-serif`;const w=cx.measureText(t).width/2+3,b=[x-w,y-10,x+w,y+10];if(hit(b))continue;box.push(b);cx.strokeStyle='#14181599';cx.lineWidth=4;cx.lineJoin='round';cx.strokeText(t,x,y);cx.fillStyle=o===S.me?'#ffe59a':'#fff';cx.fillText(t,x,y);continue}
-  const t=V.tg&&V.tg.has(i)?V.tg.get(i)+'ターン':WU.man(r.m);cx.font='600 13px Oswald,sans-serif';const w=cx.measureText(t).width/2+6,named=i===V.sel||span[i]*V.z>(cap?22:46),nw=named?Math.max(w,M[i].n.length*6.8):w,b=[x-nw-2,y-11,x+nw+2,y+(named?28:12)];if(hit(b))continue;box.push(b);
-  cx.fillStyle=o===S.me?'#fff3c4':WU.war(o,S.me)?'#a82b1a':WU.friend(o,S.me)?'#2f566e':'#2a2c23';cx.fillRect(x-w,y-9,w*2,18);cx.strokeStyle='#0c0e0a';cx.lineWidth=1;cx.strokeRect(x-w,y-9,w*2,18);cx.fillStyle=o===S.me?'#1c1d16':'#fff';cx.fillText(t,x,y+1);
+ q.sort((a,b)=>b[0]-a[0]);for(const[,i,x,y,cap,o]of q){const r=S.R[i],near=V.z>=9&&(big(i)||i===V.sel);if(!near){const t=WU.nm(o);cx.font=`900 ${S.N[o].v>30?15:13}px "Zen Kaku Gothic New",sans-serif`;const w=cx.measureText(t).width/2+3,b=[x-w,y-10,x+w,y+10];if(hit(b))continue;box.push(b);at.set(i,[y-10,y+10]);cx.strokeStyle='#14181599';cx.lineWidth=4;cx.lineJoin='round';cx.strokeText(t,x,y);cx.fillStyle=o===S.me?'#ffe59a':'#fff';cx.fillText(t,x,y);continue}
+  const t=V.tg&&V.tg.has(i)?V.tg.get(i)+'ターン':WU.man(r.m);cx.font='600 13px Oswald,sans-serif';const w=cx.measureText(t).width/2+6,named=i===V.sel||span[i]*V.z>(cap?22:46),nw=named?Math.max(w,M[i].n.length*6.8):w,b=[x-nw-2,y-11,x+nw+2,y+(named?28:12)];if(hit(b))continue;box.push(b);const[bg,ink]=tone(o,S);at.set(i,[gm.has(i)||cap?y-17:y-11,b[3]]);
+  cx.fillStyle=bg;cx.fillRect(x-w,y-9,w*2,18);cx.strokeStyle='#0c0e0a';cx.lineWidth=1;cx.strokeRect(x-w,y-9,w*2,18);cx.fillStyle=ink;cx.fillText(t,x,y+1);
   if(cap){cx.beginPath();for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,R=k%2?3:7;cx.lineTo(x-w+Math.cos(a)*R,y-9+Math.sin(a)*R)}cx.fillStyle='#e8b53c';cx.fill();cx.stroke()}
   if(gm.has(i)){cx.beginPath();cx.moveTo(x+w-6,y-16);cx.lineTo(x+w+6,y-16);cx.lineTo(x+w+6,y-7);cx.lineTo(x+w,y-2);cx.lineTo(x+w-6,y-7);cx.closePath();cx.fillStyle=o===S.me?'#e8b53c':'#e2331d';cx.fill();cx.strokeStyle='#0c0e0a';cx.stroke()} // 将軍のいる地域
-  if(named){cx.font='700 13px "Zen Kaku Gothic New",sans-serif';cx.strokeStyle='#141815aa';cx.lineWidth=3.5;cx.strokeText(M[i].n,x,y+19);cx.fillStyle='#fff';cx.fillText(M[i].n,x,y+19)}}}
+  if(named){cx.font='700 13px "Zen Kaku Gothic New",sans-serif';cx.strokeStyle='#141815aa';cx.lineWidth=3.5;cx.strokeText(M[i].n,x,y+19);cx.fillStyle='#fff';cx.fillText(M[i].n,x,y+19)}}
+ chips(S,hit,box,at)}
 const req=()=>{if(!raf)raf=requestAnimationFrame(draw)};
 const refresh=()=>{dirty=true;req()};
 function lim(){V.z=Math.max(2.4,Math.min(260,V.z));V.x=Math.max(-168,Math.min(188,V.x));V.y=Math.max(-150,Math.min(62,V.y))}
