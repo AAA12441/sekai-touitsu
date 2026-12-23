@@ -158,7 +158,7 @@ function aidAsk(z,t,foes){const n=S.R[t].o,x=S.N[n];if(x.dn['rf'+z])return{ok:fa
 const ctxOf=(t,sea)=>({terr:M[t].t,fort:S.R[t].f,def:lvl(t,'def'),home:M[t].g===S.R[t].o,sea});
 // tac,sp:攻める側の戦術と必殺技 dtac,dsp:守る側 help:守る側の援軍。戦術が決まっていなければ、3つを同じ割合で混ぜる
 function forecast(n,src,t,N=60,gid,{tac,sp,dtac,dsp,help}={}){const g=gather(n,src,t,gid),D=defender(t,help),c=ctxOf(t,g.sea);if(!g.A.m)return null;
- const all=(x,co)=>x.m+Object.values(co).reduce((a,x)=>a+x.m,0),back=s=>all(s.a,s.co);let w=0,h=0,rk=0,la=[],ld=[];const rr=Math.random,pa=spPlan(g.A,D,c,t,g.tm,true),pd=spPlan(g.A,D,c,t,g.tm,false);for(let k=0;k<N;k++){D.tac=dtac||drawTac((k+.5)/N);g.A.tac=tac||drawTac(rr());setSp(g.A,sp===undefined?pa:sp,rr);setSp(D,dsp===undefined?pd:dsp,rr);const s=sim(g.A,D,c,rr);if(s.win)w++;h+=holdP(s,c,g.tm,D.tm);rk+=genRisk(s.win,1-back(s)/g.tm);la.push(g.tm-back(s));ld.push(D.tm-all(s.d,s.dco))}
+ const all=(x,co)=>x.m+Object.values(co).reduce((a,x)=>a+x.m,0),back=s=>all(s.a,s.co),big=n===S.me&&realFight(g.tm,D.tm),nabs=big&&D.gen,mine=big&&g.A.gen;let w=0,jp=0,h=0,rk=0,cap=0,la=[],ld=[];const rr=Math.random,pa=spPlan(g.A,D,c,t,g.tm,true),pd=spPlan(g.A,D,c,t,g.tm,false);for(let k=0;k<N;k++){D.tac=dtac||drawTac((k+.5)/N);g.A.tac=tac||drawTac(rr());setSp(g.A,sp===undefined?pa:sp,rr);setSp(D,dsp===undefined?pd:dsp,rr);const s=sim(g.A,D,c,rr);const hp=holdP(s,c,g.tm,D.tm);if(s.win)w++;h+=hp;if(!s.win&&mine)jp+=(1-genRisk(false,1-back(s)/g.tm))*CATCH[0];if(s.win&&nabs)cap+=(1-genRisk(false,1-s.d.m/D.tm))*(hp*CATCH[1]+(1-hp)*CATCH[0]);rk+=genRisk(s.win,1-back(s)/g.tm);la.push(g.tm-back(s));ld.push(D.tm-all(s.d,s.dco))}
  la.sort((a,b)=>a-b);ld.sort((a,b)=>a-b);const q=(a,p)=>a[Math.floor((a.length-1)*p)],p=w/N;
  const lab=p>=.95?'圧倒的優勢':p>=.75?'優勢':p>=.55?'やや優勢':p>=.4?'互角':p>=.2?'劣勢':p>=.05?'かなり劣勢':'絶望的';
  const why=g.A.co.length?[[1,g.A.co.map(c=>nm(c.n)).join('、')+'の部隊が加わる']]:[],GA=g.A.gen,GD=D.gen,P=(u,f)=>u.reduce((s,x)=>s+f(x),0),a=side(g.A,g.sea>0),d=side(D,g.sea>0);
@@ -171,7 +171,7 @@ function forecast(n,src,t,N=60,gid,{tac,sp,dtac,dsp,help}={}){const g=gather(n,s
  if(dt>mass(d)*.12&&ah<dt*.3)why.push([-1,'敵の戦車を止める対戦車兵器が足りない']);if(at>mass(a)*.12&&dh>at*.35)why.push([-1,'敵の対戦車兵器が多い']);
  cmp(P(a,x=>x.n*x.a),P(d,x=>x.n*x.a),'制空・防空で上回る','制空・防空で劣る',1.6);
  if(g.sea>0)why.push([-1,'海を渡る攻撃で不利']);const T=TERR[c.terr];if(T[1]>1.1)why.push([-1,T[0]+'は守る側が有利']);if(c.fort)why.push([-1,'砦がある(段階'+c.fort+')']);if(c.def)why.push([-1,'防衛施設がある(段階'+c.def+')']);if(c.home)why.push([-1,'敵は本土を守っている']);
- return{p,take:h/N,label:lab,la:[q(la,.1),q(la,.9)],ld:[q(ld,.1),q(ld,.9)],why,am:g.tm,own:g.A.m,co:g.A.co.map(c=>[c.n,c.m]),dm:D.tm,ae:g.A.e,de:D.e,gen:GA,dgen:GD,spa:pa,spd:pd,risk:GA?rk/N:0}}
+ return{p,take:h/N,label:lab,la:[q(la,.1),q(la,.9)],ld:[q(ld,.1),q(ld,.9)],why,am:g.tm,own:g.A.m,co:g.A.co.map(c=>[c.n,c.m]),dm:D.tm,ae:g.A.e,de:D.e,gen:GA,dgen:GD,spa:pa,spd:pd,risk:GA?rk/N:0,cap:cap/N,jp:jp/N}}
 const sub=(r,f)=>{r.m-=f.m;for(const k in f.e){r.e[k]-=f.e[k];if(r.e[k]<=0)delete r.e[k]}};
 const add=(r,f,fresh)=>{r.m+=f.m;if(fresh)r.fm+=f.m;for(const k in f.e)if(f.e[k]>0){r.e[k]=(r.e[k]||0)+f.e[k];if(fresh)r.fe[k]=(r.fe[k]||0)+f.e[k]}};
 const clean=r=>{r.m=Math.max(0,Math.round(r.m));r.fm=Math.min(r.fm,r.m);for(const k in r.fe)if(!(k in r.e))delete r.fe[k];else r.fe[k]=Math.min(r.fe[k],r.e[k])};
@@ -205,6 +205,7 @@ function attack(n,src,t,land,gid,{tac,sp,dtac,dsp,help=[]}={}){const g=gather(n,
  const dco=D.co.map(z=>{const l=z.m-s.dco[z.n].m,c=split(l);for(const[i,f,p]of D.parts){if(p!==z.n)continue;sub(R[i],f);const b={m:Math.round(s.dco[p].m*f.m/z.m),e:{}};for(const k in f.e){const v=Math.round((s.dco[p].e[k]||0)*f.e[k]/z.e[k]);if(v)b.e[k]=v}add(R[i],b,true);R[i].w+=Math.round(c[1]*f.m/z.m);clean(R[i])}toll(z.n,n,c);return{n:z.n,m:z.m,loss:l}}),lossH=dco.reduce((a,z)=>a+z.loss,0);
  if(GD)gr.d=fate(GD,o,t,!s.win,D.m?1-s.d.m/D.m:.5,real,!!GA);
  const took=s.win&&rnd()<holdP(s,c,g.tm,D.tm); // 勝っても占領しきれず、引き揚げることがある
+ if(s.win&&real&&(n===S.me||o===S.me))nab(GD,gr.d,o,n,t,CATCH[took?1:0]); // 国が滅びると将軍も消えるので、占領の前に決める
  if(took){const back=M[t].a.filter(j=>R[j].o===o).sort((a,b)=>R[b].m-R[a].m)[0];
   if(back!==undefined){const f={m:Math.round(s.d.m*.7),e:{}};for(const k in s.d.e){const v=Math.floor(s.d.e[k]*.6);if(v)f.e[k]=v}add(R[back],f,true);esc=back;lossD=D.m-f.m}else lossD=D.m;
   if(esc!==null)R[esc].w+=Math.round(cd[1]*.7);cd[2]=lossD-cd[0]-(cd[1]=esc!==null?Math.round(cd[1]*.7):0);toll(o,n,cd); // 逃げ遅れた兵は捕虜になる
@@ -213,6 +214,7 @@ function attack(n,src,t,land,gid,{tac,sp,dtac,dsp,help=[]}={}){const g=gather(n,
  else{for(const z in tot)home(z);const r=R[t],nv={};if(!g.sea)for(const k in r.e)if(isN(k))nv[k]=r.e[k];r.m=s.d.m;r.e={...s.d.e,...nv};clean(r);r.w+=cd[1];toll(o,n,cd);if(s.win)r.f=Math.max(0,r.f-1)}
  for(const[i,f,p]of g.parts){R[i].w+=Math.round(cas[p][1]*f.m/tot[p].m);clean(R[i])}clean(R[t]);
  if(GA){gr.a=fate(GA,n,t,s.win,lossA/g.tm,real,!!GD);if(took&&w===n&&gr.a.st!=='dead')GA.at=t} // 占領できたときだけ、その地域へ進む
+ if(!s.win&&real&&(n===S.me||o===S.me))nab(GA,gr.a,n,o,t,CATCH[0]);
  if(real){scout(n,t,s.win);if(S.N[o].al)scout(o,t,!s.win)}
  const wa=(x,l)=>{const y=S.N[x];y.we=clamp(y.we+Math.min(4,l/(y.pk||1)*25),0,100);y.ls+=l};for(const z in lost)wa(z,lost[z]);if(S.N[o].al)wa(o,lossD);for(const z of dco){wa(z.n,z.loss);addRel(o,z.n,s.win?-3:4)}
  for(const z of g.A.co)addRel(n,z.n,s.win?4:-3);
@@ -223,7 +225,7 @@ function attack(n,src,t,land,gid,{tac,sp,dtac,dsp,help=[]}={}){const g=gather(n,
 const fmt=x=>Math.round(x).toLocaleString('ja-JP');
 
 /* ---- 将軍 ---- */
-// S.G[国]=[{id,c:名前の国,x:名前の番号,tr:特性,lv,xp,at:いる地域(-1は移動中),to,t:着く月,f:行動した月,h:負傷が治る月,b:戦った数,w:勝った数}]
+// S.G[国]=[{id,c:名前の国,x:名前の番号,tr:特性,lv,xp,at:いる地域(-1は移動中),to,t:着く月,f:行動した月,h:負傷が治る月,b:戦った数,w:勝った数,k:いま続いている連勝}]
 const GSLOT=[5,8],LVX=[0,4,10,20,34],GHURT=3;
 const gens=n=>S.G[n]||[],gname=g=>genName(g.c,g.x),ready=g=>g.at>=0&&g.h<=S.t&&g.f!==S.t;
 // 将軍枠。はじめは5人まで、他国の領土だった地域を12得るごとに1人増える
@@ -233,9 +235,11 @@ function newGen(n,x,tr,at,lv=1){(S.gu[n]=S.gu[n]||[]).push(x);return{id:++S.gk,c
 // 開戦前から各国に3人。特性は国ごとに決まっていて、同じ国では重ならない
 function genInit(){for(const n of CODES){S.G[n]=[];if(!S.N[n].al)continue;const L=Object.keys(TRAIT).filter(t=>t!=='sea'||M.some((r,i)=>r.g===n&&r.s.length));
  let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))>>>0;for(let x=0;x<3;x++)S.G[n].push(newGen(n,x,L.splice(h%L.length,1)[0],S.N[n].cap,x?1:2)),h=Math.floor(h/7)+x}}
+// 連勝の勢い:2連勝から攻撃+4%、1勝ごとに+4%、5連勝の+16%が上限。負けると消える
+const STK=[.04,5],streak=g=>STK[0]*Math.max(0,Math.min(STK[1],g.k||0)-1);
 // 強さ:段階ごとに+2%、特性が合えばさらに6%+段階ごとに2%。l は受ける損害の倍率
 function genMod(g,c,at){if(!g)return{p:1,l:1};const t=g.tr,T=c.terr,on=t==='assault'?at:t==='guard'?!at:t==='plain'?T==='p'||T==='d':t==='wild'?'fmja'.includes(T):t==='city'?T==='c'||c.fort>0:t==='sea'?at&&c.sea>0:false;
- return{p:1+.02*g.lv+(on?(.06+.02*g.lv)*(t==='sea'?1.8:1):0),l:t==='supply'?.95-.01*g.lv:1}}
+ return{p:1+.02*g.lv+streak(g)+(on?(.06+.02*g.lv)*(t==='sea'?1.8:1):0),l:t==='supply'?.95-.01*g.lv:1}}
 const genFor=(n,src,id)=>id===undefined||id===null?null:gens(n).find(g=>g.id===id&&ready(g)&&src.some(s=>s[0]===g.at&&s[1]>0))||null;
 const top=(L,c,at)=>L.sort((a,b)=>{const p=genMod(a,c,at),q=genMod(b,c,at);return q.p/q.l-p.p/p.l})[0]||null;
 // 守りは、その地域にいる将軍のうち一番向いた1人が自動で率いる
@@ -243,10 +247,45 @@ const guardOf=t=>top(genAt(t).filter(g=>g.h<=S.t),ctxOf(t,0),false);
 const genBest=(n,L,t)=>{const g=top(gens(n).filter(g=>ready(g)&&L.includes(g.at)),ctxOf(t,L.every(i=>isSea(i,t))?1:0),true);return g?g.id:undefined};
 // 戦死する確率。負けて損害が大きいほど高い。負傷はその2倍の確率で起きる
 const genRisk=(win,loss)=>win?.01+.07*clamp(loss,0,1):.03+.17*clamp(loss,0,1);
-function fate(g,n,t,win,loss,real,duel){const r={id:g.id,nm:gname(g),c:g.c,x:g.x,tr:g.tr,st:'ok',up:0,win},p=genRisk(win,loss)*(real?1:.4),z=rnd();g.b++;if(win)g.w++;
+function fate(g,n,t,win,loss,real,duel){const r={id:g.id,nm:gname(g),c:g.c,x:g.x,tr:g.tr,st:'ok',up:0,win,k0:g.k||0,k:0},p=genRisk(win,loss)*(real?1:.4),z=rnd();g.b++;if(win)g.w++;r.k=g.k=!win?0:r.k0+(real?1:0); // 小さすぎる戦いの勝ちは連勝に数えない
  if(z<p){r.st='dead';r.lv=g.lv;S.G[n]=gens(n).filter(q=>q!==g);if(n===S.me){S.gd.push({nm:r.nm,c:g.c,x:g.x,tr:g.tr,lv:g.lv,b:g.b,w:g.w,t:S.t,i:t});log(`将軍${r.nm}が${M[t].n}の戦いで戦死した`,1,[n])}return r}
  if(z<p*3){r.st='hurt';g.h=S.t+GHURT}
  if(real){g.xp+=(win?3:1)+(duel?1:0);while(g.lv<LVX.length&&g.xp>=LVX[g.lv]){g.lv++;r.up=1}}r.lv=g.lv;return r}
+/* 捕虜 */
+// 自国が関わる大きな戦いでは、勝った側が、負けた側を率いた将軍を捕らえることがある。確率は[勝っただけ,占領もした]
+// S.jl=[{by:捕らえた国,o:もとの国,g:将軍,i:捕らえた地域,t:月}]。自国が捕らえると S.ev にも入り、どうするかを聞く
+const CATCH=[.1,.2],FREE=[15,10],KILL=[-25,20,-3]; // FREE:解放、KILL:処刑で変わる、相手国の[友好度,戦争疲れ](,ほかの国の友好度)
+const jail=n=>S.jl.filter(p=>p.by===n),lost=n=>S.jl.filter(p=>p.o===n),prisoner=id=>S.jl.find(p=>p.g.id===id);
+// 将軍枠を使っている人数。自国は、敵の捕虜になっている将軍の分も空けておく
+const used=n=>gens(n).length+(n===S.me?lost(n).length:0);
+function nab(g,r,o,n,t,p){if(!g||r.st==='dead'||rnd()>=p)return;S.G[o]=gens(o).filter(q=>q!==g);r.st='caught';S.jl.push({by:n,o,g,i:t,t:S.t});
+ if(n===S.me)S.ev.push({ty:'cap',g:g.id});log(n===S.me?`${M[t].n}の戦いで${nm(o)}の将軍${gname(g)}を捕らえた`:`将軍${gname(g)}が${M[t].n}の戦いで${nm(n)}に捕らえられた`,1,[n,o])}
+const unjail=p=>{S.jl=S.jl.filter(q=>q!==p);S.ev=S.ev.filter(e=>e.ty!=='cap'||e.g!==p.g.id)};
+const post=(n,g,i)=>{const at=S.R[i].o===n?i:near1(n,i);if(at<0)return false;S.G[n].push(Object.assign(g,{at,to:-1,t:0,f:S.t,k:0}));return true};
+// もとの国へ帰す。国がもうないか、将軍枠がいっぱいなら軍を去る
+function goHome(p){unjail(p);return!!S.N[p.o].al&&(p.o===S.me||gens(p.o).length<slots(p.o))&&post(p.o,p.g,S.N[p.o].cap)}
+// 講和や国の滅亡で、f に当てはまる捕虜を帰す
+function freeAll(f,why){for(const p of S.jl.filter(f)){goHome(p);log(`${why}、捕虜の将軍${gname(p.g)}が${nm(p.o)}へ帰った`,p.o===S.me?1:0,[p.o,p.by])}}
+const mood=(o,[r,w])=>{addRel(S.me,o,r);S.N[o].we=clamp(S.N[o].we+w,0,100)};
+const held=id=>{const p=prisoner(id);return p&&p.by===S.me?p:null};
+function enlist(id,drop){const n=S.me,p=held(id);if(!p)return null;if(used(n)>=slots(n)&&!retire(n,drop))return null;unjail(p);post(n,p.g,p.i);log(`${nm(p.o)}の将軍だった${gname(p.g)}を登用した`,0,[n]);return p.g}
+function release(id){const p=held(id);if(!p)return false;if(S.N[p.o].al)mood(p.o,FREE);goHome(p);log(`捕らえていた将軍${gname(p.g)}を解放した`,0,[S.me,p.o]);return true}
+function execute(id){const p=held(id);if(!p)return false;unjail(p);if(S.N[p.o].al)mood(p.o,KILL);for(const n of alive())if(n!==p.o)addRel(S.me,n,KILL[2]);log(`捕らえていた${nm(p.o)}の将軍${gname(p.g)}を処刑した`,1,[S.me,p.o]);return true}
+// 将軍の値打ち(資金に直した額)。身代金の額と、物資の量のめやす
+const worth=g=>400+400*g.lv;
+// 捕虜と引き換えに相手国が出せる物資。[{c:資金}か{k:装備,c:数}]。手持ちの6割(装備は半分)までしか出さない
+function offers(id){const p=held(id),L=[];if(!p||!S.N[p.o].al)return L;const o=p.o,w=worth(p.g),mo=Math.floor(Math.min(w,S.N[o].mo*.6)/10)*10,T={};if(mo>=100)L.push({c:mo});
+ for(const i of regs(o))for(const k in S.R[i].e)if(!k.startsWith('nav'))T[k]=(T[k]||0)+S.R[i].e[k];
+ return L.concat(Object.keys(T).map(k=>({k,c:Math.floor(Math.min(w/eqOf(o,k).c,T[k]/2))})).filter(x=>x.c>0&&x.c*eqOf(o,x.k).c>=100).sort((a,b)=>b.c*eqOf(o,b.k).c-a.c*eqOf(o,a.k).c||best2(b.k)-best2(a.k)).slice(0,3))}
+const best2=k=>+k.slice(-1);
+function ransom(id,j){const p=held(id),x=offers(id)[j];if(!x)return null;const n=S.me,o=p.o;if(!x.k){S.N[o].mo-=x.c;S.N[n].mo+=x.c}
+ else{let c=x.c;for(const i of regs(o).sort((a,b)=>(S.R[b].e[x.k]||0)-(S.R[a].e[x.k]||0))){const r=S.R[i],v=Math.min(c,r.e[x.k]||0);if(!v)break;sub(r,{m:0,e:{[x.k]:v}});clean(r);c-=v}add(S.R[S.N[n].cap],{m:0,e:{[x.k]:x.c}},true)}
+ goHome(p);log(`将軍${gname(p.g)}を${nm(o)}へ返し、${x.k?`${eqOf(o,x.k).n}${fmt(x.c)}`:`資金${fmt(x.c)}`}を受け取った`,0,[n,o]);return x}
+// 捕虜どうしの交換。id:捕らえている敵将 mine:同じ国の捕虜になっている自国の将軍
+const swaps=id=>{const p=held(id);return p?lost(S.me).filter(q=>q.by===p.o):[]};
+function swap(id,mine){const p=held(id),q=prisoner(mine);if(!p||!q||q.o!==S.me||q.by!==p.o)return false;goHome(p);goHome(q);log(`${nm(p.o)}と捕虜を交換し、将軍${gname(q.g)}が帰ってきた`,0,[S.me,p.o]);return true}
+// 自国の将軍を資金で取り戻す
+function buyBack(id){const q=prisoner(id),x=S.N[S.me];if(!q||q.o!==S.me)return false;const c=worth(q.g);if(x.mo<c)return false;x.mo-=c;S.N[q.by].mo+=c;goHome(q);log(`${nm(q.by)}に資金${fmt(c)}を払い、将軍${gname(q.g)}を取り戻した`,0,[S.me,q.by]);return true}
 const near1=(n,i)=>{let b=-1,d=1e9;for(const j of regs(n)){const q=dist(i,j);if(q<d){d=q;b=j}}return b};
 // 失った地域にいた将軍は、一番近い自国の地域へ逃れる
 function evac(n,i){for(const g of gens(n))if(g.at===i&&S.R[i].o!==n)g.at=near1(n,i);S.G[n]=gens(n).filter(g=>g.at>=0||g.to>=0)}
@@ -257,14 +296,15 @@ const pickX=n=>{const u=S.gu[n]||[],L=[];for(let x=3;x<genCap(n);x++)if(!u.inclu
 const pickT=n=>{const L=Object.keys(TRAIT);return L[Math.floor(rnd()*L.length)]};
 function recruit(n,i){const x=pickX(n);if(x<0)return null;const g=newGen(n,x,pickT(n),i);S.G[n].push(g);return g}
 function scout(n,t,win){const x=S.N[n],me=n===S.me;if(S.t<(x.gm||0)||(me?S.ev.length:gens(n).length>=slots(n)))return false;x.gq=(x.gq||0)+1;
- if(rnd()>=(.08+.05*x.gq+(gens(n).some(g=>g.tr==='people')?.1:0))*(gens(n).length>=slots(n)?.35:1))return false;const a=pickX(n);if(a<0)return false;x.gq=0;x.gm=S.t+3;
+ if(rnd()>=(.08+.05*x.gq+(gens(n).some(g=>g.tr==='people')?.1:0))*(used(n)>=slots(n)?.35:1))return false;const a=pickX(n);if(a<0)return false;x.gq=0;x.gm=S.t+3;
  const at=S.R[t].o===n?t:near1(n,t);if(!me){const g=newGen(n,a,pickT(n),at);g.f=S.t;S.G[n].push(g);return true}
  const c=[{x:a,tr:pickT(n)}];for(let k=0;k<20&&c.length<2;k++){const b=pickX(n),q=pickT(n);if(b!==a&&q!==c[0].tr&&(k>14||genName(n,b).split('・')[0]!==genName(n,a).split('・')[0]))c.push({x:b,tr:q})}
  S.ev.push({ty:'find',i:t,win,k:Math.floor(rnd()*3),c});return true}
-// 発掘イベントの答え。k:選んだ候補(-1は見送り) drop:枠がいっぱいのとき退役させる将軍
-function hire(k,drop){const e=S.ev[0],n=S.me;if(!e)return null;if(k<0){S.ev.shift();return null}const c=e.c[k];if(!c)return null;
- if(gens(n).length>=slots(n)){const d=gens(n).find(g=>g.id===drop);if(!d)return null;S.G[n]=gens(n).filter(g=>g!==d);log(`将軍${gname(d)}が退役した`,0,[n])}
- S.ev.shift();const g=newGen(n,c.x,c.tr,S.R[e.i].o===n?e.i:near1(n,e.i));S.G[n].push(g);log(`${M[e.i].n}の戦いで見いだされた${gname(g)}が将軍になった`,0,[n]);return g}
+// 発掘の答え。k:選んだ候補(-1は見送り)。捕らえた敵将なら、0で登用、-1で捕虜のまま留める drop:枠がいっぱいのとき退役させる将軍
+function retire(n,id){const d=gens(n).find(g=>g.id===id);if(!d)return false;S.G[n]=gens(n).filter(g=>g!==d);log(`将軍${gname(d)}が退役した`,0,[n]);return true}
+function hire(k,drop){const e=S.ev[0],n=S.me;if(!e)return null;if(k<0){S.ev.shift();return null}if(e.ty==='cap')return enlist(e.g,drop);const c=e.c[k];if(!c)return null;
+ if(used(n)>=slots(n)&&!retire(n,drop))return null;
+ S.ev.shift();const at=S.R[e.i].o===n?e.i:near1(n,e.i);const g=newGen(n,c.x,c.tr,at);S.G[n].push(g);log(`${M[e.i].n}の戦いで見いだされた${gname(g)}が将軍になった`,0,[n]);return g}
 
 /* ---- 強国への包囲網 ---- */
 // S.co={h:相手の強国,m:[加盟国],st:0警戒/1結成,t:その段階になった月,w:開戦したか}
@@ -294,7 +334,7 @@ function surrenderParts(n){const x=S.N[n];let h=0,t=0;for(let i=0;i<M.length;i++
  const lost=t?1-h/t:0,army=men(n),ad=1-Math.min(1,army/(x.pk||1));return{lost,cl:!!x.cl,we:x.we,ad,rs:resist(n)}}
 function surrender(n){const p=surrenderParts(n);if(!enemies(n).length||(p.lost<.1&&!p.cl))return 0;
  return Math.round(clamp((p.lost*75+(p.cl?20:0)+p.we*.25+p.ad*15)*(1.25-p.rs/100)-8,0,95))}
-function unlink(n){for(const T of[S.war,S.al,S.nap,S.tr])for(const k in T)if(other(k,n))delete T[k];for(const v of CODES)if(S.N[v].vs===n)S.N[v].vs=null;S.of=S.of.filter(o=>o.f!==n);S.mv=S.mv.filter(f=>f.n!==n);S.G[n]=[];if(S.co){if(S.co.h===n)coalEnd();else S.co.m=S.co.m.filter(m=>m!==n)}}
+function unlink(n){for(const T of[S.war,S.al,S.nap,S.tr])for(const k in T)if(other(k,n))delete T[k];for(const v of CODES)if(S.N[v].vs===n)S.N[v].vs=null;S.of=S.of.filter(o=>o.f!==n);S.mv=S.mv.filter(f=>f.n!==n);S.G[n]=[];freeAll(p=>p.by===n&&p.o!==n,`${nm(n)}がなくなり`);if(S.co){if(S.co.h===n)coalEnd();else S.co.m=S.co.m.filter(m=>m!==n)}}
 function destroy(n,by){const x=S.N[n];if(!x.al)return;x.al=0;x.vs=null;x.q=[];unlink(n);tension(.4);log(`${nm(n)}が滅亡した`,1,[n,by])}
 function capitulate(n){const sc={};for(let i=0;i<M.length;i++)if(S.own0[i]===n&&S.R[i].o!==n&&war(S.R[i].o,n))sc[S.R[i].o]=(sc[S.R[i].o]||0)+value(i);
  for(const e of enemies(n))sc[e]=(sc[e]||0)+S.N[e].v*.12;let w=Object.keys(sc).sort((a,b)=>sc[b]-sc[a])[0]||enemies(n).sort((a,b)=>S.N[b].v-S.N[a].v)[0];if(!w)return;if(S.N[w].vs&&S.N[S.N[w].vs].al)w=S.N[w].vs;
@@ -353,6 +393,7 @@ function declare(a,b){if(S.N[a].vs===b){S.N[a].vs=null}tension(1+Math.min(5,S.N[
  for(const p of A)for(const q of B)if(!friend(p,q)||(p===a&&(q===b||q===top)))setWar(p,q);
  for(const n of alive())if(n!==a&&!B.includes(n))addRel(n,a,rel(n,b)>30?-14:-4)}
 function peace(a,b){const A=[a,...vassals(a)],B=[b,...vassals(b)];for(const p of A)for(const q of B){const k=K(p,q);if(k in S.war){delete S.war[k];S.nap[k]=S.t+12;addRel(p,q,20)}}
+ freeAll(p=>A.includes(p.by)&&B.includes(p.o)||B.includes(p.by)&&A.includes(p.o),`${nm(a)}と${nm(b)}の講和により`);
  for(const n of[...A,...B])if(!enemies(n).length)settle(n);tension(-3);log(`${nm(a)}と${nm(b)}が講和した。占領した地域はそのまま領土になる`,1,[a,b])}
 // 講和後は今の領土を基準にする
 function settle(n){for(let i=0;i<M.length;i++)if(S.own0[i]===n&&S.R[i].o!==n&&!war(S.R[i].o,n))S.own0[i]=S.R[i].o;for(const i of regs(n))S.own0[i]=n;S.N[n].cl=0}
@@ -367,8 +408,8 @@ function act(ty,a,b,cls){const no=can(ty,a,b,cls);if(no)return{ok:false,x:no};co
 function agree(ty,a,b,cls){const k=K(a,b);if(ty==='trade'){S.tr[k]=1;addRel(a,b,8)}if(ty==='nap'){S.nap[k]=S.t+24;addRel(a,b,10)}if(ty==='ally'){S.al[k]=1;addRel(a,b,15);log(`${nm(a)}と${nm(b)}が同盟を結んだ`,1,[a,b])}
  if(ty==='call')for(const e of enemies(a))if(!war(b,e)&&!friend(b,e)){setWar(b,e);for(const v of vassals(b))setWar(v,e);log(`${nm(b)}が${nm(a)}側で参戦した`,1,[a,b])}
  if(ty==='buy')S.N[a].rs[cls]++;if(ty==='peace')peace(a,b);
- if(ty==='vassal'){const y=S.N[b];for(const v of vassals(b))S.N[v].vs=a;for(const T of[S.al,S.nap])for(const q in T)if(other(q,b))delete T[q];for(const e of enemies(b))delete S.war[K(b,e)];y.vs=a;y.vt=S.t;addRel(a,b,20);for(const e of enemies(a))setWar(b,e);log(`${nm(b)}が${nm(a)}の属国になった`,1,[a,b])}
- if(ty==='annex'){for(const i of regs(b)){const r=S.R[i],w=r.w;own(r,a);r.w=w;r.fe={...r.e};r.fm=r.m}for(const f of S.mv)if(f.n===b)f.n=a;for(const g of gens(b).sort((p,q)=>q.lv-p.lv))if(gens(a).length<slots(a))S.G[a].push(g);S.N[b].al=0;S.N[b].vs=null;unlink(b);log(`${nm(a)}が${nm(b)}を併合した`,1,[a,b])}}
+ if(ty==='vassal'){const y=S.N[b];for(const v of vassals(b))S.N[v].vs=a;for(const T of[S.al,S.nap])for(const q in T)if(other(q,b))delete T[q];for(const e of enemies(b))delete S.war[K(b,e)];y.vs=a;y.vt=S.t;freeAll(p=>p.by===a&&p.o===b||p.by===b&&p.o===a,`${nm(b)}が属国になり`);addRel(a,b,20);for(const e of enemies(a))setWar(b,e);log(`${nm(b)}が${nm(a)}の属国になった`,1,[a,b])}
+ if(ty==='annex'){for(const i of regs(b)){const r=S.R[i],w=r.w;own(r,a);r.w=w;r.fe={...r.e};r.fm=r.m}for(const f of S.mv)if(f.n===b)f.n=a;for(const g of gens(b).sort((p,q)=>q.lv-p.lv))if(used(a)<slots(a))S.G[a].push(g);S.N[b].al=0;S.N[b].vs=null;unlink(b);log(`${nm(a)}が${nm(b)}を併合した`,1,[a,b])}}
 function answer(k,yes){const o=S.of.splice(k,1)[0];if(!o||!S.N[o.f].al)return;if(o.ty==='join'){if(yes)setWar(S.me,o.e),vassals(S.me).forEach(v=>setWar(v,o.e));else{delete S.al[K(S.me,o.f)];addRel(S.me,o.f,-35);log(`${nm(o.f)}との同盟が破れた`,1,[S.me])}return}
  if(o.ty==='coal'){if(yes&&S.co&&S.co.st&&S.co.h===o.e&&!friend(S.me,o.e)){S.co.m.push(S.me);log(`${nm(S.me)}が${nm(o.e)}への包囲網に加わった`,1,[S.me,o.e]);if(S.co.w)setWar(S.me,o.e)}return}
  if(yes&&(o.ty==='peace')===war(o.f,S.me))agree(o.ty,o.f,S.me);else if(!yes)addRel(S.me,o.f,-4)}
@@ -452,7 +493,7 @@ function aiEcon2(){const me=S.me,x=S.N[me],l=x.law;aiEcon(me);x.law=l}
 
 /* ---- 開始・保存 ---- */
 // 古い保存データを今の形に合わせる。建物・戦死・負傷の記録を足し、なくなった反乱度を消す
-const fill=o=>{o.ws=o.ws||{};o.dd=o.dd||0;for(const r of o.R){delete r.u;r.b=r.b||{};for(const k in r.b)if(!BLD[k])delete r.b[k];r.w=r.w||0;r.od=r.od||0}for(const n in o.N)o.N[n].kd=o.N[n].kd||0;return o};
+const fill=o=>{o.ws=o.ws||{};o.jl=o.jl||[];o.dd=o.dd||0;for(const r of o.R){delete r.u;r.b=r.b||{};for(const k in r.b)if(!BLD[k])delete r.b[k];r.w=r.w||0;r.od=r.od||0}for(const n in o.N)o.N[n].kd=o.N[n].kd||0;return o};
 function newGame(me,dif=1,seed){S={v:2,t:0,me,dif,sd:seed===undefined?(Math.random()*2**31)|0:seed,ten:12,R:[],N:{},rel:{},war:{},al:{},nap:{},tr:{},log:[],of:[],own0:M.map(r=>r.o),G:{},gu:{},gk:0,gd:[],ev:[],co:null,cx:0,ag:{},pl:{},mv:[],auto:{econ:false,move:false,res:true},hist:[],rep:[],end:null};oc=null;
  for(const n of CODES)S.ag[n]=5+Math.floor(rnd()**1.6*85);
  for(const n of CODES){const rs=Object.fromEntries(RES.map(c=>[c,c==='ind'||c==='gov'?0:1+NAT[n][7]]));
@@ -472,5 +513,5 @@ function newGame(me,dif=1,seed){S={v:2,t:0,me,dif,sd:seed===undefined?(Math.rand
  log(`${nm(me)}の指揮を始めた。世界統一を目指そう`,1,[me]);S.hist.push([S.N[me].v,regs(me).length]);return S}
 const load=o=>{if(!o||o.v!==2||!Array.isArray(o.R)||o.R.length!==M.length||!NAT[o.me])throw Error('保存データを読めません');oc=null;o.mv=o.mv||[];S=fill(o);if(!o.G){Object.assign(o,{G:{},gu:{},gk:0,gd:[],ev:[],co:null,cx:o.t+6});genInit()}return S};
 Object.defineProperty(WU,'S',{get:()=>S});
-Object.assign(WU,{SPCD,SPLUCK,spReady,spOf,TACS,TACP,versus,lvl,bslots,bcost,canRaise,raise,raze,BMAX,care,healing,wounded,TERM,partners,coRegs,coChance,coCost,coAsk,coSrc,aiders,aidSrc,aidMen,aidChance,aidAsk,pledge,agg,M,ID,HOME,CAP0,EQ,RES,CODES,ACT,newGame,load,rel,war,ally,nap,trade,friend,enemies,allies,vassals,alive,regs,nb,isSea,year,month,nm,resist,value,income,rpoints,tCost,eqOf,quota,draft,draftAll,draftCost,occupied,OCC,lawReq,setLaw,build,fort,fortCost,develop,devCost,best,strength,power,sim,movable,take,gather,forecast,attack,surrender,surrenderParts,capitulate,reach,move,arrive,turns,dist,overseas,marching,men,chance,price,can,act,answer,declare,peace,turnSteps,endTurn,refresh,check,fmt,aiAttack,aiMove,aiEcon,addRel,capture,GSLOT,LVX,gens,gname,ready,slots,genAt,guardOf,genMod,genRisk,genMove,genBest,hire,recruit,scout,coal,coalLim,infl,coalStep,coalLeave,genArrive});
+Object.assign(WU,{SPCD,SPLUCK,spReady,spOf,TACS,TACP,versus,lvl,bslots,bcost,canRaise,raise,raze,BMAX,care,healing,wounded,TERM,partners,coRegs,coChance,coCost,coAsk,coSrc,aiders,aidSrc,aidMen,aidChance,aidAsk,pledge,agg,M,ID,HOME,CAP0,EQ,RES,CODES,ACT,newGame,load,rel,war,ally,nap,trade,friend,enemies,allies,vassals,alive,regs,nb,isSea,year,month,nm,resist,value,income,rpoints,tCost,eqOf,quota,draft,draftAll,draftCost,occupied,OCC,lawReq,setLaw,build,fort,fortCost,develop,devCost,best,strength,power,sim,movable,take,gather,forecast,attack,surrender,surrenderParts,capitulate,reach,move,arrive,turns,dist,overseas,marching,men,chance,price,can,act,answer,declare,peace,turnSteps,endTurn,refresh,check,fmt,aiAttack,aiMove,aiEcon,addRel,capture,GSLOT,LVX,gens,gname,ready,slots,genAt,guardOf,genMod,streak,STK,CATCH,FREE,KILL,used,jail,lost,prisoner,enlist,release,execute,worth,offers,ransom,swaps,swap,buyBack,genRisk,genMove,genBest,hire,recruit,scout,coal,coalLim,infl,coalStep,coalLeave,genArrive});
 })(globalThis);
