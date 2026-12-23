@@ -24,7 +24,7 @@ function close(r){const n=me(),N=nm(n),E=Object.keys(r.E),foe=E[0],F=nm(foe),v=E
  let h,s,x;
  if(lost){const z=lost.slice(3);h=[N+'、',z];s='戦争に敗れる';x=`${lead}${N}の敗北で終わった。`}
  else if(E.length>1){h=['戦争','終わる'];s=all('講和')?`${F}など${kan(E.length)}か国と講和`:`${F}など${kan(E.length)}か国との戦い`;x=`${lead}${ym(r.e)}、すべての国との戦いが終わり、幕を閉じた。`}
- else if(w==='講和'){h=[F+'と','講和'];s='両国、戦いを終える';x=`${N}と${F}は${ym(r.e)}、講和に合意した。${len}は終わり、占領した地域はそのまま領土となる。`}
+ else if(w==='講和'){h=[F+'と','講和'];s=r.xs>0?`${N}、有利な条件で合意`:r.xs<0?`${N}、譲歩を受け入れ`:'両国、戦いを終える';x=`${N}と${F}は${ym(r.e)}、講和に合意した。${len}は終わり、占領した地域はそのまま領土となる。${(r.x||[]).map(l=>l.replace(/[\d,]+/g,n=>kan(+n.replace(/,/g,'')))+'。').join('')}`}
  else if(w==='滅亡'){h=[F+'が','滅亡'];s=d?`${kan(d)}か月の戦争に幕`:'戦争に幕';x=`${F}は${ym(r.e)}、すべての領土を失って滅亡した。${len}は終わった。`}
  else if(w.endsWith('に降伏')){h=[F+'が','降伏'];s=won?`${N}、勝利`:`${w.slice(0,-3)}の手に`;x=`${F}は${ym(r.e)}、${w}した。${len}は終わった。`}
  else{h=[F+'、',w];s='戦争に幕';x=`${F}は${ym(r.e)}、${w}なった。${len}は終わった。`;if(w.endsWith('に併合'))x=`${F}は${ym(r.e)}、${w}された。${len}は終わった。`}
