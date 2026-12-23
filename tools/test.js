@@ -182,6 +182,17 @@ test('兵士の捕虜:講和すると互いの捕虜が全員、自国の首都�
 test('兵士の捕虜:講和していない国の捕虜は帰らない',()=>{setup(1000,1000);pows();const S=W.S;S.war['FRA|GER']=0;S.ws['FRA|GER']={t:0,GER:[0,0,300]};const m=T('GER');W.peace('GER','POL');A.equal(T('GER'),m+700);A.equal(S.ws['FRA|GER'].GER[2],300)});
 test('兵士の捕虜:相手国が降伏・滅亡しても、ほかの国の属国になっても帰る',()=>{for(const end of[()=>W.capitulate('POL'),()=>{for(const i of W.regs('POL'))W.capture(i,'GER')},()=>{for(let k=0;k<500&&W.S.N.POL.vs!=='FRA';k++){W.S.N.FRA.dn={};W.addRel('FRA','POL',200);W.S.N.POL.pw=20;W.S.N.FRA.pw=1e7;W.act('vassal','FRA','POL')}A.equal(W.S.N.POL.vs,'FRA')}]){setup(1000,1000);for(const i of W.regs('POL'))W.S.R[i].m=0;pows();const m=T('GER');end();A.equal(T('GER'),m+700);inv()}});
 test('兵士の捕虜:終戦のまとめに出る捕虜の人数だけ、講和で帰国する',()=>{const{r}=fallen(),S=W.S,c=S.wr[0].k.en[2];A.equal(c,r.cas.d[2]);const m=T('POL');W.peace('GER','POL');A.equal(S.wd[0].k.en[2],c);A.equal(T('POL'),m+c)});
+require('../game/js/news.js');
+const page=()=>W.news.open(W.S.nw[W.S.nw.length-1]),only=(a,b)=>{ng('JPN');W.S.al={};W.S.nw=[];W.declare(a,b)};
+test('新聞:自国の開戦だけが載り、同じ宣戦の敵は1件にまとまる',()=>{only('GER','POL');A.equal(W.S.nw.length,0,'他国の戦争は載らない');only('JPN','KOR');A.equal(W.S.nw.length,1);A.deepEqual(page().h,['韓国に','宣戦布告']);
+ W.S.N.PRK.vs='CHN';W.S.nw=[];W.declare('CHN','JPN');A.equal(W.S.nw.length,1);A.deepEqual(W.S.nw[0].E.sort(),['CHN','PRK']);A.deepEqual(page().h,['中国が','宣戦布告']);A.match(page().x,/合わせて二か国/)});
+test('新聞:同盟国の求めや包囲網で参戦したときは、そのいきさつが載る',()=>{ng('JPN');const S=W.S;S.of=[{f:'USA',ty:'join',e:'CHN'}];W.answer(0,true);A.deepEqual(page().h,['アメリカ側で','参戦']);
+ ng('JPN');W.S.co={h:'CHN',m:['KOR','JPN'],st:1};W.S.al={};W.declare('CHN','KOR');A.ok(W.war('JPN','CHN'));A.match(page().s,/包囲網/)});
+test('新聞:終戦は終わり方ごとに見出しが変わり、どの国の名前でも文が欠けない',()=>{const f=(E,e=5)=>W.news.close({t:0,e,E});ng('JPN');A.deepEqual(f({KOR:'講和'}).h,['韓国と','講和']);A.equal(f({KOR:'日本に降伏'}).p,'won');A.equal(f({KOR:'中国に降伏'}).p,'calm');A.equal(f({KOR:'自国が滅亡'}).p,'lost');A.deepEqual(f({KOR:'滅亡',CHN:'講和'}).h,['戦争','終わる']);
+ for(const n of W.CODES)for(const v of['講和','滅亡','日本に降伏','中国の属国に','中国に併合','自国が滅亡']){const a=f({[n]:v},n.charCodeAt(0)%3),h=W.news.html(a,3,'');A.ok(!/undefined|NaN/.test(h),n+v);A.ok(a.x.endsWith('。'))}});
+test('新聞:漢数字',()=>{A.deepEqual([0,1,10,11,20,34,100,105,110,114,230,2027].map(W.news.kan),['〇','一','十','十一','二十','三十四','百','百五','百十','百十四','二百三十','二〇二七'])});
+test('新聞:記録のない古い保存データも読める',()=>{ng('JPN');const o=JSON.parse(JSON.stringify(W.S));delete o.nw;W.load(o);A.deepEqual(W.S.nw,[])});
+test('新聞:名前は操作している国ごとに違う',()=>{const L=W.CODES.map(n=>W.news.NAME[n]);A.ok(L.every(x=>/^[^A-Z]+新報$/.test(x)));A.equal(new Set(L).size,W.CODES.length);A.equal(Object.keys(W.news.NAME).length,W.CODES.length);for(const n of['JPN','FRA']){ng(n);A.ok(W.news.html({h:['a'],s:'b',x:'c',c:'d'},0,'').includes(W.news.NAME[n]))}});
 test('視界:はじめは隣の地域だけ見え、衛星技術を上げると広がり、最後は世界のすべてが見える',()=>{ng('JPN');const S=W.S,near=new Set(W.regs('JPN').flatMap(W.nb));A.equal(S.N.JPN.rs.sat,0);
  W.M.forEach((r,i)=>A.equal(W.seen('JPN',i),S.R[i].o==='JPN'||near.has(i),r.n));let p=0;for(let l=0;l<=5;l++){S.N.JPN.rs.sat=l;const c=W.M.filter((r,i)=>W.seen('JPN',i)).length;A.ok(c>p);p=c}A.equal(p,W.M.length);A.equal(W.tCost('JPN','sat'),0)});
 test('視界:領土が広がると見える範囲も広がり、同盟国の部隊はどこでも見える',()=>{ng('JPN');const S=W.S,b=W.regs('BRA')[0],k=W.regs('KOR')[0];A.ok(!W.seen('JPN',b));W.capture(b,'JPN');for(const j of W.nb(b))A.ok(W.seen('JPN',j));
@@ -191,3 +202,4 @@ test('視界:見えない地域の兵力を変えても、国力の見積もり�
  S.N.JPN.rs.sat=5;A.notEqual(q(),a);A.equal(W.est('JPN','USA'),S.N.USA.pw)});
 test('視界:コンピューターの国も、見えない自国の兵力を知らずに外交を判断する',()=>{ng('CHN');const S=W.S,far=W.regs('CHN').filter(i=>!W.seen('BRA',i)),a=W.chance('nap','CHN','BRA');for(const i of far)S.R[i].m+=5000000;W.refresh();S.ms=S.p0.CHN;const b=W.chance('nap','CHN','BRA');A.equal(b,a);S.N.BRA.rs.sat=5;A.ok(W.chance('nap','CHN','BRA')>=b);A.ok(W.est('BRA','CHN')>1e6)});
 test('視界:衛星技術のない古い保存データも読める',()=>{ng('JPN');const o=JSON.parse(JSON.stringify(W.S));for(const n in o.N)delete o.N[n].rs.sat;delete o.ms;delete o.p0;W.load(o);A.equal(W.S.N.JPN.rs.sat,0);A.ok(W.S.ms>0);A.ok(Number.isFinite(W.est('JPN','BRA')));W.endTurn();inv()});
+test('新聞:包囲網の側から宣戦されると、包囲網の宣戦布告として1件にまとまる',()=>{let q;for(let k=0;k<60&&!q;k++){ng('USA',k+1);const S=W.S;S.al={};S.N.USA.v=1e4;S.N.CHN.pw=1e9;S.co={h:'USA',m:['CHN','RUS','IND','GER'],st:1,w:0,t:-9};W.coalStep();q=S.nw[0]}A.ok(q);A.equal(W.S.nw.length,1);A.ok(W.S.nw[0].E.length>=4);A.deepEqual(page().h,['包囲網が','宣戦布告'])});
