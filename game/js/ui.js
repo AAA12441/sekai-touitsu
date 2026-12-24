@@ -89,8 +89,12 @@ function confEnd(n,T){snd.play('pact');done();if(!unread())toast(T.vs?`${nm(T.vs
 const unread=()=>S().nw.length+S().wd.length;
 const paper=next=>S().nw.length?warStart(next):warEnd(next);
 // 月の途中で見せることもあるので、そのときは保存しない
-function press(a,t,more,read,next){modal(WU.news.html(a,t,more),[['閉じる',()=>{read();if(!busy)save();next()},'stick']]);
- const q=$('#modal');q.firstChild.scrollTop=0;const go=()=>{WU.news.fit(q);WU.news.draw(q,a)},el=q.firstChild;go();if(document.fonts)document.fonts.ready.then(()=>{if(q.firstChild===el&&!q.hidden)go()})} // 書体が届くと字の幅が変わるので、組み直す
+function press(a,t,more,read,next){const h=WU.news.html(a,t,more);modal(h,[['閉じる',()=>{removeEventListener('resize',lay);if(bk)bk.stop();read();if(!busy)save();next()}]]);
+ const q=$('#modal'),el=q.firstChild,row=document.createElement('div');row.className='pgn';row.innerHTML='<span class="pgno" aria-live="polite"></span><button class="btn sub" data-p="1"><i></i>めくる</button><button class="btn sub" data-p="-1">戻る<i></i></button>';row.insertBefore(el.lastChild,row.lastChild);el.append(row);
+ let bk=null;const lay=()=>{if(q.firstChild!==el||q.hidden)return;const now=bk?bk.at():0;if(bk)bk.stop();el.querySelector('.np').outerHTML=h;WU.news.fit(q);bk=WU.news.book(el,()=>snd.play('page'),now);WU.news.draw(q,a)};
+ lay();addEventListener('resize',lay);const hint=()=>{if(q.firstChild===el&&!q.hidden)bk.hint()};
+ // 書体が届くと字の幅が変わるので、組み直す
+ if(document.fonts&&document.fonts.status!=='loaded')document.fonts.ready.then(()=>{lay();setTimeout(hint,500)});else setTimeout(hint,500)}
 function warStart(next){const q=S().nw[0],E=q.E;if(q.y)return press(WU.news.open(q),q.t,'',()=>S().nw.shift(),next);
  const sum=(X,f)=>X.reduce((a,n)=>a+f(n),0),row=(k,x,f)=>`<tr><th scope="row">${GI(k)}${x}</th><td>${f([me()])}</td><td>${f(E)}</td></tr>`;
  press(WU.news.open(q),q.t,`<h3>両軍の力</h3><table class="toll"><tr><td></td><th scope="col">自国</th><th scope="col">敵国</th></tr>${row('soldier','兵力',menSum)}${row('fac','経済力',X=>fmt(sum(X,n=>S().N[n].v)))}</table>${E.length>1?`<p class="lab">敵国:${E.slice(0,8).map(nm).join('、')}${E.length>8?`、ほか${E.length-8}か国`:''}</p>`:''}`,()=>S().nw.shift(),next)}
