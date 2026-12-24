@@ -114,8 +114,7 @@ function press(a,t,more,read,next){const h=WU.news.html(a,t,more);modal(h,[['閉
  // 書体が届くと字の幅が変わるので、組み直す
  if(document.fonts&&document.fonts.status!=='loaded')document.fonts.ready.then(()=>{lay();setTimeout(hint,500)});else setTimeout(hint,500)}
 function warStart(next){const q=S().nw[0],E=q.E;if(q.y)return press(WU.news.open(q),q.t,'',()=>S().nw.shift(),next);
- const sum=(X,f)=>X.reduce((a,n)=>a+f(n),0),row=(k,x,f)=>`<tr><th scope="row">${GI(k)}${x}</th><td>${f([me()])}</td><td>${f(E)}</td></tr>`;
- press(WU.news.open(q),q.t,`<h3>両軍の力</h3><table class="toll"><tr><td></td><th scope="col">自国</th><th scope="col">敵国</th></tr>${row('soldier','兵力',menSum)}${row('fac','経済力',X=>fmt(sum(X,n=>S().N[n].v)))}</table>${E.length>1?`<p class="lab">敵国:${E.slice(0,8).map(nm).join('、')}${E.length>8?`、ほか${E.length-8}か国`:''}</p>`:''}`,()=>S().nw.shift(),next)}
+ press(WU.news.open(q),q.t,'',()=>S().nw.shift(),next)}
 // 終わった戦争の新聞。使った資金と犠牲者のまとめをつける
 const COST={d:'徴兵',e:'兵器の生産',f:'砦と軍の施設',a:'出兵の謝礼',p:'通行協定',b:'海外基地',s:'攻撃',h:'援軍',u:'軍の維持費'};
 function warEnd(next){const r=S().wd[0],E=Object.keys(r.E),d=r.e-r.t,ym=t=>`${2027+Math.floor(t/12)}年${t%12+1}月`,K=[['me','自国'],['al','味方の国'],['en','敵国']].filter(([k])=>k!=='al'||r.k.al.some(x=>x)),c=Object.keys(COST).filter(k=>Math.round(r.c[k])>0),

@@ -113,8 +113,8 @@ function print(c,o){const d=Math.min(3,G.devicePixelRatio||1),w=c.clientWidth,h=
  D.arcs.forEach(([a,b],k)=>{if(inv(abox[k]))put(b<0?coast:own(a)===own(b)?inner:nat,A[k])});
  const st=(p,k,l)=>{x.strokeStyle=k;x.lineWidth=l*px;x.stroke(p)};if(z>=6)st(inner,'#0003',.6);st(nat,'#1c1b18',z>=6?1.8:.8);st(coast,'#1c1b18',z>=6?1.1:.5);
  x.setTransform(d,0,0,d,0,0);const at=(a,b)=>[(a-X)*z+w/2,(b-Y)*z+h/2];
- for(const i of o.mk||[]){const[a,b]=at(M[i].x,M[i].y);for(const[k,l]of[['#fbfaf5',6],['#b22d1c',3]]){x.strokeStyle=k;x.lineWidth=l;x.lineCap='round';x.beginPath();x.moveTo(a-5,b-5);x.lineTo(a+5,b+5);x.moveTo(a+5,b-5);x.lineTo(a-5,b+5);x.stroke()}}
- x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';const done=[];
+ x.textAlign='center';x.textBaseline='middle';const pin=[];(o.mk||[]).forEach((i,k)=>{let[a,b]=at(M[i].x,M[i].y);a=Math.max(11,Math.min(w-11,a));b=Math.max(11,Math.min(h-11,b));for(let j=0;j<8&&pin.some(q=>Math.hypot(q[0]-a,q[1]-b)<19);j++){a+=9*Math.cos(j*2.4+k);b+=9*Math.sin(j*2.4+k)}pin.push([a,b]);x.beginPath();x.arc(a,b,9,0,7);x.fillStyle='#b22d1c';x.fill();x.strokeStyle='#fbfaf5';x.lineWidth=1.5;x.stroke();x.fillStyle='#fff';x.font='700 13px Oswald,"Zen Kaku Gothic New",sans-serif';x.fillText(k+1,a,b+.5)});
+ x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';const done=pin.map(([a,b])=>[a,b,9]);
  for(const[t,L]of o.lab||[]){let a=0,b=0,k=0;for(const i of L){const[u,v]=at(M[i].x,M[i].y);if(u>8&&u<w-8&&v>8&&v<h-8){a+=u;b+=v;k++}}if(!k)continue;x.font='700 14px "Zen Kaku Gothic New",sans-serif';const tw=x.measureText(t).width/2+5;if(tw*2>w-8)continue;a=Math.max(tw+3,Math.min(w-tw-3,a/k));b=Math.max(13,Math.min(h-13,b/k));for(let j=0;j<12&&done.some(q=>Math.abs(q[0]-a)<q[2]+tw&&Math.abs(q[1]-b)<22);j++)b=b+22>h-13?13:b+22;
   done.push([a,b,tw]);x.fillStyle='#fbfaf5';x.fillRect(a-tw,b-10,tw*2,20);x.strokeStyle='#1c1b18';x.lineWidth=1;x.strokeRect(a-tw,b-10,tw*2,20);x.fillStyle='#1c1b18';x.fillText(t,a,b+1)}}
 WU.map={print,legend,V,MODES,BCOL,fit,refresh,req,go,focus:(i,z,dy=0)=>{const k=z||Math.max(V.z,fit(i));go(M[i].x,M[i].y+dy/k,k)},at,toScreen:i=>[sx(M[i].x),sy(M[i].y)]};
