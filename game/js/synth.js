@@ -44,6 +44,8 @@ WU.synth=function(){'use strict';
   tic:(n,d,v)=>add(parts(n,.16,v*.7,[[1,1,.03],[2.01,.45,.018],[3.6,.3,.01]]),noise(.02,v*.5,3800,2600,.7,.005)),
   pag:(n,d,v)=>noise(d,v,hz(n),hz(n)*2.2,.55,d*.4,{a:d*.3}),
   pgx:(n,d,v)=>noise(d,v,hz(n)*2,hz(n)*.8,.55,d*.35,{a:d*.2}),
+  // 新聞紙。なめらかな擦れの上に、紙のしわが立てる細かい粒を散らす
+  pap:(n,d,v)=>{const f=hz(n),a=noise(d,v*.5,f*.55,f*1.5,.8,d*.5,{a:d*.35}),b=noise(d,v*1.5,f*1.3,f*2.4,.7,d*.7,{a:d*.25}),L=a.length;let g=0,q=0;for(let k=0;k<L;k++){const u=k/L;if(rnd()<(40+190*Math.sin(Math.PI*u))/SR){g=.35+.65*rnd();q=Math.exp(-1/((.0015+.006*rnd())*SR))}g*=q;a[k]+=b[k]*(g+.12)}return a},
   bot:(n,d,v)=>add(noise(.12,v,420,170,.6,.03,{lp:1}),noise(.09,v*.35,1900,900,.7,.022),.008),
   met:(n,d,v)=>add(parts(n,.7,v*.55,[[1,1,.12],[1.48,.7,.16],[2.31,.5,.1],[3.87,.35,.06],[5.2,.25,.035]]),noise(.04,v*.6,4200,2600,.6,.01)),
   stm:(n,d,v)=>add(parts(n,.35,v*1.2,[[1,1,.07],[2.1,.3,.03]],{drop:.9,dt:.02}),noise(.08,v*.8,1300,300,.7,.018,{lp:1}))

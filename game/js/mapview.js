@@ -80,5 +80,21 @@ cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 cv.addEventListener('wheel',e=>{e.preventDefault();moving=true;V.z*=Math.exp(-e.deltaY*.0015);lim();req();settle()},{passive:false});
 const ro=new ResizeObserver(size);ro.observe(cv);document.fonts&&document.fonts.ready.then(req);
 const fit=i=>{if(dot[i])return 42;const L=WU.M[i].a,m=L.length?L.reduce((t,j)=>t+Math.min(span[j],8),0)/L.length:0;return Math.max(7,Math.min(90,62/Math.max(span[i],m*.8,.5)))};
-WU.map={V,MODES,fit,refresh,req,go,focus:(i,z,dy=0)=>{const k=z||Math.max(V.z,fit(i));go(M[i].x,M[i].y+dy/k,k)},at,toScreen:i=>[sx(M[i].x),sy(M[i].y)]};
+// 新聞にのせる白黒の地図。o:{b:[左,上,右,下] 写す範囲,ids:範囲を決める地域(b がないとき),ink:i=>塗り('#...' か 'hatch' か 'dots'),lab:[[国,x,y]],mk:[印をつける地域]}
+function print(c,o){const d=Math.min(3,G.devicePixelRatio||1),w=c.clientWidth,h=c.clientHeight,x=c.getContext('2d');c.width=w*d;c.height=h*d;
+ const b=o.b||o.ids.reduce((a,i)=>{const e=box[i][2]-box[i][0]>60?[M[i].x-5,M[i].y-5,M[i].x+5,M[i].y+5]:box[i];return[Math.min(a[0],e[0]),Math.min(a[1],e[1]),Math.max(a[2],e[2]),Math.max(a[3],e[3])]},[1e9,1e9,-1e9,-1e9]);
+ const z=o.b?Math.min(w/(b[2]-b[0]),h/(b[3]-b[1])):Math.min(38,w/(b[2]-b[0])*.86,h/(b[3]-b[1])*.86),X=(b[0]+b[2])/2,Y=(b[1]+b[3])/2,px=1/z,vw=w/2/z,vh=h/2/z,inv=b=>b[0]<X+vw&&b[2]>X-vw&&b[1]<Y+vh&&b[3]>Y-vh;
+ const tile=f=>{const t=document.createElement('canvas');t.width=t.height=6*d;const k=t.getContext('2d');k.scale(d,d);k.fillStyle='#fbfaf5';k.fillRect(0,0,6,6);k.fillStyle=k.strokeStyle='#1c1b18';f(k);const p=x.createPattern(t,'repeat');p.setTransform(new DOMMatrix().scale(1/d/z));return p};
+ const P={hatch:tile(k=>{k.lineWidth=1.5;k.beginPath();for(const s of[-6,0,6]){k.moveTo(s-1,7);k.lineTo(s+7,-1)}k.stroke()}),dots:tile(k=>{for(const[a,b]of[[1.5,1.5],[4.5,4.5]]){k.beginPath();k.arc(a,b,.85,0,7);k.fill()}})};
+ x.setTransform(d,0,0,d,0,0);x.fillStyle='#d5d2c7';x.fillRect(0,0,w,h);x.strokeStyle='#c4c0b3';x.lineWidth=1;x.beginPath();for(let y=3.5;y<h;y+=5){x.moveTo(0,y);x.lineTo(w,y)}x.stroke();
+ x.translate(w/2,h/2);x.scale(z,z);x.translate(-X,-Y);x.lineJoin='round';const cell=cells[z>=9?1:0],A=z>=9?full:thin,own=i=>WU.S.R[i].o,coast=new Path2D(),nat=new Path2D(),inner=new Path2D(),put=(q,p)=>{q.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)q.lineTo(p[i][0],p[i][1])};
+ M.forEach((r,i)=>{if(!inv(box[i]))return;const k=o.ink(i);x.fillStyle=P[k]||k;x.fill(cell(i))});
+ D.arcs.forEach(([a,b],k)=>{if(inv(abox[k]))put(b<0?coast:own(a)===own(b)?inner:nat,A[k])});
+ const st=(p,k,l)=>{x.strokeStyle=k;x.lineWidth=l*px;x.stroke(p)};if(z>=6)st(inner,'#0003',.6);st(nat,'#1c1b18',z>=6?1.8:.8);st(coast,'#1c1b18',z>=6?1.1:.5);
+ x.setTransform(d,0,0,d,0,0);const at=(a,b)=>[(a-X)*z+w/2,(b-Y)*z+h/2];
+ for(const i of o.mk||[]){const[a,b]=at(M[i].x,M[i].y);for(const[k,l]of[['#fbfaf5',6],['#b22d1c',3]]){x.strokeStyle=k;x.lineWidth=l;x.lineCap='round';x.beginPath();x.moveTo(a-5,b-5);x.lineTo(a+5,b+5);x.moveTo(a+5,b-5);x.lineTo(a-5,b+5);x.stroke()}}
+ x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';const done=[];
+ for(const[t,L]of o.lab||[]){let a=0,b=0,k=0;for(const i of L){const[u,v]=at(M[i].x,M[i].y);if(u>8&&u<w-8&&v>8&&v<h-8){a+=u;b+=v;k++}}if(!k)continue;x.font='700 14px "Zen Kaku Gothic New",sans-serif';const tw=x.measureText(t).width/2+5;if(tw*2>w-8)continue;a=Math.max(tw+3,Math.min(w-tw-3,a/k));b=Math.max(13,Math.min(h-13,b/k));for(let j=0;j<12&&done.some(q=>Math.abs(q[0]-a)<q[2]+tw&&Math.abs(q[1]-b)<22);j++)b=b+22>h-13?13:b+22;
+  done.push([a,b,tw]);x.fillStyle='#fbfaf5';x.fillRect(a-tw,b-10,tw*2,20);x.strokeStyle='#1c1b18';x.lineWidth=1;x.strokeRect(a-tw,b-10,tw*2,20);x.fillStyle='#1c1b18';x.fillText(t,a,b+1)}}
+WU.map={print,V,MODES,fit,refresh,req,go,focus:(i,z,dy=0)=>{const k=z||Math.max(V.z,fit(i));go(M[i].x,M[i].y+dy/k,k)},at,toScreen:i=>[sx(M[i].x),sy(M[i].y)]};
 })(globalThis);
