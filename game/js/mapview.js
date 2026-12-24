@@ -41,7 +41,7 @@ function draw(){raf=0;if(!W)return;if(!base||(dirty&&!moving))drawBase();cx.setT
  if(V.src&&V.sel>=0)for(const i of V.src){const x=sx(M[i].x),y=sy(M[i].y),u=sx(M[V.sel].x),v=sy(M[V.sel].y),a=Math.atan2(v-y,u-x),L=Math.hypot(u-x,v-y),e=Math.max(10,L-14);cx.strokeStyle=cx.fillStyle=S.R[i].o===S.me||WU.troop(i,S.me).m?'#e2331d':'#2f6f9a';cx.lineWidth=5;cx.lineCap='round';cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+Math.cos(a)*(e-8),y+Math.sin(a)*(e-8));cx.stroke();cx.beginPath();cx.moveTo(x+Math.cos(a)*(e+4),y+Math.sin(a)*(e+4));for(const s of[2.5,-2.5])cx.lineTo(x+Math.cos(a)*(e+4)+Math.cos(a+s)*17,y+Math.sin(a)*(e+4)+Math.sin(a+s)*17);cx.fill()}
  for(const o of S.jo)if(o.i!==V.sel)ring(o.i,'#e8b53c',2.2,true); // 共同作戦の目標
  labels(S)}
-// 砦と建物の小さな印。段階は下の点の数
+// 砦と建物と海外基地の小さな印。段階は下の点の数。基地の色は、置いた国に合わせる
 const chipG={},chipP=k=>chipG[k]||(chipG[k]=new Path2D(WU.GLYPH[k]));
 const tone=(o,S)=>o===S.me?['#fff3c4','#1c1d16']:WU.war(o,S.me)?['#a82b1a','#fff']:WU.friend(o,S.me)?['#2f566e','#fff']:['#2a2c23','#fff'];
 function chip(x,y,k,l,s,[bg,ink]){cx.fillStyle=bg;cx.strokeStyle='#0c0e0a';cx.lineWidth=1;cx.beginPath();cx.rect(x,y,s,s+3);cx.fill();cx.stroke();cx.fillStyle=ink;cx.save();cx.translate(x+1.5,y+1);cx.scale((s-3)/24,(s-3)/24);cx.fill(chipP(k),'evenodd');cx.restore();
@@ -50,8 +50,8 @@ function chip(x,y,k,l,s,[bg,ink]){cx.fillStyle=bg;cx.strokeStyle='#0c0e0a';cx.li
 function chips(S,hit,box,at){if(V.z<9)return;const s=V.z>=22?17:14,h=s+3,g=s+1,q=[];
  M.forEach((r,i)=>{const x=sx(r.x),y=sy(r.y);if(x<-30||y<40||x>W+30||y>H-40)return;const L=WU.built(i);if(L.length)q.push([(i===V.sel?1e4:0)+(S.R[i].o===S.me?1e3:0)+(S.N[S.R[i].o].cap===i?500:0)+M[i].v,i,x,y,L])});
  q.sort((a,b)=>b[0]-a[0]);
- for(const[,i,x,y,L]of q){const a=at.get(i),put=(L,n)=>{const w=n*g-1,H=Math.ceil(L.length/n)*(h+1)-1;for(const t of a?[a[1]+1,a[0]-H-1]:[y-H/2]){const b=[x-w/2-1,t-1,x+w/2+1,t+H+1];if(hit(b))continue;box.push(b);L.forEach(([k,l],j)=>chip(x-w/2+j%n*g,t+Math.floor(j/n)*(h+1),k,l,s,tone(S.R[i].o,S)));return true}return false};
-  put(L,L.length)||L.length>2&&put(L,Math.ceil(L.length/2))||L.length>1&&put([['building',0]],1)}}
+ for(const[,i,x,y,L]of q){const a=at.get(i),put=(L,n)=>{const w=n*g-1,H=Math.ceil(L.length/n)*(h+1)-1;for(const t of a?[a[1]+1,a[0]-H-1]:[y-H/2]){const b=[x-w/2-1,t-1,x+w/2+1,t+H+1];if(hit(b))continue;box.push(b);L.forEach(([k,l,o],j)=>chip(x-w/2+j%n*g,t+Math.floor(j/n)*(h+1),k,l,s,tone(o||S.R[i].o,S)));return true}return false};
+  put(L,L.length)||L.length>2&&put(L,Math.ceil(L.length/2))||L.length>1&&put([L.find(c=>c[0]==='base')||['building',0]],1)}}
 // 他国の領土にいる軍の札。持ち主の兵数の札の下に、国旗と兵数を国ごとに並べる
 const flagI={},flagOf=n=>{let f=flagI[n];if(!f){f=flagI[n]=new Image();f.onload=()=>req();f.src=WU.FLAG[n]}return f};
 function armies(S,hit,box,at){if(V.z<9)return;const by=new Map();for(const g of S.gs)if(g.m&&WU.seenG(S.me,g))by.set(g.i,[...(by.get(g.i)||[]),g]);
