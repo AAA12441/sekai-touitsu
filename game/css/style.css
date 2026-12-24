@@ -26,6 +26,10 @@ b,.num{font-family:var(--num);font-weight:600;letter-spacing:.01em}
 /* 押すと開く詳しい情報 */
 .fold{border-bottom:1px solid var(--line)}.fold>summary{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 0;font-weight:700;cursor:pointer;list-style:none;touch-action:manipulation}.fold>summary::-webkit-details-marker{display:none}.fold>summary>:nth-last-child(1){margin-left:auto}.fold>summary>span:only-child,.fold>summary>.fcs+span{margin-left:0;flex:1}
 .fold>summary::after{content:"";width:9px;height:9px;margin:-5px 4px 0 2px;border:solid var(--ink);border-width:0 2px 2px 0;transform:rotate(45deg);flex:none}.fold[open]>summary::after{transform:rotate(225deg);margin-top:5px}.fold>div{padding-bottom:8px}.fold small{display:block;font-weight:500;font-size:13px;color:var(--dim);line-height:1.35}summary:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+/* 場面ごとの案内 */
+.tip{display:flex;align-items:center;gap:6px;background:#c9d1a6;border:1px solid var(--olive);border-radius:4px;padding:4px 0 4px 10px;margin:6px 0;font-size:14px;line-height:1.45}.tip>span{flex:1}.tip .x{margin:0}
+.first{list-style:none;margin:10px 0;padding:0}#modal .first li{display:flex;align-items:center;gap:12px;margin:0;border-top:1px solid var(--line)}.first li .gi{width:26px;height:26px;margin:0;color:var(--olive)}.first strong{display:block;font-size:16px}.first span{font-size:14px;line-height:1.45}
+#modal .first li{padding-block:9px}@media(max-height:700px){#modal .first li{padding:5px 0}#modal .first+.lab{margin-block:8px}#modal:has(.first){padding-block:10px}}
 .fcs{display:flex;flex:none}.fcs .face+.face{margin-left:-8px}.eqm{display:flex;flex-wrap:wrap;gap:2px 12px}.eqm span{display:flex;align-items:center;gap:4px}.fold[open] .eqm,.fold:not([open]) .eqn{display:none}#sheet h3{margin:14px 0 4px}#sheet h3+p{margin-top:4px}.eqm svg{width:44px;height:22px;fill:var(--olive);flex:none}
 .head{display:flex;align-items:center;gap:10px;margin-bottom:8px}.head>div{flex:1}.head h2{margin:0;font:400 22px/1.15 var(--ttl)}.head p{margin:0;font-size:13px;color:var(--dim)}
 .x{font-size:22px;margin:-6px -8px -6px 0;flex:none}
