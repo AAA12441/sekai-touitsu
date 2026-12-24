@@ -12,7 +12,7 @@ const cells=[thin,full].map(A=>{const c=[];return i=>c[i]||(c[i]=(()=>{const q=n
 // 一番大きい陸のかたまりの大きさ(文字を出すかの目安)
 const span=M.map(r=>Math.max(...r.r.map(g=>{const p=ringPts(g,thin);let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const[x,y]of p){a=Math.min(a,x);b=Math.max(b,x);c=Math.min(c,y);d=Math.max(d,y)}return Math.sqrt((b-a)*(d-c))})));
 const lakes=D.lakes.map(poly),decor=D.decor.map(([i,L])=>[i,L.map(poly)]),dot=M.map((r,i)=>r.k===1),dotR=5;
-const V={x:10,y:-40,z:3,mode:0,sel:-1,tg:null,src:null,ready:false};let W=0,H=0,dp=1,base=null,dirty=true,raf=0,idle=0,moving=false;
+const V={x:10,y:-40,z:3,mode:0,sel:-1,tg:null,src:null,pk:null,to:null,ready:false};let W=0,H=0,dp=1,base=null,dirty=true,raf=0,idle=0,moving=false;
 // 地図は360度で一周する。turn:横の差を、近いほうの向き(-180〜180)に直す
 const turn=d=>d-Math.round(d/360)*360,xl=Math.min(...abox.map(b=>b[0])),xr=Math.max(...abox.map(b=>b[2]));
 const MODES=['国別','友好','人口','視界','陣営'],BCOL=['#3f6f9b','#a8442e','#5d8442','#7d5a94','#c08a2e']; // BCOL:陣営の色
@@ -39,8 +39,8 @@ function drawBase(){const w=W*1.5,h=H*1.5;off.width=w*dp;off.height=h*dp;base={x
  st(inner,z>=6?'#0005':'#0002',z>=6?.8:.5);st(nat,'#191c15',z>=6?1.8:1.1);st(mine,'#fff3c4',z>=6?2.6:1.8);
  c.fillStyle='#1c3233';for(const l of lakes){c.fill(l);st(l,'#20251d',.8)}st(coast,'#20251d',z>=6?1.1:.7);
  if(z>=6)M.forEach((r,i)=>{if(!dot[i]||span[i]*z>14)return;c.beginPath();c.arc(r.x,r.y,dotR*px,0,7);c.fillStyle=color(i);c.fill();c.strokeStyle=S&&S.R[i].o===S.me?'#fff3c4':'#10140f';c.lineWidth=1.4*px;c.stroke()});
- // 移動先。数が多いので、動かすたびに描かず下絵に入れる
- if(V.tg)for(const i of V.tg.keys()){const p=shape(i);c.fillStyle='#fff6';c.fill(p);st(p,'#fff',z>=6?2.4:1)}c.restore()}dirty=false}
+ // 移動先(選んだ所 pk は赤)。数が多いので、動かすたびに描かず下絵に入れる
+ if(V.tg)for(const i of V.tg.keys()){const p=shape(i);c.fillStyle=V.pk&&V.pk.has(i)?'#e2331dc0':'#fff6';c.fill(p);st(p,'#fff',z>=6?2.4:1)}c.restore()}dirty=false}
 const sx=x=>turn(x-V.x)*V.z+W/2,sy=y=>(y-V.y)*V.z+H/2;
 // 指で動かして下絵の端が見えたら、指を離す前でも描き直す
 const bare=()=>P.size===1&&(Math.abs(turn(V.x-base.x))*V.z+W/2>base.w*V.z/base.z/2||Math.abs(V.y-base.y)*V.z+H/2>base.h*V.z/base.z/2);
@@ -48,7 +48,8 @@ function draw(){raf=0;if(!W)return;if(!base||(dirty&&!moving)||bare())drawBase()
  const S=WU.S;if(!S)return;
  const ring=(i,col,lw,dash)=>{cx.save();cx.translate(W/2,H/2);cx.scale(V.z,V.z);cx.translate(turn(M[i].x-V.x)-M[i].x,-V.y);cx.strokeStyle=col;cx.lineWidth=lw*2/V.z;if(dash)cx.setLineDash([6/V.z,5/V.z]);cx.stroke(shape(i));cx.restore()};
  if(V.sel>=0)ring(V.sel,'#e2331d',2.6);
- if(V.src&&V.sel>=0)for(const i of V.src){const u=sx(M[V.sel].x),v=sy(M[V.sel].y),x=u+turn(M[i].x-M[V.sel].x)*V.z,y=sy(M[i].y),a=Math.atan2(v-y,u-x),L=Math.hypot(u-x,v-y),e=Math.max(10,L-14);cx.strokeStyle=cx.fillStyle=S.R[i].o===S.me||WU.troop(i,S.me).m?'#e2331d':'#2f6f9a';cx.lineWidth=5;cx.lineCap='round';cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+Math.cos(a)*(e-8),y+Math.sin(a)*(e-8));cx.stroke();cx.beginPath();cx.moveTo(x+Math.cos(a)*(e+4),y+Math.sin(a)*(e+4));for(const s of[2.5,-2.5])cx.lineTo(x+Math.cos(a)*(e+4)+Math.cos(a+s)*17,y+Math.sin(a)*(e+4)+Math.sin(a+s)*17);cx.fill()}
+ // 矢印。to:行き先が複数のとき。なければ、選んだ地域へ向かう
+ if(V.src&&V.sel>=0)for(const[i,t]of V.src.flatMap(i=>(V.to||[V.sel]).map(t=>[i,t]))){const u=sx(M[t].x),v=sy(M[t].y),x=u+turn(M[i].x-M[t].x)*V.z,y=sy(M[i].y),a=Math.atan2(v-y,u-x),L=Math.hypot(u-x,v-y),e=Math.max(10,L-14);cx.strokeStyle=cx.fillStyle=S.R[i].o===S.me||WU.troop(i,S.me).m?'#e2331d':'#2f6f9a';cx.lineWidth=5;cx.lineCap='round';cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+Math.cos(a)*(e-8),y+Math.sin(a)*(e-8));cx.stroke();cx.beginPath();cx.moveTo(x+Math.cos(a)*(e+4),y+Math.sin(a)*(e+4));for(const s of[2.5,-2.5])cx.lineTo(x+Math.cos(a)*(e+4)+Math.cos(a+s)*17,y+Math.sin(a)*(e+4)+Math.sin(a+s)*17);cx.fill()}
  for(const o of S.jo)if(o.i!==V.sel)ring(o.i,'#e8b53c',2.2,true); // 共同作戦の目標
  labels(S)}
 // 砦と建物と海外基地の小さな印。段階は下の点の数。基地の色は、置いた国に合わせる
