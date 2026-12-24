@@ -44,7 +44,7 @@ function fit(el){const A=el.querySelector('.np'),nn=A.querySelector('.npn').text
   const R=L.reduce((x,b)=>x+b.querySelectorAll('li,tr,.kv,.say').length,0),pad=R&&e>40?Math.min(9,Math.floor((e-40)/R/2)):0;q.style.setProperty('--row',pad+'px');e-=pad*2*R;q.style.setProperty('--gap',Math.max(0,Math.min(34,Math.floor(e/L.length)))+'px');
   q.dataset.e=Math.round(e);return q});
  A.append(...P);for(const c of A.querySelectorAll('canvas'))c.style.height=c.dataset.h+'px';A.setAttribute('aria-roledescription','めくれる紙面');return n}
-/* 紙をめくる。縦書きの新聞は右とじなので、左の端を右へめくると次の面が出る。el:紙面の入れもの snd:めくる音 now:開いておく面 */
+/* 紙をめくる。縦書きの新聞は右とじなので、左の端を右へめくると次の面が出る。el:紙面の入れもの snd:音を鳴らす(つまむと 'lift'、めくれると 'page') now:開いておく面 */
 function book(el,snd,now=0){const A=el.querySelector('.np'),P=[...A.querySelectorAll('.pg')],n=P.length,W=()=>A.clientWidth,H=()=>A.clientHeight,calm=matchMedia('(prefers-reduced-motion:reduce)').matches,nav=el.querySelector('.pgn');let i=Math.min(now,n-1),T=null,raf=0;
  const next=nav&&nav.querySelector('[data-p="1"]'),prev=nav&&nav.querySelector('[data-p="-1"]'),no=nav&&nav.querySelector('.pgno');
  const show=()=>{P.forEach((q,k)=>{q.style.clipPath='';q.style.zIndex='';q.classList.toggle('on',k===i);q.inert=k!==i});if(nav){nav.classList.toggle('one',n<2);next.disabled=i===n-1;prev.disabled=i===0;no.innerHTML=`<span class="sr">全${n}面の${i+1}面</span>${P.map((q,k)=>`<i class="${k===i?'on':''}"></i>`).join('')}`}};
@@ -60,15 +60,15 @@ function book(el,snd,now=0){const A=el.querySelector('.np'),P=[...A.querySelecto
   T.D.style.transform=`translate(${f-46}px,${cy-K/2}px) rotate(${-o}rad)`;T.D.style.height=K+'px';T.D.style.opacity=Math.min(1,p*6,(1-p)*6)};
  const end=()=>{cancelAnimationFrame(raf);if(!T)return;const t=T;T=null;i=t.to??i;t.F.remove();t.D.remove();show()};
  // p から g まで、残りの長さに合わせた速さで動かす
- const run=(g,ms=460,done=end)=>{const a=T.p,t0=performance.now(),D=calm?0:Math.max(140,ms*Math.abs(g-a));T.to=g===1?T.a+1:g===0?T.a:i;const f=t=>{if(!T)return;const k=D?Math.min(1,Math.max(0,t-t0)/D):1;set(a+(g-a)*(k<.5?2*k*k:1-2*(1-k)**2));if(k<1)raf=requestAnimationFrame(f);else done()};if(D)raf=requestAnimationFrame(f);else done()};
- const go=d=>{end();if(!begin(d))return;snd();run(d>0?1:0)};
+ const run=(g,ms=460,done=end)=>{const a=T.p,t0=performance.now(),D=calm?0:Math.max(240,ms*Math.abs(g-a));T.to=g===1?T.a+1:g===0?T.a:i;const f=t=>{if(!T)return;const k=D?Math.min(1,Math.max(0,t-t0)/D):1;set(a+(g-a)*(k<.5?2*k*k:1-2*(1-k)**2));if(k<1)raf=requestAnimationFrame(f);else done()};if(D)raf=requestAnimationFrame(f);else done()};
+ const go=d=>{end();if(!begin(d))return;snd('page');run(d>0?1:0)};
  let g=null;
  A.onpointerdown=e=>{if(!e.isPrimary||e.button)return;end();const b=A.getBoundingClientRect();g={x:e.clientX,y:e.clientY-b.top,l:e.clientX-b.left,t:e.timeStamp,v:0,px:e.clientX,m:0};try{A.setPointerCapture(e.pointerId)}catch{}};
  A.onpointermove=e=>{if(!g||!e.isPrimary)return;const dx=e.clientX-g.x,dt=e.timeStamp-g.t;if(dt>0){g.v=.6*g.v+.4*(e.clientX-g.px)/dt;g.px=e.clientX;g.t=e.timeStamp}
   if(!g.m){if(Math.hypot(dx,e.clientY-A.getBoundingClientRect().top-g.y)<8)return;g.m=1}
-  if(!T&&Math.abs(dx)>=8&&!g.no){if(begin(dx>0?1:-1)){T.s=g.y>H()/2?1:-1;snd()}else g.no=1}
+  if(!T&&Math.abs(dx)>=8&&!g.no){if(begin(dx>0?1:-1)){T.s=g.y>H()/2?1:-1;snd('lift')}else g.no=1}
   if(T)set(T.d>0?dx/W()*1.05:1+dx/W()*1.05)};
- A.onpointerup=e=>{if(!g||!e.isPrimary)return;const q=g;g=null;if(T){const v=e.timeStamp-q.t>90?0:q.v,fwd=v>.35?1:v<-.35?0:T.d>0?+(T.p>.28):+(T.p>.72);run(fwd)}else if(!q.m)go(q.l<W()/2?1:-1)};
+ A.onpointerup=e=>{if(!g||!e.isPrimary)return;const q=g;g=null;if(T){const v=e.timeStamp-q.t>90?0:q.v,fwd=v>.35?1:v<-.35?0:T.d>0?+(T.p>.28):+(T.p>.72);if((T.d>0)===!!fwd)snd('page');run(fwd)}else if(!q.m)go(q.l<W()/2?1:-1)};
  A.onpointercancel=()=>{if(!g)return;g=null;if(T)run(T.d>0?0:1)};
  if(nav)nav.onclick=e=>{const b=e.target.closest('[data-p]');if(b&&!b.disabled)go(+b.dataset.p)};
  show();

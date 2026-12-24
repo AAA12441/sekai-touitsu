@@ -91,7 +91,7 @@ const paper=next=>S().nw.length?warStart(next):warEnd(next);
 // 月の途中で見せることもあるので、そのときは保存しない
 function press(a,t,more,read,next){const h=WU.news.html(a,t,more);modal(h,[['閉じる',()=>{removeEventListener('resize',lay);if(bk)bk.stop();read();if(!busy)save();next()}]]);
  const q=$('#modal'),el=q.firstChild,row=document.createElement('div');row.className='pgn';row.innerHTML='<span class="pgno" aria-live="polite"></span><button class="btn sub" data-p="1"><i></i>めくる</button><button class="btn sub" data-p="-1">戻る<i></i></button>';row.insertBefore(el.lastChild,row.lastChild);el.append(row);
- let bk=null;const lay=()=>{if(q.firstChild!==el||q.hidden)return;const now=bk?bk.at():0;if(bk)bk.stop();el.querySelector('.np').outerHTML=h;WU.news.fit(q);bk=WU.news.book(el,()=>snd.play('page'),now);WU.news.draw(q,a)};
+ let bk=null,flip=false;const lay=()=>{if(q.firstChild!==el||q.hidden)return;const now=bk?bk.at():0;if(bk)bk.stop();el.querySelector('.np').outerHTML=h;WU.news.fit(q);bk=WU.news.book(el,k=>snd.play(k==='page'&&(flip=!flip)?'flip':k),now);WU.news.draw(q,a)};
  lay();addEventListener('resize',lay);const hint=()=>{if(q.firstChild===el&&!q.hidden)bk.hint()};
  // 書体が届くと字の幅が変わるので、組み直す
  if(document.fonts&&document.fonts.status!=='loaded')document.fonts.ready.then(()=>{lay();setTimeout(hint,500)});else setTimeout(hint,500)}
