@@ -40,6 +40,7 @@ function draw(){raf=0;if(!W)return;if(!base||(dirty&&!moving))drawBase();cx.setT
  const ring=(i,col,lw,dash)=>{cx.save();cx.translate(W/2,H/2);cx.scale(V.z,V.z);cx.translate(-V.x,-V.y);cx.strokeStyle=col;cx.lineWidth=lw*2/V.z;if(dash)cx.setLineDash([6/V.z,5/V.z]);cx.stroke(shape(i));cx.restore()};
  if(V.sel>=0)ring(V.sel,'#e2331d',2.6);
  if(V.src&&V.sel>=0)for(const i of V.src){const x=sx(M[i].x),y=sy(M[i].y),u=sx(M[V.sel].x),v=sy(M[V.sel].y),a=Math.atan2(v-y,u-x),L=Math.hypot(u-x,v-y),e=Math.max(10,L-14);cx.strokeStyle=cx.fillStyle=S.R[i].o===S.me||WU.troop(i,S.me).m?'#e2331d':'#2f6f9a';cx.lineWidth=5;cx.lineCap='round';cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+Math.cos(a)*(e-8),y+Math.sin(a)*(e-8));cx.stroke();cx.beginPath();cx.moveTo(x+Math.cos(a)*(e+4),y+Math.sin(a)*(e+4));for(const s of[2.5,-2.5])cx.lineTo(x+Math.cos(a)*(e+4)+Math.cos(a+s)*17,y+Math.sin(a)*(e+4)+Math.sin(a+s)*17);cx.fill()}
+ for(const o of S.jo)if(o.i!==V.sel)ring(o.i,'#e8b53c',2.2,true); // 共同作戦の目標
  labels(S)}
 // 砦と建物と海外基地の小さな印。段階は下の点の数。基地の色は、置いた国に合わせる
 const chipG={},chipP=k=>chipG[k]||(chipG[k]=new Path2D(WU.GLYPH[k]));
@@ -68,6 +69,7 @@ function labels(S){const gm=new Set();for(const n in S.G)if(n===S.me||WU.war(n,S
   if(cap){cx.beginPath();for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,R=k%2?3:7;cx.lineTo(x-w+Math.cos(a)*R,y-9+Math.sin(a)*R)}cx.fillStyle='#e8b53c';cx.fill();cx.stroke()}
   if(gm.has(i)){cx.beginPath();cx.moveTo(x+w-6,y-16);cx.lineTo(x+w+6,y-16);cx.lineTo(x+w+6,y-7);cx.lineTo(x+w,y-2);cx.lineTo(x+w-6,y-7);cx.closePath();cx.fillStyle=o===S.me||S.G[S.me].some(g=>g.at===i)?'#e8b53c':'#e2331d';cx.fill();cx.strokeStyle='#0c0e0a';cx.stroke()} // 将軍のいる地域
   if(named){cx.font='700 13px "Zen Kaku Gothic New",sans-serif';cx.strokeStyle='#141815aa';cx.lineWidth=3.5;cx.strokeText(M[i].n,x,y+19);cx.fillStyle='#fff';cx.fillText(M[i].n,x,y+19)}}
+ if(V.z>=9)for(const o of S.jo){const i=o.i,x=sx(M[i].x),y=sy(M[i].y),a=at.get(i);if(x<-30||y<40||x>W+30||y>H-40)continue;const s=`共同作戦 ${o.t%12+1}月`;cx.font='700 12px "Zen Kaku Gothic New",sans-serif';const w=cx.measureText(s).width+14,t=(a?a[0]:y)-20;box.push([x-w/2,t,x+w/2,t+18]);if(a)at.set(i,[t,a[1]]);cx.fillStyle='#e8b53c';cx.strokeStyle='#0c0e0a';cx.lineWidth=1;cx.beginPath();cx.roundRect(x-w/2,t,w,18,4);cx.fill();cx.stroke();cx.fillStyle='#1c1d16';cx.fillText(s,x,t+9.5)}
  armies(S,hit,box,at);chips(S,hit,box,at)}
 const req=()=>{if(!raf)raf=requestAnimationFrame(draw)};
 const refresh=()=>{dirty=true;req()};
