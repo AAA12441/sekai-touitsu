@@ -242,9 +242,9 @@ test('新聞:名前は操作している国ごとに違う',()=>{const L=W.CODES
 test('視界:はじめは隣の地域だけ見え、衛星技術を上げると広がり、最後は世界のすべてが見える',()=>{ng('JPN');const S=W.S,near=new Set(W.regs('JPN').flatMap(W.nb));A.equal(S.N.JPN.rs.sat,0);
  W.M.forEach((r,i)=>A.equal(W.seen('JPN',i),S.R[i].o==='JPN'||near.has(i),r.n));let p=0;for(let l=0;l<=5;l++){S.N.JPN.rs.sat=l;const c=W.M.filter((r,i)=>W.seen('JPN',i)).length;A.ok(c>p);p=c}A.equal(p,W.M.length);A.equal(W.tCost('JPN','sat'),0)});
 test('視界:領土が広がると見える範囲も広がり、同盟国の部隊はどこでも見える',()=>{ng('JPN');const S=W.S,b=W.regs('BRA')[0],k=W.regs('KOR')[0];A.ok(!W.seen('JPN',b));W.capture(b,'JPN');for(const j of W.nb(b))A.ok(W.seen('JPN',j));
- const g=W.regs('GER').find(i=>!W.seen('JPN',i));S.al['GER|JPN']=1;A.ok(W.seen('JPN',g));A.ok(W.intel('JPN','GER').all);A.equal(W.est('JPN','GER'),S.N.GER.pw)});
-test('視界:見えない地域の兵力を変えても、国力の見積もり・兵士の数・外交の見込み・降伏率は変わらない',()=>{ng('JPN');const S=W.S,h=W.regs('USA').filter(i=>!W.seen('JPN',i));A.ok(h.length);W.declare('GER','USA');S.N.USA.cl=1;S.N.USA.pk=1e7;
- const q=()=>JSON.stringify([W.est('JPN','USA'),W.intel('JPN','USA'),['nap','peace','vassal'].map(t=>W.chance(t,'JPN','USA',true)),W.surrender('USA',true)]),a=q();for(const i of h)S.R[i].m+=500000;S.N.USA.pw*=3;A.equal(q(),a);
+ const g=W.regs('GER').find(i=>!W.seen('JPN',i));S.al['GER|JPN']=1;A.ok(W.seen('JPN',g));A.ok(W.clear('JPN','GER'));A.equal(W.est('JPN','GER'),S.N.GER.pw)});
+test('視界:見えない地域の兵力を変えても、国力の見積もり・外交の見込み・降伏率は変わらない',()=>{ng('JPN');const S=W.S,h=W.regs('USA').filter(i=>!W.seen('JPN',i));A.ok(h.length);W.declare('GER','USA');S.N.USA.cl=1;S.N.USA.pk=1e7;
+ const q=()=>JSON.stringify([W.est('JPN','USA'),['nap','peace','vassal'].map(t=>W.chance(t,'JPN','USA',true)),W.surrender('USA',true)]),a=q();for(const i of h)S.R[i].m+=500000;S.N.USA.pw*=3;A.equal(q(),a);
  S.N.JPN.rs.sat=5;A.notEqual(q(),a);A.equal(W.est('JPN','USA'),S.N.USA.pw)});
 test('視界:コンピューターの国も、見えない自国の兵力を知らずに外交を判断する',()=>{ng('CHN');const S=W.S,far=W.regs('CHN').filter(i=>!W.seen('BRA',i)),a=W.chance('nap','CHN','BRA');for(const i of far)S.R[i].m+=5000000;W.refresh();S.ms=S.p0.CHN;const b=W.chance('nap','CHN','BRA');A.equal(b,a);S.N.BRA.rs.sat=5;A.ok(W.chance('nap','CHN','BRA')>=b);A.ok(W.est('BRA','CHN')>1e6)});
 test('視界:衛星技術のない古い保存データも読める',()=>{ng('JPN');const o=JSON.parse(JSON.stringify(W.S));for(const n in o.N)delete o.N[n].rs.sat;delete o.ms;delete o.p0;W.load(o);A.equal(W.S.N.JPN.rs.sat,0);A.ok(W.S.ms>0);A.ok(Number.isFinite(W.est('JPN','BRA')));W.endTurn();inv()});
