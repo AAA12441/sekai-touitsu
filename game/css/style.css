@@ -115,3 +115,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red);margin:0;touch-
 .np .ads{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ads>div{border:2px solid;outline:1px solid;outline-offset:2px;margin:3px;padding:7px 8px;text-align:center;font-size:13px;line-height:1.4}.ads small{display:block}.ads strong{display:block;font:400 18px/1.3 var(--ttl)}
 #ago:disabled,#modal .stick:disabled{opacity:1;background:#d19a86}
 #modal .stick:disabled{color:var(--ink)}
+
+/* 他国の領土にいる軍。持ち主の軍と見分けられるように、国旗つきの囲みにする */
+.army{border:1px solid var(--line);border-left:5px solid #2f566e;border-radius:4px;padding:6px 10px;margin:6px 0}.army.me{border-left-color:#d9b24a}.army.en{border-left-color:var(--red)}
+.ah{display:flex;align-items:center;gap:8px}.ah span:last-child:not(.em){margin-left:auto;font-family:var(--num);font-weight:600;font-size:18px}
