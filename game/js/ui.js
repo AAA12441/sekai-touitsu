@@ -36,7 +36,7 @@ function bldUI(){const i=sheet.i,b=S().R[i].b,n=Object.keys(b).length,y=$('#shee
  <p class="lab">建てた月から効く。種類の数は、都市・首都・経済力1以上の地域でそれぞれ1つ増える。地域を奪われると1段階ずつ壊れる。</p>`;$('#sheet').scrollTop=keep?y:0}
 /* 将軍 */
 // 地域の装備。3種類以上は絵と数だけにまとめ、押すと名前つきで見せる
-const eqFold=(n,e)=>{const k=Object.keys(e).filter(k=>e[k]>0).sort((a,b)=>e[b]*WU.eqOf(n,b).c-e[a]*WU.eqOf(n,a).c);return k.length<3?eqList(n,e):fold('eq',`<span class="eqm">${k.map(q=>`<span>${icon(WU.eqOf(n,q))}<b>${fmt(e[q])}</b></span>`).join('')}</span>`,eqList(n,e))};
+const eqFold=(n,e)=>{const k=Object.keys(e).filter(k=>e[k]>0).sort((a,b)=>e[b]*WU.eqOf(n,b).c-e[a]*WU.eqOf(n,a).c);return k.length<3?eqList(n,e):fold('eq',`<span class="eqn">装備 ${k.length}種類</span><span class="eqm">${k.map(q=>`<span>${icon(WU.eqOf(n,q))}<b>${fmt(e[q])}</b></span>`).join('')}</span>`,eqList(n,e))};
 const lv=g=>`<span class="lv" aria-label="第${g.lv}段階">${'★'.repeat(g.lv)}<i>${'★'.repeat(5-g.lv)}</i></span>`,trt=(g,fit)=>`<span class="tr ${fit?'fit':''}">${GI('t_'+g.tr)}${TRAIT[g.tr].n}</span>`;
 const gst=g=>g.at<0?`${M[g.to].n}へ移動中 あと${g.t-S().t}ターン`:`${M[g.at].n}${g.h>S().t?`・負傷 あと${g.h-S().t}か月`:g.f===S().t?'・今月は行動済み':''}`;
 const genRow=(g,a='gone')=>`<button class="row" data-a="${a}" data-v="${g.id}">${WU.face(g.c,g.x)}<span>${WU.gname(g)}<small>${trt(g)} ${lv(g)}</small><small>${gst(g)}</small></span><span class="r">${g.b?`${g.w}勝<small>${g.k>1?`${g.k}連勝中`:`${g.b}戦`}</small>`:'初陣前'}</span></button>`;
