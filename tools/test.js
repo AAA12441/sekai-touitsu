@@ -419,3 +419,17 @@ test('船団:沈めて弱くすると上陸をあきらめ、全滅すると消�
 test('船団:戦争が終わると、上陸せずに自国へ帰る',()=>{const{S,t,f}=convoy();W.peace('JPN','USA');S.t=f.t;const o=S.R[t].o,all=W.men('JPN');for(let k=0;k<14;k++)W.endTurn();A.equal(S.R[t].o,o);A.ok(!S.mv.some(q=>q.a&&q.n==='JPN'&&q.j===t));A.ok(all>0);inv()});
 test('迎撃:コンピューターの国も、海を渡る自国の部隊を襲う',()=>{let n=0;for(let s=1;s<=5&&!n;s++){const{S,i,t}=landing();S.sd=s*7919;W.capture(t,'JPN');S.R[W.ID['ハワイ州']].e={nav3:80,ftr3:100};S.N.USA.mo=1e5;S.N.USA.rs.sat=5;W.move(i,t,.1);const f=S.mv[0],m=f.m;for(let k=0;k<5&&S.mv.includes(f);k++){S.t++;if(S.t>=f.t)break;W.aiHunt('USA')}if(f.m<m)n=1}A.ok(n)});
 test('船団:見えるのは近くだけで、衛星技術で広がる。味方の船団はいつでも見える',()=>{const{S,f}=convoy();S.t=f.t-f.k+1;S.N.USA.rs.sat=5;A.ok(W.fleetSeen('USA',f));A.ok(W.fleetSeen('JPN',f));S.N.BRA.rs.sat=0;A.ok(!W.fleetSeen('BRA',f));S.al['BRA|JPN']=1;A.ok(W.fleetSeen('BRA',f))});
+// 国境の警告:隣国の兵を消してから試せるように、韓国と北朝鮮の境で確かめる
+const guard=()=>{ng('KOR');const S=W.S,t=W.regs('PRK').find(i=>W.nb(i).some(j=>S.R[j].o==='KOR'));S.t=20;W.watch();return{S,t}},wn=()=>W.S.log.filter(l=>l.wn);
+test('国境の警告:隣の地域の兵が急に増えると一度だけ警告し、減ると引き揚げを知らせる',()=>{const{S,t}=guard(),m=S.R[t].m,r=W.regs('PRK').find(i=>!W.nb(i).some(j=>S.R[j].o==='KOR'));A.equal(wn().length,0);S.R[r].m=2e5;W.watch();A.equal(wn().length,0,'国境から遠い兵では出ない');
+ S.R[t].m+=1.5e5;S.R[r].m-=1.5e5;S.t++;W.watch();const a=W.alarms();A.equal(a.length,1);A.equal(a[0].n,'PRK');A.ok(a[0].at.includes(t));A.ok(a[0].z>=a[0].a+1.4e5);A.equal(wn().length,1);S.t++;W.watch();A.equal(wn().length,1);
+ S.R[t].m=m;S.R[r].m+=1.5e5;S.t++;W.watch();A.equal(W.alarms().length,0);A.match(S.log.at(-1).x,/国境から引き揚げた$/)});
+test('国境の警告:国全体の徴兵、味方の国、わずかな増加では出ない',()=>{let{S,t}=guard();for(const i of W.regs('PRK'))S.R[i].m*=3;S.t++;W.watch();A.equal(W.alarms().length,0);
+ ({S,t}=guard());S.al[['KOR','PRK'].sort().join('|')]=1;S.R[t].m+=2e5;S.t++;W.watch();A.equal(W.alarms().length,0);
+ ({S,t}=guard());S.R[t].m+=2000;S.t++;W.watch();A.equal(W.alarms().length,0)});
+// 中国が韓国より圧倒的に強く、韓国を攻めると決めたところ。国境は北朝鮮を中国領にして作る
+const plot=()=>{ng('KOR');const S=W.S;for(const i of W.regs('PRK'))W.capture(i,'CHN');S.t=20;W.addRel('KOR','CHN',-200);for(const i of W.regs('CHN'))S.R[i].m=5e4;W.refresh();W.watch();S.rd.CHN={t:S.t+2,mv:[]};return S};
+test('国境への集結:攻めると決めた国は、兵を国境へ集め、警告のあとの月に宣戦する',()=>{const S=plot(),T0=W.men('CHN');A.ok(W.readyStep('CHN'));A.ok(S.rd.CHN.mv.length);A.equal(W.men('CHN'),T0);A.ok(!W.war('CHN','KOR'));S.t++;W.arrive();W.watch();A.ok(W.alarms().some(a=>a.n==='CHN'));
+ S.t++;W.refresh();A.ok(W.readyStep('CHN'));A.ok(W.war('CHN','KOR'));A.ok(!S.rd.CHN);inv()});
+test('国境への集結:不可侵条約を結ぶか仲がよくなると、宣戦せずに兵を戻す',()=>{for(const f of[S=>S.nap['CHN|KOR']=S.t+24,()=>W.addRel('KOR','CHN',300)]){const S=plot(),T0=W.men('CHN'),B=()=>W.regs('CHN').filter(i=>W.nb(i).some(j=>S.R[j].o==='KOR')).reduce((a,i)=>a+S.R[i].m,0),b=B();W.readyStep('CHN');for(const r of S.R)r.fm=0;const c=B();A.ok(c>b);f(S);S.t++;A.ok(!W.readyStep('CHN'));A.ok(!S.rd.CHN);A.ok(!W.war('CHN','KOR'));A.ok(B()<c);A.equal(W.men('CHN'),T0);inv()}});
+test('国境の警告:前の保存データも読め、最初の月に誤った警告を出さない',()=>{ng('KOR');W.endTurn();const o=JSON.parse(JSON.stringify(W.S));delete o.wt;delete o.rd;const k=W.load(o).log.filter(l=>l.wn).length;W.watch();A.equal(wn().length,k);A.equal(W.alarms().length,0);W.endTurn();inv()});
