@@ -31,23 +31,45 @@ function html(a,t,more){const nn=N.NAME[me()],year=a.k!=='号外',b=len(a.b),V=y
  return`<article class="np ${year?'year':''}"><div class="npd"><span>${ymd(t)}</span><span>${a.no?`第${a.no}号`:''}</span><b>${a.k}</b></div><h2 class="npb" style="font-size:min(${Math.min(50,Math.floor(300/b))}px,${(76/b).toFixed(2)}vw)"><span>${a.b}</span></h2>
  <div class="tier top"><div class="npn" style="font-size:${Math.min(29,Math.floor(214/len(nn)/1.15))}px"><span>${nn}</span></div>${head(V,year?36:31,214)}${year?`<div class="nps">${a.s}</div>`:''}<p>${a.x}</p></div>
  ${pic}${L.map(box).join('')}${put||!more?'':`<section>${more}</section>`}</article>`}
+/* ---- 折り返し ---- 端末ごとの差が出ないように、どこで行を変えるかをここで決める */
+const HEADC='、。」』)】・ーっゃゅょァィゥェォッャュョ々?!',TAILC='「『(【っッ',NUM=/[〇一二三四五六七八九十百千万億兆・\d.,約第]/,HIRA=/[ぁ-ん]/,KANJI=/[一-龠々〇]/,KATA=/[ァ-ヶー・＝]/,seg=G.Intl&&Intl.Segmenter?new Intl.Segmenter('ja',{granularity:'word'}):null,memo=new Map();
+// x の各文字の前で行を変えるときの悪さ。0:文節の切れ目 2:語の切れ目 7:語の途中 Infinity:切れない
+function breaks(x){if(memo.has(x))return memo.get(x);const X=[...x],W=new Set();if(seg){let k=0;for(const w of seg.segment(x)){W.add(k);k+=len(w.segment)}}
+ const B=X.map((c,i)=>{const p=X[i-1];if(!i||HEADC.includes(c)||TAILC.includes(p))return Infinity;if('、。」』)】'.includes(p)||'「『(【'.includes(c))return 0;
+  if(NUM.test(p)&&(NUM.test(c)||KANJI.test(c)||/[かつ]/.test(c)))return 22; // 数と、数え方の字
+  if(p==='番'&&c==='目'||p==='か'&&c==='月'||p==='か'&&c==='国')return 22;
+  if(KATA.test(p)&&/[県州軍人国市道省区島側]/.test(c))return 9;
+  if(KATA.test(p)&&KATA.test(c))return p==='・'||p==='＝'?4:22;
+  if(HIRA.test(p)&&!HIRA.test(c))return/[おご]/.test(p)&&(i<2||W.has(i-1)||B0(X[i-2]))?9:KANJI.test(c)&&/[いきぎしちびみりえけげせてねべめれ]/.test(p)&&KANJI.test(X[i-2]||'')&&!/[てで]/.test(p)&&HIRA.test(X[i+1]||'')&&!/[はがをにのもと]/.test(X[i+1])?5:/[間方中上下前後所時者]/.test(c)&&!KANJI.test(X[i+1]||'')?3:0; // 「お持ち」「向き合う」「持ちの方」は、できるだけ離さない
+  if(HIRA.test(c))return HIRA.test(p)?W.has(i)&&!/[はがをにのもとでへやか]/.test(c)?3:14:18; // 送りがなと助詞は、前の字につける
+  return W.has(i)?2:14});if(memo.size>400)memo.clear();memo.set(x,B);return B}
+const B0=c=>c&&'をにのはがもとで、。'.includes(c);
+/* 縦書きの文 x を、1行 c 字までの行に分ける。字の間の広がりと切れ目の悪さの合計が一番小さい分け方を選び、最後の行に1、2字だけ残るのも避ける。返すのは各行の文字列で、bad は1行あたりの悪さ */
+function wrap(x,c){const X=[...x],n=X.length,B=breaks(x),D=[[0,0]];for(let j=1;j<=n;j++){let b=null;if(j===n||B[j]<Infinity)for(let i=j-1;i>=Math.max(0,j-c);i--){if(!D[i])continue;const k=j-i,r=(c-k)/c,s=D[i][0]+.5+(j===n?(k<3&&i?18-k*4:0):r*r*230+(r>.25?60:0)+B[j]);if(!b||s<b[0])b=[s,i]}D[j]=b}
+ const o=[];if(!D[n])return X.length?[...Array(Math.ceil(n/c))].map((_,i)=>X.slice(i*c,i*c+c).join('')):[];for(let j=n;j>0;j=D[j][1])o.unshift(X.slice(D[j][1],j).join(''));o.bad=D[n][0]/Math.max(1,o.length);return o}
+// 行を p に並べる。短い行は字の間を少しずつ広げて、行の終わりをそろえる。end:L の最後が文の終わりか
+function lay(p,L,c,end){p.replaceChildren(...L.map((x,i)=>{const e=document.createElement('span'),X=[...x],k=X.length;e.textContent=x;if(k<c&&k>1&&!(end&&i===L.length-1)){const t=document.createElement('span'),z=X.pop();t.textContent=X.join('');t.style.letterSpacing=((c-k)/(k-1)).toFixed(4)+'em';e.replaceChildren(t,z)}return e}))}
+// 横書きの文。文節の切れ目だけに、行を変えてよい印を入れる。長い文節は語の切れ目でも変えてよい
+function phrase(x){const X=[...x],B=breaks(x),o=[];let a=0;const cut=i=>{o.push(X.slice(a,i).join(''));a=i};for(let i=1;i<X.length;i++){if(B[i]===0)cut(i);else if(B[i]<5&&i-a>=7)cut(i)}cut(X.length);return o}
+function phrases(A){const L=[];for(const q of A.querySelectorAll('section:not(.dan,.tier) :is(h3,p,small,li>span,.ads span,.ads strong),.ads :is(span,strong),figcaption'))for(const t of q.childNodes)if(t.nodeType===3&&len(t.data)>4&&!L.includes(t))L.push(t);
+ for(const t of L){const P=phrase(t.data),no=t.nextSibling&&t.nextSibling.className==='no'?t.nextSibling:null,f=[];P.forEach((x,i)=>{if(i)f.push(document.createElement('wbr'));f.push(x)});
+  if(no){const e=document.createElement('span');e.className='nw';e.append(f.pop(),no);f.push(e)}t.replaceWith(...f)}} // 番号の印は、前の言葉から離さない
 // 決まった高さの記事は、紙面の幅にちょうど収まる高さまで伸ばす
-function tiers(el){for(const q of el.querySelectorAll('.np .tier')){const p=q.querySelector('p');
- if(q.classList.contains('top')){q.style.height='232px';for(let f=18;f>15;f--){p.style.fontSize=f+'px';if(p.scrollWidth<=p.clientWidth+1)break;p.style.fontSize=''}
+function tiers(el){for(const q of el.querySelectorAll('.np .tier')){const p=q.querySelector('p'),x=p.textContent,top=q.classList.contains('top'),others=()=>[...q.children].every(c=>c===p||c.scrollHeight<=c.clientHeight+1);p.textContent='';
+ // 高さと字の大きさを少しずつ変え、折り返しが一番きれいな組み方を選ぶ
+ const set=(h,f)=>{q.style.height=h+'px';p.style.fontSize=f+'px';const c=Math.floor(p.clientHeight/f),L=wrap(x,c);return L.length*f*1.6>p.clientWidth+1||!others()?null:[L,c]},best=T=>{let b=null;for(const[h,f,k]of T){const v=set(h,f);if(v){const z=(v[0].bad||0)+k;if(!b||z<b[0])b=[z,h,f]}}if(b)lay(p,...set(b[1],b[2]),1);return b};
+ if(top){const T=[];for(let f=18;f>=FS;f--)for(let h=232;h<=270;h+=6)T.push([h,f,(18-f)*1.2+(h-232)*.05]);if(best(T))continue;
   // 狭い画面で前文が長いときは、入りきらない分を下の段へ送る
-  q.style.height='270px';if(p.scrollWidth>p.clientWidth+1){for(let h=246;h<420&&(q.style.height=h+'px',[...q.children].some(c=>c!==p&&c.scrollHeight>c.clientHeight+1));h+=6);p.classList.add('mid');const x=[...p.textContent],n=cut(p,x,0,x.length),c=mk('dan',[document.createElement('p')]);c.firstChild.textContent=x.slice(n).join('');q.parentNode.after(mk('blk',[c]));continue}} // 前文が短いときは、字を大きくして埋める
- for(let h=q.classList.contains('top')?232:128;h<900;h+=6){q.style.height=h+'px';if(p.scrollWidth<=p.clientWidth+1&&[...q.children].every(c=>c===p||c.scrollHeight<=c.clientHeight+1))break}}}
+  p.style.fontSize='';for(let h=247;h<420&&(q.style.height=h+'px',!others());h+=FS);const c=Math.floor(p.clientHeight/FS),L=wrap(x,c),k=Math.max(1,Math.floor((p.clientWidth+1)/LH)),d=mk('dan',[document.createElement('p')]);lay(p,L.slice(0,k),c,k>=L.length);if(k<L.length){d.firstChild.textContent=L.slice(k).join('');q.parentNode.after(mk('blk',[d]))}continue}
+ for(let h=128;h<900;h+=6)if(set(h,FS)){best([0,15,30,45].map(d=>[h+d,FS,d*.08]));break}}}
 /* 長い読み物を、新聞と同じ横の段に分ける。1段の字数は、最後の段の余りが一番少なくなるように選ぶ */
-const FS=15,LH=24,HEADC='、。」)・ーっゃゅょァィゥェォッャュョ';
-// n:字数 w1:1段の字数を渡すと1段目に入る行数を返す関数 w:2段目からの行数 least:見出しが収まる字数。[1段の字数,段の数] を返す
-function dans(n,w1,w,least=0){let b=null;for(let c=Math.max(8,least);c<=Math.max(16,least);c++){const v=w1(c),k=n/c*1.02+.3,r=k<=v?1:1+Math.ceil((k-v)/w),z=v+(r-1)*w-k,s=z+Math.abs(c-11)*.35+(r>1&&w-z<3?4:0);if(!b||s<b[0])b=[s,c,r]}return b.slice(1)}
-// q に x の at 字目から何字入るか。行の頭に来ない字の前では切らない
-function cut(q,x,at,hi){let lo=1;const fits=k=>{q.textContent=x.slice(at,at+k).join('');return q.scrollWidth<=q.clientWidth+1};while(lo<hi){const m=lo+hi+1>>1;fits(m)?lo=m:hi=m-1}while(lo>1&&HEADC.includes(x[at+lo]))lo--;fits(lo);return lo}
-function flow(sec){const p=sec.querySelector('p'),x=[...p.textContent],H=JSON.parse(sec.dataset.h||'[]'),t=sec.querySelector('.vh'),W=sec.clientWidth-2*parseFloat(getComputedStyle(sec).paddingLeft),least=Math.ceil(Math.max(0,...H.map(len))*17*1.04/FS);p.textContent='';
- const side=[...sec.children].filter(c=>c!==p&&c!==t).reduce((a,c)=>a+c.offsetWidth+9,9),[c]=dans(x.length,c=>Math.floor((W-side-(t?H.length*px(H,27,c*FS)*1.15:0))/LH),Math.floor(W/LH),least);if(t)t.style.fontSize=px(H,27,c*FS)+'px';sec.style.height=c*FS+2+'px';
- const out=[sec];let q=p,at=0;for(let g=0;g<30;g++){q.textContent=x.slice(at).join('');if(q.scrollWidth<=q.clientWidth+1){q.classList.add('end');break}
-  at+=cut(q,x,at,Math.min(x.length-at,Math.ceil(q.clientWidth/LH)*c+4));
-  const s=document.createElement('section');s.className=sec.className+' cont';s.style.height=sec.style.height;q=document.createElement('p');s.append(q);out[out.length-1].parentNode.after(mk('blk',[s]));out.push(s)}}
+const FS=15,LH=24;
+// f:1段の字数を渡すと、分けた行を返す関数 w1:1段の字数を渡すと1段目に入る行数を返す関数 w:2段目からの行数 least:見出しが収まる字数。[1段の字数,段の数] を返す
+function dans(f,w1,w,least=0){let b=null;for(let c=Math.max(11,least);c<=Math.max(19,least);c++){const v=Math.max(1,w1(c)),L=f(c),k=L.length,r=k<=v?1:1+Math.ceil((k-v)/w),z=v+(r-1)*w-k,s=z+Math.abs(c-14)*.35+(L.bad||0)*2+(r>1&&w-z<3?4:0);if(!b||s<b[0])b=[s,c,r]}return b.slice(1)}
+function flow(sec){const p=sec.querySelector('p'),x=p.textContent,H=JSON.parse(sec.dataset.h||'[]'),t=sec.querySelector('.vh'),W=sec.clientWidth-2*parseFloat(getComputedStyle(sec).paddingLeft),least=Math.ceil(Math.max(0,...H.map(len))*17*1.04/FS);p.textContent='';
+ const side=[...sec.children].filter(c=>c!==p&&c!==t).reduce((a,c)=>a+c.offsetWidth+9,9),w=Math.floor(W/LH),[c]=dans(c=>wrap(x,c),c=>Math.floor((W-side-(t?H.length*px(H,27,c*FS)*1.15:0))/LH),w,least);if(t)t.style.fontSize=px(H,27,c*FS)+'px';sec.style.height=c*FS+2+'px';
+ const L=wrap(x,c);let q=p,at=0,last=sec;for(let g=0;g<30;g++){const k=Math.max(1,Math.floor((q.clientWidth+1)/LH)),end=at+k>=L.length;lay(q,L.slice(at,at+k),c,end);if(end)break;at+=k;
+  const s=document.createElement('section');s.className=sec.className+' cont';s.style.height=sec.style.height;q=document.createElement('p');s.append(q);last.parentNode.after(mk('blk',[s]));last=s}}
 /* 記事の順を変えずにページへ分ける。h:記事の高さ H:1面の高さ d:2面からの欄外の高さ。面の数を一番少なくし、その中で余白をそろえる(1面の余白は目立つので重く見る)。返すのは各ページの最初の番号 */
 function split(h,H,d){const n=h.length,B=[[0,0,0]];for(let j=1;j<=n;j++){let sum=0;for(let i=j-1;i>=0;i--){sum+=h[i];const e=H-(i?d:0)-sum;if(e<0&&i<j-1)break;const c=[B[i][0]+1,B[i][1]+e*e*(i?1:6),i],b=B[j];if(!b||c[0]<b[0]||c[0]===b[0]&&c[1]<b[1])B[j]=c}}
  const o=[];for(let j=n;j>0;j=B[j][2])o.unshift(B[j][2]);return o}
@@ -56,7 +78,7 @@ const HD=36,mk=(c,L=[])=>{const e=document.createElement('div');e.className=c;e.
 function fit(el){const A=el.querySelector('.np'),nn=A.querySelector('.npn').textContent,date=A.querySelector('.npd span').textContent;
  // 見出しがいくつもある表は、見出しごとに分ける
  for(const q of A.querySelectorAll('section')){let g=q,h=0;for(const c of[...q.children]){if(c.tagName==='H3'&&h++){const x=document.createElement('section');g.after(x);g=x}if(g!==q)g.append(c)}}
- const K=[...A.children],B0=[mk('blk',K.slice(0,3)),...K.slice(3).map(x=>mk('blk',[x]))];A.append(...B0);tiers(el);A.querySelectorAll('.dan').forEach(flow);const H=A.clientHeight;
+ const K=[...A.children],B0=[mk('blk',K.slice(0,3)),...K.slice(3).map(x=>mk('blk',[x]))];A.append(...B0);phrases(A);tiers(el);A.querySelectorAll('.dan').forEach(flow);const H=A.clientHeight;
  // 1面より長い表は、行の途中で分ける
  for(let k=0;k<A.children.length&&k<80;k++){const b=A.children[k],q=b.firstChild,row=[...q.querySelectorAll('li,.kv')];if(b.offsetHeight<=H-HD||row.length<4)continue;const c=q.cloneNode(false),o=row[0].parentNode,to=o===q?c:o.cloneNode(false);if(o!==q)c.append(to);const cut=Math.min(row.length-2,Math.max(2,Math.floor(row.length*(H-HD)/b.offsetHeight)-1));let x=row[cut];while(x){const n=x.nextSibling;to.append(x);x=n}b.after(mk('blk',[c]))}
  const B=[...A.children],ht=b=>Math.ceil(b.getBoundingClientRect().height),
@@ -121,5 +143,5 @@ function halftone(t,cv,w,h){const d=Math.min(3,G.devicePixelRatio||1),W=Math.rou
  let lo=0,hi=255,q=0;while((q+=hist[lo])<L.length*.02)lo++;q=0;while((q+=hist[hi])<L.length*.03)hi--;const f=2*Math.PI/(2.7*d)*Math.SQRT1_2,cu=new Float32Array(W+H),cv2=new Float32Array(W+H);for(let k=0;k<W+H;k++){cu[k]=Math.cos(k*f);cv2[k]=Math.cos((k-H)*f)}
  for(let y=0,j=0,k=0;y<H;y++)for(let X=0;X<W;X++,j++,k+=4){const v=Math.pow(Math.max(0,Math.min(1,(L[j]-lo)/(hi-lo||1))),.8),e=.5+.24*(cu[X+y]+cv2[X-y+H]),dot=Math.max(0,Math.min(1,(v-e)*4+.5)),z=v*.42+dot*.58;D[k]=30+z*206;D[k+1]=28+z*204;D[k+2]=25+z*198}
  x.putImageData(I,0,0)}
-Object.assign(N,{html,fit,split,dans,book,draw});
+Object.assign(N,{html,fit,split,dans,wrap,phrase,book,draw});
 })(globalThis);
