@@ -369,8 +369,8 @@ document.querySelectorAll('#nav [data-v]').forEach(b=>label(b,NAVG[b.dataset.v],
 label($('#end'),'endturn','ターン終了');label($('#tools [data-a=home]'),'home','自国');label($('#modeb'),'layers',WU.map.MODES[V.mode]);
 // 地図の表示を一覧から選ぶ。凡例は、国別のときは出さない
 const MODEX=['国ごとの色で分ける','自国との仲の良し悪し','人口の多い地域ほど濃い','他国の兵力が見える範囲','どの陣営の国か'];
-const modes=on=>{const m=$('#modes');m.innerHTML=on?WU.map.MODES.map((x,i)=>`<button data-a="mset" data-v="${i}" class="${i===V.mode?'on':''}" aria-pressed="${i===V.mode}">${x}<small>${MODEX[i]}</small></button>`).join(''):'';m.hidden=!on;$('#modeb').setAttribute('aria-expanded',on)};
-$('#modes').onkeydown=e=>{if(e.key==='Escape'){modes(false);$('#modeb').focus()}};
+const modes=on=>{const m=$('#modes');m.innerHTML=on?WU.map.MODES.map((x,i)=>`<button data-a="mset" data-v="${i}" class="${i===V.mode?'on':''}" aria-pressed="${i===V.mode}">${x}<small>${MODEX[i]}</small></button>`).join(''):'';m.hidden=!on;$('#modeb').setAttribute('aria-expanded',on);if(on)m.querySelector('.on').focus({preventScroll:true})};
+$('#modes').onkeydown=e=>{if(e.key==='Escape'&&!$('#modes').hidden){modes(false);$('#modeb').focus()}};
 const legend=()=>{const L=S()&&$('#title').hidden?WU.map.legend():[];$('#legend').innerHTML=L.map(([n,c])=>`<span><i style="background:${c}"></i>${n}</span>`).join('');$('#legend').hidden=!L.length};
 // 今月できること。地図の下に小さく出す。兵を集めたあとは、その月は「兵を集める」を出さない。drew:最後に徴兵した月
 let drew=-1;const targets=()=>WU.enemies(me()).flatMap(WU.regs).filter(i=>WU.nb(i).some(j=>ours(j)&&WU.movable(j,me()).m>0));
