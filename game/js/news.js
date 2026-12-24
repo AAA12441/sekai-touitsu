@@ -1,4 +1,4 @@
-// 新聞。自国の戦争が始まったときと終わったときに、1面の見出し・記事・写真を作る
+// 新聞。自国の開戦と終戦の号外と、毎年1月の特別号の中身を作る。紙面の組み方と絵は newspage.js
 (function(G){'use strict';const WU=G.WU,{NAT,M,nm}=WU;
 // 新聞の名前。国ごとの名所・自然・象徴に「新報」をつける。すべて架空の新聞
 const NAME={};for(const x of `USA自由の鐘 CHN長城 RUS白樺 INDガンジス JPN桜花 KORむくげ PRK白頭山 TWN玉山 MON草原 GER黒鷲 FRAセーヌ UKテムズ ITAコロッセオ ESPフラメンコ POR大航海 NED風車 BELアルデンヌ LUXモーゼル IREシャムロック ICE氷河 SUIマッターホルン AUTワルツ LIEファドゥーツ MCOグランプリ ANDピレネー SMRティターノ VATサンピエトロ MLT騎士団 DEN人魚 NORフィヨルド SWE北極星 FIN湖水 ESTつばめ LAT琥珀 LITこうのとり POL白鷲 CZEプラハ城 SLOタトラ HUNドナウ ROMカルパチア BULばらの谷 MDAぶどう畑 GREオリンポス ALB鷲の国 SRBベオグラード HRVアドリア SVNトリグラウ BIHモスタル MNE黒い山 KOSプリシュティナ MKDオフリド CYPアフロディーテ UKRひまわり BLR矢車菊 GEOカズベギ ARMあんず AZE火の国 TUR三日月 SYRダマスカス LBNレバノン杉 ISRやつがしら PSEオリーブ JORペトラ IRQチグリス IRNペルセポリス KWTダウ船 SAUなつめやし BHR真珠 QATドーハ UAEはやぶさ OMA乳香 YEMモカ KAZ大草原 UZBサマルカンド TKMカラクム KGZイシククル TJKパミール AFGヒンドゥークシュ PAKインダス NEPエベレスト BHU雷龍 BGDベンガル LKAセイロン MDV環礁 MMRパゴダ THA白象 LAOメコン CAMアンコール VIE蓮の花 MASハイビスカス SGPマーライオン BRN金のモスク IDNガルーダ TLSディリ PHLマニラ湾 PNG極楽鳥 AUS南十字 NZLキーウィ FJIビチレブ SLBホニアラ VUTヤスール WSMアピア TONくじらの海 KIR日付変更線 TUVフナフチ NRUヤレン MHLマジュロ FSMナンマトル PLWロックアイランド CANメープル MEXアステカ GUAケツァール BLZブルーホール HONコパン ELSイサルコ NICニカラグア湖 COSプラビダ PAN運河 CUBハバナ HAIシタデル DOMサントドミンゴ JAMレゲエ BAHフラミンゴ TTOスチールパン BRBとびうお GRDナツメグ VCTグレナディーン LCAピトン DMAシセロウ ATGセントジョンズ KNAブリムストーン COLエメラルド VENオリノコ GUYカイエトゥール SURパラマリボ ECUガラパゴス PERマチュピチュ BOLチチカカ PARグアラニー CHLアタカマ ARGパンパ URUラプラタ BRAコルコバード EGYピラミッド LBYサハラ TUNカルタゴ ALGカスバ MARアトラス MRTシンゲッティ MLIトンブクトゥ NIGアガデス TCDチャド湖 SDNハルツーム SSDジュバ ERIアスマラ ETHアクスム DJIアッサル湖 SOMアフリカの角 SENバオバブ GMBバンジュール GNBビサゴス GINコナクリ SLEフリータウン LBRモンロビア CIVカカオ BFAワガドゥグー GHA黒い星 TOGロメ BENコトヌー NGAラゴス CMRカメルーン山 CAFバンギ GNQマラボ GABオゴウェ COGブラザビル STPカカオの島 CPVモルナ CODコンゴ川 UGAかんむりづる RWA千の丘 BDIタンガニーカ KENサバンナ TZAキリマンジャロ ANGルアンダ ZAMザンベジ MWIマラウイ湖 MOZマプト ZIM石の家 BWAオカバンゴ NAMナミブ RSA虹の国 LSO天空の王国 SWZムババーネ MADきつねざる COMシーラカンス MUSドードー SYCぞうがめ`.split(' ')){const[,c,w]=x.match(/^([A-Z]+)(.+)$/);NAME[c]=w+'新報'}
@@ -8,16 +8,48 @@ const kan=n=>n<10?D[n]:n<20?'十'+(n%10?D[n%10]:''):n<100?D[n/10|0]+kan(10+n%10)
 const ym=t=>`${kan(2027+Math.floor(t/12))}年${kan(t%12+1)}月`,ymd=t=>`${2027+Math.floor(t/12)}年${t%12+1}月`;
 // 同じ記事を開き直しても文が変わらないように、月で選ぶ
 const pick=(l,t)=>l[t%l.length],more=E=>E.length>1?`など${kan(E.length)}か国`:'';
-/* 記事 {h:[見出しの列],s:小見出し,x:本文,p:写真の種類,c:写真の説明} */
+// 縦書きの記事に使う、おおよその数
+const kanm=n=>n>=1e8?`約${kan(Math.round(n/1e8))}億`:n>=9999500?`約${kan(Math.round(n/1e6))}百万`:n>=9500?`約${kan(Math.round(n/1e4))}万`:n>=950?`約${kan(Math.round(n/1e3))}千`:n>=95?`約${kan(Math.round(n/1e2)*100)}`:kan(Math.round(n));
+const motif=()=>NAME[me()].slice(0,-2),names=L=>L.slice(0,3).join('、')+(L.length>3?'など':'');
+const sum=(X,f)=>X.reduce((a,x)=>a+f(x),0);
+// 自国と F の国境。[自国の地域の一覧,相手の地域の一覧]
+const front=F=>{const A=new Set,B=new Set;for(const i of WU.regs(me()))for(const j of WU.nb(i))if(F.includes(S().R[j].o)){A.add(i);B.add(j)}return[[...A],[...B]]};
+/* ---- 囲み記事 ---- */
+const TALK={open:{assault:'先に動いた者が勝つ。合図があれば、いつでも出られる。',guard:'一歩も通さない。国境は我々が守りぬく。',plain:'広い土地こそ我々の庭だ。速さで勝負する。',wild:'森も山も味方につける。地の利を生かして戦う。',city:'どんな城壁にも、必ず弱いところがある。',sea:'海は道だ。船の用意はもうできている。',supply:'腹が減っては戦えない。荷の用意から始めている。',people:'一人でも多く、家族のもとへ帰したい。'},
+ won:['勝てたのは皆の力だ。まず、よく休んでほしい。','つらい戦いだった。兵たちを誇りに思う。','旗を見上げたとき、ようやく終わったと思った。'],calm:['銃を置ける日が来た。それが何よりだ。','帰ったら、まず兵の家族に会いに行く。','終わらせることも、将の仕事だ。'],lost:['力が及ばなかった。責めは私にある。','兵たちは最後まで持ち場を離れなかった。']};
+const REACT={open:{ally:['我々は友人とともにある','必要な助けは惜しまない'],good:['一日も早い終結を願う','あなた方の無事を祈る'],mid:['双方に自制を求める','成り行きを注意深く見守る','自国の民間人に退避を呼びかける','話し合いの場を用意したい'],bad:['争いの責任を重く見る','強く非難する']},
+ end:{ally:['ともに平和を喜びたい','復興への協力を約束する'],good:['戦いの終わりを歓迎する','平和が長く続くことを願う'],mid:['合意が守られるか見守る','地域の安定に期待する','貿易の再開を急ぎたい','復興の費用が気がかりだ'],bad:['新しい力の均衡を警戒する','手放しでは喜べない']}};
+const COL={open:['戦いは、始めるよりも終えるほうがずっと難しい。地図の上の一本の線の向こうにも、朝の食卓があり、学校へ向かう子どもがいる。勝ち負けを数える前に、そのことを覚えておきたい。','号外の文字は大きい。だが、本当に大切な知らせはいつも小さな字で届く。前線からの短い手紙が、一通でも多く家に着くことを願う。','古い地図を広げると、今はない国の名がいくつも見つかる。国境は動き、名は消える。それでも川は同じところを流れている。'],
+ end:['静けさにも音がある。砲声がやんだ朝、最初に聞こえたのは鳥の声だったという。その静けさを守ることが、これからの仕事になる。','戦いが終わると、数字が残る。だが、一人ひとりには名前があった。帰らなかった人の席を空けたまま、町はまた動きはじめる。','畑は一年で荒れ、三年かけて戻るという。橋も学校も、壊すのは一日、建てるのは一年。急がず、休まず、直していきたい。'],
+ year:['新しい年の地図が刷り上がった。去年の地図と重ねると、ずれた線の数だけ物語がある。来年の今ごろ、この線はどこを通っているだろうか。','年の初めに願うことは、どの国でもよく似ている。家族の健康と、穏やかな毎日。願いが同じなら、話し合う余地もきっとある。','一年を振り返る記事は、書き終えるそばから古くなる。世界は待ってくれない。だからこそ、立ち止まって眺める日が一日はほしい。']};
+const ADS=[[()=>motif()+'まんじゅう','名物。おみやげにどうぞ'],[()=>'双眼鏡','遠くまでよく見える。衛星にはかなわない'],[()=>'行軍の長ぐつ','ぬかるみに強い。底が減らない'],[()=>'地図の店','国境が変わるたび、刷り直します'],[()=>'毛糸のくつ下','三足組。寒い前線への贈り物に'],[()=>'時計の修理','一か月は、あっという間'],[()=>'将棋教室','三手先を読む力がつく'],[()=>'携帯ラジオ','講和の知らせも、いち早く'],[()=>'喫茶 '+motif(),'本紙をお持ちの方に、一杯目を半額で'],[()=>'便せんと封筒','遠くのあの人へ、ひとこと']];
+const ads=k=>[0,3,7].slice(0,2).map(d=>ADS[(k*3+d)%ADS.length]).map(([a,b])=>[a(),b]);
+const column=(k,t)=>({k:'col',h:motif()+'抄',x:pick(COL[k],t)});
+// 海外の反応。同盟国、仲のよい国、悪い国、大きな国から1つずつ
+function voices(k,foes,t){const n=me(),L=WU.alive().filter(c=>c!==n&&!foes.includes(c)&&!WU.war(c,n)).sort((a,b)=>S().N[b].v-S().N[a].v),big=L.slice(0,40),used=[],out=[],add=(c,g)=>{if(c&&!used.includes(c)){used.push(c);out.push([c,pick(REACT[k][g],t+out.length)])}},by=big.slice().sort((a,b)=>WU.rel(b,n)-WU.rel(a,n));
+ add(L.find(c=>WU.friend(c,n)),'ally');add(by.find(c=>WU.rel(c,n)>20),'good');add(big.find(c=>Math.abs(WU.rel(c,n))<=20),'mid');const z=by[by.length-1];if(z&&WU.rel(z,n)<-15)add(z,'bad');for(const c of big.filter(c=>Math.abs(WU.rel(c,n))<=20))if(out.length<3)add(c,'mid');return out.length?{k:'voice',h:'海外の反応',L:out}:null}
+const talk=(g,h,x)=>({k:'talk',c:g.c,g:g.x,nm:WU.gname(g),tr:WU.TRAIT[g.tr].n,h,x});
+/* ---- 地図 ---- */
+// 自国は濃い色、敵は斜線、奪った地域は点、ほかは白
+function warMap(foes,mk,z={}){const n=me(),s=S(),[A,B]=front(foes),W=Object.keys(z).map(Number),near=[...A,...B,...mk,...W],ids=near.length?near:[n,...foes].map(c=>s.N[c].cap>=0?s.N[c].cap:M.findIndex((r,i)=>s.own0[i]===c));
+ return{ids,mk,ink:i=>z[i]===1&&s.R[i].o===n?'dots':s.R[i].o===n?'#77746a':foes.includes(s.R[i].o)||z[i]===-1?'hatch':'#fbfaf5',lab:[n,...foes].slice(0,5).map(c=>[nm(c),WU.regs(c)])}}
+/* ---- 1面 ---- */
+/* {b:横見出し,h:[縦見出しの列],s:小見出し,x:本文,p:写真の種類,c:写真の説明,k:号の種類,map:地図,mc:地図の説明,L:[下に続く記事]} */
 // q:S.nw の1件(engine.js の newsOpen)
-function open(q){const n=me(),a=q.by,b=q.to,E=q.E,foe=E.includes(a)?a:E.includes(b)?b:E[0],N=nm(n),F=nm(foe),mine=b===n||b&&S().N[b].vs===n;
+function open(q){if(q.y)return yearly(q);const n=me(),a=q.by,b=q.to,E=q.E,foe=E.includes(a)?a:E.includes(b)?b:E[0],N=nm(n),F=nm(foe),mine=b===n||b&&S().N[b].vs===n;
  const [h,s,x]=a===n?[[F+'に','宣戦布告'],`${N}政府、開戦を決断`,`${N}政府は${ym(q.t)}、${F}に宣戦を布告し、両国は戦争に入った。`]
   :a===foe&&mine?[[F+'が','宣戦布告'],b===n?`${N}、戦争へ`:`属国${nm(b)}への攻撃で`,b===n?`${F}は${ym(q.t)}、${N}に宣戦を布告した。政府はただちに応戦すると発表した。`:`${F}は${ym(q.t)}、${N}の属国である${nm(b)}に宣戦を布告し、${N}も戦争に入った。`]
   :q.sd?[[nm(q.sd)+'側で','参戦'],`${F}と交戦状態に`,`${N}は${ym(q.t)}、同盟国${nm(q.sd)}の求めに応じて参戦し、${F}と交戦状態に入った。`]
   :q.co&&b===n?[['包囲網が','宣戦布告'],`${N}、戦争へ`,`${N}への包囲網を結ぶ国々は${ym(q.t)}、${N}に宣戦を布告した。政府はただちに応戦すると発表した。`]
   :q.co?[[F+'と','開戦'],'包囲網の約束により',`包囲網に加わる${N}は${ym(q.t)}、${F}と交戦状態に入った。`]
   :[[F+'と','交戦状態に'],`${N}、戦争へ`,`${N}は${ym(q.t)}、${F}と交戦状態に入った。`];
- return{h,s,x:x+(E.length>1?`敵に回った国は合わせて${kan(E.length)}か国。`:'')+(q.add?'すでに続いている戦争は、さらに広がることになる。':pick(['駅前では号外を求める人の列ができた。','政府は国民に、落ち着いて行動するよう呼びかけている。','各地の基地では、部隊の出発が続いている。'],q.t)),p:'war',foe,c:'にらみ合う両軍'}}
+ return{k:'号外',no:q.no,b:h.join(''),h,s,x:x+(E.length>1?`敵に回った国は合わせて${kan(E.length)}か国。`:'')+(q.sd||q.co?'':side(E))+(q.add?'すでに続いている戦争は、さらに広がることになる。':pick(['駅前では号外を求める人の列ができた。','政府は国民に、落ち着いて行動するよう呼びかけている。','各地の基地では、部隊の出発が続いている。'],q.t)),p:'war',foe,c:'にらみ合う両軍',map:warMap(E,[]),...after(q,E,foe)}}
+const side=E=>{const n=me(),L=WU.alive().filter(c=>c!==n&&!E.includes(c)&&WU.friend(c,n));return L.length?`${nm(n)}の側には、${names(L.map(nm))}がつく。`:`${nm(n)}に同盟国はなく、一国での戦いとなる。`};
+function after(q,E,foe){const n=me(),N=nm(n),F=nm(foe),[A,B]=front(E),near=l=>l.slice().sort((a,b)=>M[b].v-M[a].v).map(i=>M[i].n),W=WU.wars().filter(w=>![...w.A,...w.B].includes(n)).length,rl=q.rl;
+ const why=(rl===undefined?'':rl>30?`友好国だったはずの両国の関係は、一転して最悪のものとなった。`:rl<-20?`両国の関係はかねてから冷えこんでおり、衝突を心配する声が出ていた。`:`両国のあいだに目立った対立はなく、突然の開戦に驚きが広がっている。`)
+  +(A.length?`国境で向き合うのは${N}の${kan(A.length)}地域と、敵の${kan(B.length)}地域。${names(near(A))}が最前線となる。`:`両国は隣り合っていない。軍の専門家は「戦うには、まず足がかりとなる土地が必要だ」と話す。`)+(W?`世界ではほかに${kan(W)}つの戦争が続いている。`:'いま世界で起きている戦争は、これだけだ。');
+ const g=WU.gens(n).filter(g=>g.at>=0).sort((a,b)=>b.lv-a.lv||b.w-a.w)[0],e=WU.gens(foe).slice().sort((a,b)=>b.lv-a.lv)[0];
+ return{mc:A.length?'濃い部分が自国、斜線が敵国':'両国の位置。濃い部分が自国、斜線が敵国',L:[{k:'art',h:['なぜ','戦争に'],x:why},{k:'more'},g&&talk(g,'将軍に聞く',TALK.open[g.tr]),e&&{k:'note',h:'敵の将',x:`${F}軍を率いるのは${WU.gname(e)}将軍とみられる。得意は「${WU.TRAIT[e.tr].n}」。${WU.TRAIT[e.tr].d}。`},voices('open',E,q.t),column('open',q.t+E[0].charCodeAt(0)),{k:'ads',L:ads(q.no||q.t)}].filter(Boolean)}}
 // r:終わった戦争の記録(S.wd の1件)
 function close(r){const n=me(),N=nm(n),E=Object.keys(r.E),foe=E[0],F=nm(foe),v=E.map(e=>r.E[e]),w=v[0],d=r.e-r.t,lost=v.find(x=>x.startsWith('自国が')),len=d?`${kan(d)}か月に及んだ戦争`:'開戦した月のうちに、戦争',all=x=>v.every(y=>y===x);
  const won=!lost&&v.some(x=>x==='滅亡'||x===`${N}に降伏`||x===`${N}の属国に`),lead=`${ym(r.t)}に始まった${F}${more(E)}との戦争は、`,p=lost?'lost':won?'won':'calm';
@@ -28,19 +60,31 @@ function close(r){const n=me(),N=nm(n),E=Object.keys(r.E),foe=E[0],F=nm(foe),v=E
  else if(w==='滅亡'){h=[F+'が','滅亡'];s=d?`${kan(d)}か月の戦争に幕`:'戦争に幕';x=`${F}は${ym(r.e)}、すべての領土を失って滅亡した。${len}は終わった。`}
  else if(w.endsWith('に降伏')){h=[F+'が','降伏'];s=won?`${N}、勝利`:`${w.slice(0,-3)}の手に`;x=`${F}は${ym(r.e)}、${w}した。${len}は終わった。`}
  else{h=[F+'、',w];s='戦争に幕';x=`${F}は${ym(r.e)}、${w}なった。${len}は終わった。`;if(w.endsWith('に併合'))x=`${F}は${ym(r.e)}、${w}された。${len}は終わった。`}
- return{h,s,x:x+(lost?'':pick(won?['街には国旗が並び、兵士の帰りを待つ家族が集まった。','前線の兵士たちは、旗を掲げて喜びを分かち合った。']:['前線では銃声がやみ、兵士たちが帰り支度を始めている。','街には、ほっとした表情の人々が戻ってきた。'],r.e)),p,foe,c:{won:`喜ぶ${N}軍の兵士`,calm:'銃声のやんだ前線',lost:'敵の旗が立った戦場'}[p]}}
-// a:記事 t:発行した月 more:写真の下に続ける内容
-const html=(a,t,more)=>{const k=Math.max(...a.h.map(x=>[...x].length)),z=Math.min(44,Math.floor(238/k)),nn=NAME[me()],nz=Math.min(27,Math.floor(230/[...nn].length/1.15)),sz=Math.min(17,Math.floor(238/[...a.s].length));
- return`<article class="np"><div class="npd"><span>${ymd(t)}</span><b>号外</b></div><div class="npt"><div class="npn" style="font-size:${nz}px">${nn}</div><h2 style="font-size:min(${z}px,11vw)">${a.h.map(x=>`<span>${x}</span>`).join('')}</h2><div class="nps" style="font-size:${sz}px">${a.s}</div><p>${a.x}</p></div><figure><canvas id="npc" role="img" aria-label="${a.c}"></canvas><figcaption>${a.c}</figcaption></figure>${more}</article>`};
-// 記事が入りきらない幅の狭い端末や長い国名では、紙面を縦に伸ばす
-function fit(el){const p=el.querySelector('.npt p');for(let h=el.querySelector('.npt').clientHeight;p.scrollWidth>p.clientWidth+1&&h<520;)p.parentNode.style.height=(h+=24)+'px'}
-/* 写真 */
-// 戦闘画面の舞台を、音を止めて少しだけ進めた1枚を使う。敵の装備は、自国から見える部隊の分だけを写す。白黒と網点は style.css
-function photo(cv,a){const s=S(),n=me(),R=WU.regs(n),f=R.find(i=>WU.nb(i).some(j=>s.R[j].o===a.foe)),i=f??(s.N[n].cap>=0?s.N[n].cap:M.findIndex((r,j)=>s.own0[j]===n));
- const kit=c=>{const by={};for(const j of WU.regs(c))if(WU.seen(n,j))for(const k in s.R[j].e)if(!k.startsWith('nav')){const g=k.slice(0,-1),x=by[g]=by[g]||[g,1,0];x[1]=Math.max(x[1],+k.slice(-1));x[2]+=s.R[j].e[k]}return[['inf',s.N[c].rs.inf,1],...Object.values(by).filter(x=>x[2]>0)]};
- const calm=a.p==='calm',won=a.p!=='lost',out=WU.snd.out;WU.snd.out=()=>null;
- try{const v=WU.battleScene(cv,{t:M[i].t,seed:i,sea:false,navy:false,atkL:a.p!=='lost',col:[NAT[n][2],NAT[a.foe][2]],kit:[kit(n),calm?[]:kit(a.foe)],men:[1e4,calm?0:1e4],took:!calm&&a.p!=='war',calm:true}),st={dt:.1,sp:1,p:.5,fr:.5,mf:[1,1],al:1,ar:1,over:false,winL:won};
-  for(let k=0;k<18;k++)v.frame(st);if(a.p==='won'||a.p==='lost'){Object.assign(st,{over:true,fr:won?.8:.2,mf:won?[1,.2]:[.2,1]});for(let k=0;k<22;k++)v.frame(st)}}
- finally{WU.snd.out=out}}
-WU.news={NAME,open,close,html,fit,photo,kan};
+ const K=r.k,toll=K&&K.me[0]+K.en[0]?`戦死者は${N}軍が${kanm(K.me[0])}人、敵軍が${kanm(K.en[0])}人にのぼった。`:'';
+ return{k:'号外',no:r.no,b:h.join(''),h,s,x:x+toll+(lost?'':pick(won?['街には国旗が並び、兵士の帰りを待つ家族が集まった。','前線の兵士たちは、旗を掲げて喜びを分かち合った。']:['前線では銃声がやみ、兵士たちが帰り支度を始めている。','街には、ほっとした表情の人々が戻ってきた。'],r.e)),p,foe,c:{won:`喜ぶ${N}軍の兵士`,calm:'銃声のやんだ前線',lost:'敵の旗が立った戦場'}[p],map:warMap(E,[...new Set((r.b||[]).slice().sort((a,b)=>b.m-a.m).slice(0,6).map(b=>b.i))],r.z),...history(r,E,p)}}
+function history(r,E,p){const n=me(),N=nm(n),B=r.b||[],got=Object.keys(r.z||{}).filter(i=>r.z[i]===1),gone=Object.keys(r.z||{}).filter(i=>r.z[i]===-1),top=B.slice().sort((a,b)=>b.m-a.m)[0];
+ const act=b=>b.k?b.a?'を占領':'を奪われる':b.w?b.a?'で勝利':'を守りぬく':b.a?'への攻撃は失敗':'で敗れる',kept=b=>b.k&&(r.z||{})[b.i]===(b.a?1:-1),by=B.slice().sort((a,b)=>b.m-a.m),last=b=>!B.slice(B.indexOf(b)+1).some(q=>q.i===b.i&&q.k),key=new Set([B[0],...by.slice(0,2),...by.filter(b=>kept(b)&&last(b)).slice(0,4)].filter(Boolean)),T=[[r.t,'開戦'],...B.filter(b=>key.has(b)).map(b=>[b.t,M[b.i].n+act(b)]),[r.e,p==='lost'?'敗戦':'終戦']];
+ const fierce=top?`最大の激戦となったのは、${ym(top.t)}の${M[top.i].n}の戦い。両軍合わせて${kanm(top.m)}人がぶつかり、${top.k?top.a?`${N}軍が占領に成功した`:`${N}軍は守りきれず、土地を失った`:top.w?top.a?`${N}軍が勝利をおさめた`:`${N}軍が守りぬいた`:`${N}軍は敗れた`}。`
+  +`この戦争で${N}軍は${kan(r.n[0])}回戦い、${r.n[1]?kan(r.n[1])+'回勝った':'一度も勝てなかった'}。`+(got.length?`新たに手にしたのは${names(got.map(i=>M[i].n))}の${kan(got.length)}地域。`:'')+(gone.length?`失ったのは${names(gone.map(i=>M[i].n))}の${kan(gone.length)}地域にのぼる。`:''):`宣戦のあとも両軍は動かず、${N}軍が大きな戦いをすることはなかった。にらみ合いのうちに、戦争は終わりを迎えた。`;
+ const G=Object.entries(r.g||{}).map(([id,g])=>({id:+id,...g})),hero=G.filter(g=>g.w>0&&WU.gens(n).some(q=>q.id===g.id)).sort((a,b)=>b.w-a.w)[0]||null,dead=G.filter(g=>g.d);
+ const t=r.e+E[0].charCodeAt(0);
+ return{mc:(top?'×は大きな戦いのあった場所':'濃い部分が自国')+(got.length?'、点の部分は得た土地':''),L:[{k:'time',h:'戦争の歩み',L:T.map(([a,b])=>[ymd(a),b])},{k:'art',h:top?[M[top.i].n+'の','激戦']:['戦火','交えず'],x:fierce},hero&&talk(hero,p==='lost'?'敗戦の弁':`この戦争で${hero.w}勝`,pick(TALK[p],t)),dead.length&&{k:'note',h:'悼む',x:`${dead.map(g=>WU.gname(g)+'将軍').join('、')}がこの戦争で命を落とした。部下からは惜しむ声が絶えない。`},{k:'more'},p!=='lost'&&voices('end',E,t),column('end',t),{k:'ads',L:ads(r.no||t)}].filter(Boolean)}}
+/* ---- 年始の特別号 ---- */
+// q:S.nw の y が付いた1件
+const HEAD=[[/^(.+?)が滅亡した$/,(a)=>[a+'が','滅亡']],[/^(.+?)が(.+?)に降伏した$/,(a,b)=>[a+'、',b+'に降伏']],[/^(.+?)が(.+?)を併合した$/,(a,b)=>[a+'が',b+'を併合']],[/^(.+?)の首都.+$/,a=>[a+'の','首都陥落']],[/^(.+?)が(.+?)の属国になった$/,(a,b)=>[a+'、',b+'の属国に']],[/^包囲網が(.+?)に宣戦布告した$/,a=>['包囲網、',a+'と開戦']],[/^(.+?)が(.+?)に宣戦布告した$/,(a,b)=>[a+'、',b+'に宣戦']],[/^(.+?)と(.+?)が講和した/,(a,b)=>[a+'と',b+'が講和']],[/^(.+?)と(.+?)が同盟を結んだ$/,(a,b)=>[a+'と',b+'が同盟']]];
+const headOf=x=>{for(const[r,f]of HEAD){const m=x.match(r);if(m)return f(...m.slice(1))}return['世界','動く']};
+function yearly(q){const s=S(),n=me(),N=nm(n),p=q.p,A=WU.alive(),Y=2027+Math.floor((q.t-1)/12),ev=q.ev,dead=Math.max(0,s.dd-p.dd),W=WU.wars(),busy=new Set(W.flatMap(w=>[...w.A,...w.B])),v=c=>Math.round(s.N[c].v),L=A.slice().sort((a,b)=>s.N[b].v-s.N[a].v),rank=L.indexOf(n)+1,pr=Object.keys(p.v).sort((a,b)=>p.v[b]-p.v[a]),regs=c=>WU.regs(c).length;
+ const big=ev[0],h=big?headOf(big.x):['争いのない','一年'],ten=s.ten,mood=ten>=70?'世界の緊張はかつてなく高い':ten>=40?'世界の緊張は高まっている':ten>=20?'世界にはなお不安が残る':'世界はおおむね穏やかだ';
+ const x=big?`${kan(Y)}年の世界では${p.w?`${kan(p.w)}件の宣戦布告があり、`:''}${p.f?`${kan(p.f)}か国が地図から消えた。`:'なくなった国はなかった。'}${dead?`戦死者は${kanm(dead)}人にのぼる。`:'戦死者は出なかった。'}いま独立を保つのは${kan(A.length)}の国と地域。${W.length?`${kan(W.length)}つの戦争が続いたまま年が明けた。`:'すべての戦争が終わり、静かに年が明けた。'}${mood}。`
+  :`${kan(Y)}年の世界では、大きな出来事は記録されなかった。${kan(A.length)}の国と地域が、${W.length?`${kan(W.length)}つの戦争を抱えながら`:'争いのないまま'}新しい年を迎えた。${mood}。`;
+ const dr=c=>regs(c)-(p.r[c]??regs(c)),mv=A.filter(c=>c in p.r).sort((a,b)=>dr(b)-dr(a)),up=mv.filter(c=>dr(c)>0).slice(0,3),dn=mv.slice().reverse().filter(c=>dr(c)<0).slice(0,3);
+ const move=up.length||dn.length?(up.length?`この一年で最も領土を広げたのは${nm(up[0])}。新たに${kan(dr(up[0]))}地域を加え、${kan(regs(up[0]))}地域を治める。${up.length>1?`${up.slice(1).map(nm).join('、')}も領土を広げた。`:''}`:'')+(dn.length?`一方、${nm(dn[0])}は${kan(-dr(dn[0]))}地域を失った。${dn.length>1?`${dn.slice(1).map(nm).join('、')}も領土を減らした。`:''}`:''):'この一年、世界の国境は一本も動かなかった。各国は国づくりに力を注いだ。';
+ const dv=v(n)-Math.round(p.v[n]??v(n)),r0=pr.indexOf(n)+1,own=`${N}の経済力は${kan(v(n))}。${dv>0?`一年で${kan(dv)}伸び、`:dv<0?`一年で${kan(-dv)}減り、`:'一年前と変わらず、'}世界で${kan(rank)}番目${r0&&r0!==rank?`(前の年は${kan(r0)}番目)`:''}につける。治める地域は${kan(regs(n))}。${WU.enemies(n).length?`${nm(WU.enemies(n)[0])}${WU.enemies(n).length>1?'など':''}との戦争は、年をまたいで続いている。`:'戦火を交えることなく、新しい年を迎えた。'}`;
+ const inf=c=>WU.infl(c),lim=WU.coalLim(),lead=A.filter(c=>!s.N[c].vs).sort((a,b)=>inf(b)-inf(a))[0],co=s.co&&s.co.st?`${nm(s.co.h)}に対する包囲網の動きから目が離せない。`:inf(lead)>lim*.6?`${nm(lead)}の力が大きくなりすぎれば、各国が包囲網を結ぶ恐れがある。`:`いまのところ、世界をおびやかすほど大きな国はない。`,big2=W[0],next=co+(big2?`${nm(big2.A[0])}と${nm(big2.B[0])}の戦争の行方も、世界の今後を左右しそうだ。`:'平和がいつまで続くかが、一番の見どころとなる。');
+ const t=q.t/12+n.charCodeAt(0),side=big2&&{n:big2.A[0],foe:big2.B[0]};
+ return{k:'年始特別号',no:q.no,b:h.join(''),h:['世界','この一年'],s:big?`${kan(Y)}年を振り返る`:'平和のうちに年明け',x,p:side?'war':null,...side,c:side?`続く${nm(side.n)}と${nm(side.foe)}の戦争`:'',
+  map:{b:[-172,-92,192,62],mk:[],ink:i=>{const o=s.R[i].o;return o===n?'#1c1b18':busy.has(o)?'hatch':'#fbfaf5'},lab:[]},mc:`${ymd(q.t)}の世界。黒が${N}${busy.size?'、斜線が戦争中の国':''}`,mw:1,
+  L:[ev.length&&{k:'time',h:ev.length>4?`${Y}年 世界の${kan(ev.length)}大ニュース`:`${Y}年 世界のニュース`,n:1,L:ev.map(l=>[`${l.t%12+1}月`,l.x])},{k:'art',h:['動く','国境'],x:move},{k:'rank',h:'国力番付',L:L.slice(0,10).concat(rank>10?[n]:[]).map(c=>{const o=pr.indexOf(c)+1,k=L.indexOf(c)+1;return[k,c,v(c),regs(c),o?o-k:0]})},{k:'art',h:[N+'の','一年'],x:own},{k:'note',h:'今年の注目',x:next.replace(/一番の見どころ/,'今年の見どころ')},column('year',q.t/12),{k:'ads',L:ads(q.no||q.t)}].filter(Boolean)}}
+
+WU.news={NAME,open,close,kan,kanm};
 })(globalThis);
