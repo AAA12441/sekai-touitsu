@@ -8,10 +8,12 @@
 <body><div id="app">
 <canvas id="map" aria-label="世界地図"></canvas>
 <header id="top"></header>
-<div id="tools"><button data-a="zoom" data-v="1.6" aria-label="拡大">+</button><button data-a="zoom" data-v=".625" aria-label="縮小">−</button><button data-a="home">自国</button><button data-a="mode" id="modeb">国別</button></div>
-<div id="hint" hidden></div>
+<div id="tools"><button data-a="zoom" data-v="1.6" aria-label="拡大">+</button><button data-a="zoom" data-v=".625" aria-label="縮小">−</button><button data-a="home">自国</button><button data-a="mode" id="modeb" aria-expanded="false" aria-controls="modes">国別</button></div>
+<div id="modes" role="group" aria-label="地図の表示" hidden></div>
+<div id="hint" hidden></div><div id="legend" aria-label="地図の色の意味" hidden></div>
 <section id="sheet" hidden></section>
 <nav id="nav"><button data-a="open" data-v="nation">国勢</button><button data-a="open" data-v="research">研究</button><button data-a="open" data-v="gen">将軍</button><button data-a="open" data-v="dip">外交</button><button data-a="open" data-v="log">記録</button><button id="end" data-a="end">ターン終了</button></nav>
+<div id="todo" role="group" aria-label="今月できること" hidden></div>
 <section id="panel" hidden></section>
 <section id="battle" hidden></section>
 <section id="title"></section>
