@@ -13,10 +13,11 @@ const cells=[thin,full].map(A=>{const c=[];return i=>c[i]||(c[i]=(()=>{const q=n
 const span=M.map(r=>Math.max(...r.r.map(g=>{const p=ringPts(g,thin);let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const[x,y]of p){a=Math.min(a,x);b=Math.max(b,x);c=Math.min(c,y);d=Math.max(d,y)}return Math.sqrt((b-a)*(d-c))})));
 const lakes=D.lakes.map(poly),decor=D.decor.map(([i,L])=>[i,L.map(poly)]),dot=M.map((r,i)=>r.k===1),dotR=5;
 const V={x:10,y:-40,z:3,mode:0,sel:-1,tg:null,src:null,ready:false};let W=0,H=0,dp=1,base=null,dirty=true,raf=0,idle=0,moving=false;
-const MODES=['国別','友好','人口','視界'];
+const MODES=['国別','友好','人口','視界','陣営'],BCOL=['#3f6f9b','#a8442e','#5d8442','#7d5a94','#c08a2e']; // BCOL:陣営の色
 const mix=(a,b,t)=>{const h=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),p=h(a),q=h(b);return`rgb(${p.map((v,i)=>Math.round(v+(q[i]-v)*t))})`};
 function color(i){const S=WU.S,r=S?S.R[i]:{o:M[i].o,pop:1},o=r.o;if(!S||V.mode===0)return WU.NAT[o][2];
  if(V.mode===1){if(o===S.me)return'#d9b24a';if(WU.war(o,S.me))return'#a93222';if(WU.friend(o,S.me))return'#4d7a99';const v=WU.rel(o,S.me);return v>=0?mix('#b9b292','#5b8a55',Math.min(1,v/70)):mix('#b9b292','#b06a3a',Math.min(1,-v/60))}
+ if(V.mode===4){const b=WU.blocOf(o);return b?BCOL[b.c]:o===S.me?'#e8d48a':'#b9b292'}
  if(V.mode===3)return o===S.me?'#d9b24a':WU.friend(o,S.me)?'#4d7a99':WU.seen(S.me,i)?'#9aa67c':'#41463d';
  return mix('#c6bf9f','#2f4a3a',Math.min(1,Math.log10(1+r.pop*4)/2.3))}
 const shape=i=>{if(dot[i]&&span[i]*V.z<14){const q=new Path2D();q.arc(M[i].x,M[i].y,dotR/V.z,0,7);return q}return cells[V.z>=9?1:0](i)};
@@ -105,5 +106,5 @@ function print(c,o){const d=Math.min(3,G.devicePixelRatio||1),w=c.clientWidth,h=
  x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';const done=[];
  for(const[t,L]of o.lab||[]){let a=0,b=0,k=0;for(const i of L){const[u,v]=at(M[i].x,M[i].y);if(u>8&&u<w-8&&v>8&&v<h-8){a+=u;b+=v;k++}}if(!k)continue;x.font='700 14px "Zen Kaku Gothic New",sans-serif';const tw=x.measureText(t).width/2+5;if(tw*2>w-8)continue;a=Math.max(tw+3,Math.min(w-tw-3,a/k));b=Math.max(13,Math.min(h-13,b/k));for(let j=0;j<12&&done.some(q=>Math.abs(q[0]-a)<q[2]+tw&&Math.abs(q[1]-b)<22);j++)b=b+22>h-13?13:b+22;
   done.push([a,b,tw]);x.fillStyle='#fbfaf5';x.fillRect(a-tw,b-10,tw*2,20);x.strokeStyle='#1c1b18';x.lineWidth=1;x.strokeRect(a-tw,b-10,tw*2,20);x.fillStyle='#1c1b18';x.fillText(t,a,b+1)}}
-WU.map={print,V,MODES,fit,refresh,req,go,focus:(i,z,dy=0)=>{const k=z||Math.max(V.z,fit(i));go(M[i].x,M[i].y+dy/k,k)},at,toScreen:i=>[sx(M[i].x),sy(M[i].y)]};
+WU.map={print,V,MODES,BCOL,fit,refresh,req,go,focus:(i,z,dy=0)=>{const k=z||Math.max(V.z,fit(i));go(M[i].x,M[i].y+dy/k,k)},at,toScreen:i=>[sx(M[i].x),sy(M[i].y)]};
 })(globalThis);
