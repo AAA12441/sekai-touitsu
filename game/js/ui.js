@@ -6,8 +6,14 @@ const S=()=>WU.S,me=()=>WU.S.me,N=()=>WU.S.N[me()];
 let mem=null;const save=()=>{if(!S())return;mem=JSON.stringify(S());try{localStorage.setItem(KEY,mem)}catch{}},stored=()=>{try{return localStorage.getItem(KEY)||mem}catch{return mem}};
 let lastTac='rush',lastDef='rush';
 let tt;const {snd}=WU,toast=(x,q)=>{if(!q&&/(ない|なかった|選ぶ)$/.test(x))snd.play('no');const t=$('#toast');t.textContent=x;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2300)};
-let mcb=[];const modal=(h,bs)=>{mcb=bs.map(b=>b[1]);$('#modal').innerHTML=`<div>${h}${bs.map((b,i)=>`<button class="btn w ${b[2]||''}" data-m="${i}">${b[0]}</button>`).join('')}</div>`;$('#modal').hidden=false};
-$('#modal').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;const f=mcb[+b.dataset.m];$('#modal').hidden=true;snd.press('tap',()=>f&&f())};
+// ダイアログ。開いたら中へ、閉じたら元のボタンへフォーカスを移す。mfrom:元のボタン。描き直しで消えていれば、同じ働きのボタンを探す
+let mcb=[],mfrom=null;const shown=b=>b&&b.isConnected&&b.offsetParent!==null,twin=b=>!b||shown(b)?b:b.dataset.a?[...document.querySelectorAll(`[data-a="${b.dataset.a}"]`)].find(x=>x.dataset.v===b.dataset.v&&shown(x)):null;
+const modal=(h,bs)=>{const m=$('#modal'),from=document.activeElement;if(from&&from!==document.body&&!m.contains(from))mfrom=from;mcb=bs.map(b=>b[1]);m.innerHTML=`<div role="dialog" aria-modal="true" tabindex="-1">${h}${bs.map((b,i)=>`<button class="btn w ${b[2]||''}" data-m="${i}">${b[0]}</button>`).join('')}</div>`;const d=m.firstChild,t=d.querySelector('h2');if(t){t.id='mt';d.setAttribute('aria-labelledby','mt')}else d.setAttribute('aria-label','新聞');m.hidden=false;d.focus({preventScroll:true})};
+const mback=()=>{if(!$('#modal').hidden)return;const b=twin(mfrom);mfrom=null;if(b&&$('#battle').hidden)b.focus({preventScroll:true})};
+$('#modal').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;const f=mcb[+b.dataset.m];$('#modal').hidden=true;snd.press('tap',()=>{f&&f();mback()})};
+// Tab はダイアログの中だけを回る。Escape で閉じるのは、閉じる・やめる・戻るがあるときだけ。返事の要る場面は閉じない
+$('#modal').onkeydown=e=>{const m=$('#modal');if(e.key==='Escape'){const b=[...m.querySelectorAll('[data-m]')].find(b=>/^(閉じる|やめる|戻る)$/.test(b.textContent));if(b)b.click();return}
+ if(e.key!=='Tab')return;const L=[...m.querySelectorAll('button,input,textarea,summary')].filter(x=>!x.disabled&&shown(x)),a=document.activeElement;if(!L.length)return;const [p,q]=[L[0],L[L.length-1]];if(e.shiftKey&&(a===p||a===m.firstChild)){e.preventDefault();q.focus()}else if(!e.shiftKey&&a===q){e.preventDefault();p.focus()}};
 const sgn=x=>(x>=0?'+':'−')+fmt(Math.abs(x)),bar=(p,r)=>`<div class="bar ${r?'r':''}"><i style="width:${Math.max(0,Math.min(100,p))}%"></i></div>`;
 const GI=WU.glyph;
 const close=t=>`<button class="x" data-a="${t}" aria-label="閉じる">×</button>`;
