@@ -44,7 +44,8 @@ function log(x,imp,who){S.log.push({t:S.t,x,i:imp||0,w:who||[],k:S.lc=(S.lc||0)+
 const YEV=[[/が滅亡した$/,6],[/に降伏した$/,6],[/を併合した$/,5],[/の首都.+の手に落ちた$/,4],[/の属国になった$/,4],[/包囲網.*(宣戦布告した|を結んだ)/,4],[/に宣戦布告した$/,3],[/が講和した/,2.5],[/が大戦に突入した$/,6],[/の大戦が終わった$/,5],[/が分裂し/,4.5],[/を結成した$/,4],[/で解散した$|を解散した$|末に解散した$/,4],[/を脱退した$/,2],[/同盟を結んだ$/,1]],YMAX=60;
 function yearLog(x,w){const e=YEV.find(e=>e[0].test(x));if(!e||!S.yr)return;if(/宣戦布告した$/.test(x))S.yr.w++;if(e[1]>=5)S.yr.f++;S.yl.push({t:S.t,x,w,s:e[1]+Math.log2(1+Math.max(0,...w.map(n=>S.N[n]?S.N[n].v:0)))*.8});if(S.yl.length>YMAX)S.yl.splice(S.yl.reduce((a,l,i)=>l.s<S.yl[a].s?i:a,0),1)}
 function yearStart(){S.yl=[];S.yr={t:S.t,v:{},r:{},dd:S.dd||0,w:0,f:0};for(const n of alive()){S.yr.v[n]=S.N[n].v;S.yr.r[n]=regs(n).length}}
-function yearEnd(){const gone=new Set(S.yl.filter(l=>/(滅亡した|に降伏した)$/.test(l.x)).map(l=>l.w[0])),cap=l=>/の首都/.test(l.x),L=S.yl.slice().sort((a,b)=>b.s-a.s),ev=L.filter((l,i)=>!cap(l)||!gone.has(l.w[0])&&!L.slice(0,i).some(q=>cap(q)&&q.w[0]===l.w[0])).slice(0,10); // 首都の陥落は1国に1件
+function yearEnd(){const fell=/(滅亡した|に降伏した)$/;for(const l of S.yl.filter(l=>fell.test(l.x))){const d=S.yl.find(q=>/宣戦布告した$/.test(q.x)&&!/包囲網/.test(q.x)&&q.t<=l.t&&q.w[1]===l.w[0]&&q.w[0]===l.w[1]);if(d){l.d=l.t-d.t;S.yl=S.yl.filter(q=>q!==d)}} // 国を失わせた宣戦は、滅亡の1件にまとめる。d:開戦から何か月か
+ const gone=new Set(S.yl.filter(l=>/(滅亡した|に降伏した)$/.test(l.x)).map(l=>l.w[0])),cap=l=>/の首都/.test(l.x),L=S.yl.slice().sort((a,b)=>b.s-a.s),ev=L.filter((l,i)=>!cap(l)||!gone.has(l.w[0])&&!L.slice(0,i).some(q=>cap(q)&&q.w[0]===l.w[0])).slice(0,10); // 首都の陥落は1国に1件
  S.nw.push({y:1,t:S.t,no:issue(),E:[],p:S.yr,ev});yearStart()}
 const issue=()=>S.no=(S.no||0)+1; // 新聞の号数
 const tension=d=>{S.ten=clamp(S.ten+d,0,100)};
@@ -276,10 +277,10 @@ const cued=(c,f)=>{const o=cue;cue=c;try{f()}finally{cue=o}};
 // n と自国の戦いが x という形で終わった。n が自国なら、すべての戦争が終わる
 function warOver(n,x){for(const r of S.wr.slice()){for(const e in r.E)if(fighting(r,e)&&(e===n||n===S.me))r.E[e]=n===S.me?`自国が${x}`:x;if(Object.values(r.E).includes(null))continue;
   r.e=S.t;r.no=issue();S.wr=S.wr.filter(q=>q!==r);S.wd.push(r);const E=Object.keys(r.E);log(`${nm(E[0])}${E.length>1?`など${E.length}か国`:''}との戦争が終わった。使った資金${fmt(warCost(r))}・自国の戦死${fmt(r.k.me[0])}人`,0,[S.me,...E])}}
-// 自国の戦いを、新聞のために戦争の記録 r に足す。b:大きな戦い[{t,i:地域,a:攻めたか,w:勝ったか,k:奪ったか奪われたか,m:両軍の兵数,l:[自国側,敵の損害]}] n:[戦い,勝ち]の数 z:{地域:1 得た,-1 失った} g:{将軍の番号:{c,x,tr,w:この戦争の勝ち,d:戦死したか}}
+// 自国の戦いを、新聞のために戦争の記録 r に足す。b:大きな戦い[{t,i:地域,a:攻めたか,w:勝ったか,k:奪ったか奪われたか,m:両軍の兵数,l:[自国側,敵の損害],e:相手の国,x:[自国側,敵の戦術],s:海を渡った戦いか,h:[ともに戦った味方の国]}] y:[[月,戦いで得た地域−失った地域]] n:[戦い,勝ち]の数 z:{地域:1 得た,-1 失った} g:{将軍の番号:{c,x,tr,w:この戦争の勝ち,d:戦死したか}}
 const BMEM=24;
 function warFight(r,b,g){r.b=r.b||[];r.n=r.n||[0,0];r.z=r.z||{};r.g=r.g||{};r.n[0]++;if(b.w)r.n[1]++;r.b.push(b);
- if(b.k){const v=b.a?1:-1;if(r.z[b.i]===-v)delete r.z[b.i];else r.z[b.i]=v}
+ if(b.k){const v=b.a?1:-1;if(r.z[b.i]===-v)delete r.z[b.i];else r.z[b.i]=v;(r.y=r.y||[]).push([b.t,Object.values(r.z).reduce((a,x)=>a+x,0)]);if(r.y.length>90)r.y=r.y.filter((_,i)=>i%2||i===r.y.length-1)}
  if(g){const q=r.g[g.id]=r.g[g.id]||{c:g.c,x:g.x,tr:g.tr,w:0};if(b.w)q.w++}
  if(r.b.length>BMEM){let k=1;for(let i=1;i<r.b.length;i++)if(r.b[i].m<r.b[k].m)k=i;r.b.splice(k,1)}} // 最初の戦いは残す
 const warCost=r=>Object.values(r.c).reduce((a,b)=>a+b,0);
@@ -326,7 +327,8 @@ function attack(n,src,t,land,gid,{tac,sp,dtac,dsp,help}={}){const g=gather(n,src
  const took=s.win&&rnd()<holdP(s,c,g.tm,D.tm); // 勝っても占領しきれず、引き揚げることがある
  opScore(o,t,cut,lossD+lossH,took?w:null,jn);
  const mg=n===S.me?GA:o===S.me?GD:null,wr=n===S.me||o===S.me?S.wr.find(r=>fighting(r,n===S.me?o:n)):null; // 国が滅びると戦争の記録が閉じるので、占領の前に書く
- if(wr)warFight(wr,{t:S.t,i:t,a:n===S.me?1:0,w:s.win===(n===S.me)?1:0,k:took&&(o===S.me||w===n)?1:0,m:Math.round(g.tm+D.tm),l:n===S.me?[lossA,lossD+lossO]:[lossD+lossO,lossA]},mg);
+ const pal=(n===S.me?g.A.co:o===S.me?D.co:[]).filter(z=>z.n!==S.me).map(z=>z.n).slice(0,4);
+ if(wr)warFight(wr,{t:S.t,i:t,a:n===S.me?1:0,w:s.win===(n===S.me)?1:0,k:took&&(o===S.me||w===n)?1:0,m:Math.round(g.tm+D.tm),l:n===S.me?[lossA,lossD+lossO]:[lossD+lossO,lossA],e:n===S.me?o:n,x:n===S.me?[g.A.tac,D.tac]:[D.tac,g.A.tac],...(g.sea?{s:1}:{}),...(pal.length?{h:pal}:{})},mg);
  if(s.win&&real&&(n===S.me||o===S.me))nab(GD,gr.d,o,n,t,CATCH[took?1:0]); // 国が滅びると将軍も消えるので、占領の前に決める
  if(took){esc=retreat(o,t,s.d,Math.round(cd[1]*ESC.m));const run=esc.reduce((a,e)=>a+e[1],0);lossD=D.m-run;cd[1]=esc.length?Math.round(cd[1]*ESC.m):0;cd[2]=lossD-cd[0]-cd[1];toll(o,n,cd); // 逃げ遅れた兵は捕虜になる
   capture(t,w);const port=M[t].s.length>0;for(const z in tot){if(z!==w){home(z);continue}

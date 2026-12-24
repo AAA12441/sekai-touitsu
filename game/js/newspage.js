@@ -1,45 +1,73 @@
 // 新聞の紙面。news.js が作った記事を1枚に組み、写真と地図を描く
 (function(G){'use strict';const WU=G.WU,{NAT,M,nm,fmt}=WU,N=WU.news,S=()=>WU.S,me=()=>WU.S.me;
-const len=x=>[...x].length,ymd=t=>`${2027+Math.floor(t/12)}年${t%12+1}月`,flag=c=>WU.mark(c,1);
+const len=x=>[...x].length,ymd=t=>`${2027+Math.floor(t/12)}年${t%12+1}月`,flag=c=>WU.mark(c,1),sum=(X,f)=>X.reduce((a,x)=>a+f(x),0);
 // 縦の見出し。L:列の一覧 max:一番大きい字 h:使える高さ
-const head=(L,max,h)=>`<h3 class="vh" style="font-size:${Math.max(17,Math.min(max,Math.floor(h/Math.max(...L.map(len))/1.04)))}px">${L.map(x=>`<span>${x}</span>`).join('')}</h3>`;
+const px=(L,max,h)=>Math.max(17,Math.min(max,Math.floor(h/Math.max(...L.map(len))/1.04))),head=(L,max,h)=>`<h3 class="vh" style="font-size:${px(L,max,h)}px">${L.map(x=>`<span>${x}</span>`).join('')}</h3>`;
+// 写真。o:{p:写真の種類,n,foe:左右の国,i:地域,sea:海からの攻撃か,atk:左が攻めたか} c:説明
+const photoX=(o,c)=>`<figure><canvas class="pic" role="img" aria-label="${c}" data-p='${JSON.stringify(o)}'></canvas><figcaption>${c}</figcaption></figure>`;
 /* 続く記事。k:種類ごとの組み方 */
 const BOX={
- art:a=>`<section class="tier">${head(a.h,25,150)}<p>${a.x}</p></section>`,
+ // 縦書きの読み物。fit が段に分ける
+ art:a=>`<section class="dan ${a.ed?'ed':''}" data-h='${JSON.stringify(a.h)}'>${a.ed?'<b class="edl">社説</b>':''}${head(a.h,27,170)}<p>${a.x}</p></section>`,
  col:a=>`<section class="tier col"><h3 class="vh">${a.h}</h3><p>${a.x}</p></section>`,
  note:a=>`<section class="note"><h3>${a.h}</h3><p>${a.x}</p></section>`,
+ photo:a=>photoX(a.ph,a.c),
  talk:a=>`<section class="talk"><h3>${a.h}</h3><div>${WU.face(a.c,a.g)}<p>「${a.x}」<small>${a.nm}将軍(${a.tr})</small></p></div></section>`,
  voice:a=>`<section><h3>${a.h}</h3>${a.L.map(([c,x])=>`<div class="say">${flag(c)}<p>「${x}」<small>${nm(c)}</small></p></div>`).join('')}</section>`,
- time:a=>`<section><h3>${a.h}</h3><ol class="${a.n?'big10':'line'}">${a.L.map(([t,x])=>`<li><b>${t}</b><span>${x}</span></li>`).join('')}</ol></section>`,
+ vox:a=>`<section class="vox"><h3>${a.h}</h3>${a.L.map(([x,w])=>`<div class="say"><p>「${x}」<small>${w}</small></p></div>`).join('')}</section>`,
+ time:a=>`<section><h3>${a.h}</h3><ol class="${a.n?'big10':'line'}">${a.L.map(([t,x,q])=>`<li><b>${t}</b><span>${x}${q?a.n?`<small>${q}</small>`:`<i class="no">${q}</i>`:''}</span></li>`).join('')}</ol></section>`,
  rank:a=>`<section><h3>${a.h}</h3><table class="rk"><tr><th scope="col">順位</th><th scope="col">国</th><th scope="col">経済力</th><th scope="col">地域</th></tr>${a.L.map(([k,c,v,r,d])=>`<tr class="${c===me()?'on':''}"><td>${k}<small>${d>0?`▲${d}`:d<0?`▼${-d}`:'―'}</small></td><th scope="row">${flag(c)}${nm(c)}</th><td>${fmt(v)}</td><td>${fmt(r)}</td></tr>`).join('')}</table><p class="lab">▲▼は、一年前からの順位の動き</p></section>`,
+ // 左右に伸びる棒で、自国と敵国を比べる
+ force:a=>{const n=me(),R=[['総兵力',WU.men(n),sum(a.E,WU.men),WU.man],['経済力',S().N[n].v,sum(a.E,c=>S().N[c].v),fmt],['地域',WU.regs(n).length,sum(a.E,c=>WU.regs(c).length),fmt]];return`<section class="force"><h3>両軍の力</h3><div class="fh"><span>${flag(n)}${nm(n)}</span><span>${a.E.length>1?`敵${a.E.length}か国`:nm(a.E[0])}${flag(a.E[0])}</span></div>${R.map(([x,p,q,f])=>{const m=Math.max(p,q,1);return`<div class="fr"><b>${f(p)}</b><span>${x}</span><b>${f(q)}</b><i><u style="width:${p/m*100}%"></u></i><i><u style="width:${q/m*100}%"></u></i></div>`}).join('')}${a.E.length>1?`<p class="lab">敵国:${a.E.slice(0,8).map(nm).join('、')}${a.E.length>8?`、ほか${a.E.length-8}か国`:''}</p>`:''}</section>`},
+ wars:a=>`<section><h3>続いている戦争</h3>${a.L.map(([A,B,k,d])=>{const f=X=>`${flag(X[0])}<span>${nm(X[0])}${X.length>1?`など${X.length}か国`:''}</span>`;return`<div class="ww"><div>${f(A)}</div><em>対</em><div>${f(B)}</div><small>${k}か月目・${d?`戦死${WU.man(d)}人`:'大きな戦いはまだない'}</small></div>`}).join('')}</section>`,
+ // 折れ線の図。Y:[[月,値]]。値は次の点まで続くので階段の形にする
+ line:a=>{const Y=a.Y.filter((y,i)=>i===a.Y.length-1||a.Y[i+1][0]!==y[0]),t0=Y[0][0],t1=Math.max(t0+1,Y[Y.length-1][0]),v=Y.map(y=>y[1]),lo=Math.min(0,...v),hi=Math.max(1,...v),w=320,h=96,X=t=>8+(t-t0)/(t1-t0)*(w-58),y=u=>10+(hi-u)/(hi-lo)*(h-20),end=v[v.length-1];let d=`M${X(t0)} ${y(v[0])}`;for(let i=1;i<Y.length;i++)d+=`H${X(Y[i][0]).toFixed(1)}V${y(v[i]).toFixed(1)}`;
+  return`<section><h3>${a.h}</h3><svg class="gr" viewBox="0 0 ${w} ${h+18}" role="img" aria-label="${a.c}。はじめは${v[0]}、終わりは${end}"><path d="${d}V${y(0)}H${X(t0)}Z" fill="#1c1b1822"/><path d="M8 ${y(0)}H${w-48}" stroke="#1c1b18" stroke-width="1"/><path d="${d}" fill="none" stroke="#1c1b18" stroke-width="2.5"/><circle cx="${X(t1)}" cy="${y(end)}" r="4"/><text x="${w-42}" y="${y(end)+6}" class="n">${lo<0&&end>0?'+':''}${fmt(end)}</text><text x="8" y="${h+15}">${ymd(t0)}</text><text x="${w-48}" y="${h+15}" text-anchor="end">${ymd(t1)}</text></svg><p class="lab">${a.c}</p></section>`},
  ads:a=>`<section class="ads" aria-label="広告">${a.L.map(([h,x])=>`<div><small>広告</small><strong>${h}</strong><span>${x}</span></div>`).join('')}</section>`};
 // a:記事 t:発行した月 more:ゲームの数字の表
 function html(a,t,more){const nn=N.NAME[me()],year=a.k!=='号外',b=len(a.b),V=year?a.h:[a.s],L=a.L||[],put=L.some(x=>x.k==='more');
- const pic=a.p?`<figure><canvas class="pic" role="img" aria-label="${a.c}"></canvas><figcaption>${a.c}</figcaption></figure>`:'',map=a.map?`<figure class="${a.mw?'world':''}"><canvas class="mapc" role="img" aria-label="地図。${a.mc}"></canvas><figcaption>${a.mc}</figcaption></figure>`:'';
- const box=x=>x.k==='more'?`<section>${more}</section>`:BOX[x.k](x),k=L.findIndex(x=>x.k==='art');
+ const pic=a.p?photoX({p:a.p,n:me(),foe:a.foe,...a.ph},a.c):'',map=a.map?`<figure class="${a.mw?'world':''}"><canvas class="mapc" role="img" aria-label="地図。${a.mc}"></canvas><figcaption>${a.mc}</figcaption></figure>`:'';
+ const box=x=>x.k==='map'?map:x.k==='more'?more?`<section>${more}</section>`:'':BOX[x.k](x);
  return`<article class="np ${year?'year':''}"><div class="npd"><span>${ymd(t)}</span><span>${a.no?`第${a.no}号`:''}</span><b>${a.k}</b></div><h2 class="npb" style="font-size:min(${Math.min(50,Math.floor(300/b))}px,${(76/b).toFixed(2)}vw)"><span>${a.b}</span></h2>
- <div class="tier top"><div class="npn" style="font-size:${Math.min(27,Math.floor(230/len(nn)/1.15))}px">${nn}</div>${head(V,year?36:31,238)}${year?`<div class="nps">${a.s}</div>`:''}<p>${a.x}</p></div>
- ${year?map+pic:pic}${L.map((x,i)=>(!year&&i===k?map:'')+box(x)).join('')}${put||!more?'':`<section>${more}</section>`}</article>`}
-// 縦書きの記事は、紙面の幅にちょうど収まる高さまで伸ばす
-function tiers(el){for(const q of el.querySelectorAll('.np .tier')){const p=q.querySelector('p');for(let h=q.classList.contains('top')?252:128;h<900;h+=6){q.style.height=h+'px';if(p.scrollWidth<=p.clientWidth+1&&[...q.children].every(c=>c===p||c.scrollHeight<=c.clientHeight+1))break}}}
-/* 記事の順を変えずにページへ分ける。h:記事の高さ H:1面の高さ d:2面からの欄外の高さ。面の数を一番少なくし、その中で余白をそろえる。返すのは各ページの最初の番号 */
-function split(h,H,d){const n=h.length,B=[[0,0,0]];for(let j=1;j<=n;j++){let sum=0;for(let i=j-1;i>=0;i--){sum+=h[i];const e=H-(i?d:0)-sum;if(e<0&&i<j-1)break;const c=[B[i][0]+1,B[i][1]+e*e,i],b=B[j];if(!b||c[0]<b[0]||c[0]===b[0]&&c[1]<b[1])B[j]=c}}
+ <div class="tier top"><div class="npn" style="font-size:${Math.min(29,Math.floor(214/len(nn)/1.15))}px"><span>${nn}</span></div>${head(V,year?36:31,214)}${year?`<div class="nps">${a.s}</div>`:''}<p>${a.x}</p></div>
+ ${pic}${L.map(box).join('')}${put||!more?'':`<section>${more}</section>`}</article>`}
+// 決まった高さの記事は、紙面の幅にちょうど収まる高さまで伸ばす
+function tiers(el){for(const q of el.querySelectorAll('.np .tier')){const p=q.querySelector('p');
+ if(q.classList.contains('top')){q.style.height='232px';for(let f=18;f>15;f--){p.style.fontSize=f+'px';if(p.scrollWidth<=p.clientWidth+1)break;p.style.fontSize=''}
+  // 狭い画面で前文が長いときは、入りきらない分を下の段へ送る
+  q.style.height='270px';if(p.scrollWidth>p.clientWidth+1){for(let h=246;h<420&&(q.style.height=h+'px',[...q.children].some(c=>c!==p&&c.scrollHeight>c.clientHeight+1));h+=6);p.classList.add('mid');const x=[...p.textContent],n=cut(p,x,0,x.length),c=mk('dan',[document.createElement('p')]);c.firstChild.textContent=x.slice(n).join('');q.parentNode.after(mk('blk',[c]));continue}} // 前文が短いときは、字を大きくして埋める
+ for(let h=q.classList.contains('top')?232:128;h<900;h+=6){q.style.height=h+'px';if(p.scrollWidth<=p.clientWidth+1&&[...q.children].every(c=>c===p||c.scrollHeight<=c.clientHeight+1))break}}}
+/* 長い読み物を、新聞と同じ横の段に分ける。1段の字数は、最後の段の余りが一番少なくなるように選ぶ */
+const FS=15,LH=24,HEADC='、。」)・ーっゃゅょァィゥェォッャュョ';
+// n:字数 w1:1段の字数を渡すと1段目に入る行数を返す関数 w:2段目からの行数 least:見出しが収まる字数。[1段の字数,段の数] を返す
+function dans(n,w1,w,least=0){let b=null;for(let c=Math.max(8,least);c<=Math.max(16,least);c++){const v=w1(c),k=n/c*1.02+.3,r=k<=v?1:1+Math.ceil((k-v)/w),z=v+(r-1)*w-k,s=z+Math.abs(c-11)*.35+(r>1&&w-z<3?4:0);if(!b||s<b[0])b=[s,c,r]}return b.slice(1)}
+// q に x の at 字目から何字入るか。行の頭に来ない字の前では切らない
+function cut(q,x,at,hi){let lo=1;const fits=k=>{q.textContent=x.slice(at,at+k).join('');return q.scrollWidth<=q.clientWidth+1};while(lo<hi){const m=lo+hi+1>>1;fits(m)?lo=m:hi=m-1}while(lo>1&&HEADC.includes(x[at+lo]))lo--;fits(lo);return lo}
+function flow(sec){const p=sec.querySelector('p'),x=[...p.textContent],H=JSON.parse(sec.dataset.h||'[]'),t=sec.querySelector('.vh'),W=sec.clientWidth-2*parseFloat(getComputedStyle(sec).paddingLeft),least=Math.ceil(Math.max(0,...H.map(len))*17*1.04/FS);p.textContent='';
+ const side=[...sec.children].filter(c=>c!==p&&c!==t).reduce((a,c)=>a+c.offsetWidth+9,9),[c]=dans(x.length,c=>Math.floor((W-side-(t?H.length*px(H,27,c*FS)*1.15:0))/LH),Math.floor(W/LH),least);if(t)t.style.fontSize=px(H,27,c*FS)+'px';sec.style.height=c*FS+2+'px';
+ const out=[sec];let q=p,at=0;for(let g=0;g<30;g++){q.textContent=x.slice(at).join('');if(q.scrollWidth<=q.clientWidth+1){q.classList.add('end');break}
+  at+=cut(q,x,at,Math.min(x.length-at,Math.ceil(q.clientWidth/LH)*c+4));
+  const s=document.createElement('section');s.className=sec.className+' cont';s.style.height=sec.style.height;q=document.createElement('p');s.append(q);out[out.length-1].parentNode.after(mk('blk',[s]));out.push(s)}}
+/* 記事の順を変えずにページへ分ける。h:記事の高さ H:1面の高さ d:2面からの欄外の高さ。面の数を一番少なくし、その中で余白をそろえる(1面の余白は目立つので重く見る)。返すのは各ページの最初の番号 */
+function split(h,H,d){const n=h.length,B=[[0,0,0]];for(let j=1;j<=n;j++){let sum=0;for(let i=j-1;i>=0;i--){sum+=h[i];const e=H-(i?d:0)-sum;if(e<0&&i<j-1)break;const c=[B[i][0]+1,B[i][1]+e*e*(i?1:6),i],b=B[j];if(!b||c[0]<b[0]||c[0]===b[0]&&c[1]<b[1])B[j]=c}}
  const o=[];for(let j=n;j>0;j=B[j][2])o.unshift(B[j][2]);return o}
 const HD=36,mk=(c,L=[])=>{const e=document.createElement('div');e.className=c;e.append(...L);return e};
 // 組んだ記事を、画面に収まるページに分ける。写真と地図は、余ったところまで大きくする
 function fit(el){const A=el.querySelector('.np'),nn=A.querySelector('.npn').textContent,date=A.querySelector('.npd span').textContent;
  // 見出しがいくつもある表は、見出しごとに分ける
  for(const q of A.querySelectorAll('section')){let g=q,h=0;for(const c of[...q.children]){if(c.tagName==='H3'&&h++){const x=document.createElement('section');g.after(x);g=x}if(g!==q)g.append(c)}}
- const K=[...A.children],B=[mk('blk',K.slice(0,3)),...K.slice(3).map(x=>mk('blk',[x]))];A.append(...B);tiers(el);
- const H=A.clientHeight,ht=b=>Math.ceil(b.getBoundingClientRect().height),
-  // コラムと広告は、余白のある面へ回す
+ const K=[...A.children],B0=[mk('blk',K.slice(0,3)),...K.slice(3).map(x=>mk('blk',[x]))];A.append(...B0);tiers(el);A.querySelectorAll('.dan').forEach(flow);const H=A.clientHeight;
+ // 1面より長い表は、行の途中で分ける
+ for(let k=0;k<A.children.length&&k<80;k++){const b=A.children[k],q=b.firstChild,row=[...q.querySelectorAll('li,.kv')];if(b.offsetHeight<=H-HD||row.length<4)continue;const c=q.cloneNode(false),o=row[0].parentNode,to=o===q?c:o.cloneNode(false);if(o!==q)c.append(to);const cut=Math.min(row.length-2,Math.max(2,Math.floor(row.length*(H-HD)/b.offsetHeight)-1));let x=row[cut];while(x){const n=x.nextSibling;to.append(x);x=n}b.after(mk('blk',[c]))}
+ const B=[...A.children],ht=b=>Math.ceil(b.getBoundingClientRect().height),
+  // コラムと広告は、余白のある面へ回す。入る面がなければ載せない
   fl=b=>b.matches(':has(>.col),:has(>.ads)'),mid=B.filter(b=>!fl(b)),at=split(mid.map(ht),H,HD),G=at.map((a,k)=>mid.slice(a,at[k+1])),left=G.map((L,k)=>H-(k?HD:0)-L.reduce((x,b)=>x+ht(b),0));
- for(const b of B.filter(fl)){const h=ht(b);let k=left.reduce((m,e,j)=>j&&e>=h&&(m<0||e>left[m])?j:m,-1);if(k<0){k=G.push([])-1;left.push(H-HD)}G[k].push(b);left[k]-=h}
+ for(const b of B.filter(fl)){const h=ht(b);let k=left.reduce((m,e,j)=>j&&e>=h&&(m<0||e>left[m])?j:m,-1);if(k<0){b.remove();continue}G[k].push(b);left[k]-=h}
  const n=G.length;
  for(const c of A.querySelectorAll('canvas'))c.dataset.h=c.clientHeight;
  const P=G.map((L,k)=>{const q=mk('pg',L);if(k){const t=mk('pgh');t.innerHTML=`<b>${k+1}面</b><span>${nn}</span><span>${date}</span>`;q.prepend(t)}
   let e=left[k];if(e<0){const z=(H-(k?HD:0))/(H-(k?HD:0)-e);L.forEach(b=>b.style.zoom=z)}
-  const C=L.map(b=>b.querySelector('canvas')).filter(Boolean);C.forEach((c,i)=>{const now=+c.dataset.h,add=Math.max(0,Math.min(e/(C.length-i),now*(c.className==='pic'?1:.9)));c.dataset.h=now+add;e-=add});
+  const C=L.map(b=>b.querySelector('canvas')).filter(Boolean);C.forEach((c,i)=>{const now=+c.dataset.h,add=Math.max(0,Math.min(e/(C.length-i),now*(c.className==='pic'?1.4:.9)));c.dataset.h=now+add;e-=add});
   // まだ余るときは、表と年表の行の間を広げ、残りを記事の間に分ける
   const R=L.reduce((x,b)=>x+b.querySelectorAll('li,tr,.kv,.say').length,0),pad=R&&e>40?Math.min(9,Math.floor((e-40)/R/2)):0;q.style.setProperty('--row',pad+'px');e-=pad*2*R;q.style.setProperty('--gap',Math.max(0,Math.min(34,Math.floor(e/L.length)))+'px');
   q.dataset.e=Math.round(e);return q});
@@ -75,13 +103,23 @@ function book(el,snd,now=0){const A=el.querySelector('.np'),P=[...A.querySelecto
  // 開いたときに、左下の端を少し持ち上げて、めくれることを知らせる
  return{at:()=>i,stop:end,hint:()=>{if(!calm&&n>1&&!T&&!g&&begin(1))run(.13,2600,()=>{if(T)run(0,2600)})}}}
 // 写真と地図を描く
-function draw(el,a){const p=el.querySelector('.pic'),m=el.querySelector('.mapc');if(p)photo(p,a);if(m)WU.map.print(m,a.map)}
-// 戦闘画面の舞台を、音を止めて少しだけ進めた1枚を使う。装備は、自国から見える部隊の分だけを写す。白黒は style.css
-function photo(cv,a){const s=S(),n=a.n||me(),R=WU.regs(n),f=R.find(i=>WU.nb(i).some(j=>s.R[j].o===a.foe)),i=f??(s.N[n].cap>=0?s.N[n].cap:M.findIndex((r,j)=>s.own0[j]===n));
+function draw(el,a){paper(el);for(const c of el.querySelectorAll('.pic'))photo(c,JSON.parse(c.dataset.p));const m=el.querySelector('.mapc');if(m)WU.map.print(m,a.map)}
+// 新聞紙の地。細かい斑と繊維を1度だけ描いて、敷きつめる
+let tex='';function paper(el){if(!tex){const c=document.createElement('canvas'),x=c.getContext('2d'),n=180;c.width=c.height=n;let s=7;const r=()=>(s=Math.imul(s,1664525)+1013904223|0,(s>>>0)/4294967296);for(let k=0;k<5200;k++){x.fillStyle=r()<.55?`rgba(70,60,40,${r()*.07})`:`rgba(255,255,250,${r()*.22})`;x.fillRect(r()*n|0,r()*n|0,1+r()*1.6,1+r()*1.3)}for(let k=0;k<60;k++){const a=r()*7,X=r()*n,Y=r()*n,l=3+r()*8;x.strokeStyle=`rgba(80,66,40,${.05+r()*.1})`;x.lineWidth=.6;x.beginPath();x.moveTo(X,Y);x.quadraticCurveTo(X+Math.cos(a)*l*.6,Y+Math.sin(a)*l*.3,X+Math.cos(a)*l,Y+Math.sin(a)*l);x.stroke()}tex=`url(${c.toDataURL()})`}el.querySelector('.np').parentNode.style.setProperty('--tx',tex)}
+/* 戦闘画面の舞台を、音を止めて少しだけ進めた1枚を使う。装備は、自国から見える部隊の分だけを写す。小さめに撮って引き伸ばし、網点で刷る
+ p:go 前線へ向かう部隊 calm 静かな前線 war 戦い won 旗を立てた自軍 lost 敵の旗 */
+const ZOOM=.6;
+function photo(cv,a){const s=S(),n=a.n||me(),foe=a.foe,R=WU.regs(n),near=R.find(i=>WU.nb(i).some(j=>s.R[j].o===foe)),i=a.i>=0?a.i:near??(s.N[n].cap>=0?s.N[n].cap:M.findIndex((r,j)=>s.own0[j]===n));
  const kit=c=>{const by={};for(const j of WU.regs(c))if(WU.seen(me(),j))for(const k in s.R[j].e)if(!k.startsWith('nav')){const g=k.slice(0,-1),x=by[g]=by[g]||[g,1,0];x[1]=Math.max(x[1],+k.slice(-1));x[2]+=s.R[j].e[k]}return[['inf',s.N[c].rs.inf,1],...Object.values(by).filter(x=>x[2]>0)]};
- const calm=a.p==='calm',won=a.p!=='lost',out=WU.snd.out;WU.snd.out=()=>null;
- try{const v=WU.battleScene(cv,{t:M[i].t,seed:i,sea:false,navy:false,atkL:a.p!=='lost',col:[NAT[n][2],NAT[a.foe][2]],kit:[kit(n),calm?[]:kit(a.foe)],men:[1e4,calm?0:1e4],took:!calm&&a.p!=='war',calm:true}),st={dt:.1,sp:1,p:.5,fr:.5,mf:[1,1],al:1,ar:1,over:false,winL:won};
-  for(let k=0;k<18;k++)v.frame(st);if(a.p==='won'||a.p==='lost'){Object.assign(st,{over:true,fr:won?.8:.2,mf:won?[1,.2]:[.2,1]});for(let k=0;k<22;k++)v.frame(st)}}
- finally{WU.snd.out=out}}
-Object.assign(N,{html,fit,split,book,draw});
+ const alone=a.p==='go'||a.p==='calm',end=a.p==='won'||a.p==='lost',won=a.p!=='lost',out=WU.snd.out,w=cv.clientWidth,h=cv.clientHeight,t=document.createElement('canvas');if(!w||!h)return;t.style.cssText=`position:absolute;visibility:hidden;left:0;top:0;width:${w*ZOOM}px;height:${h*ZOOM}px`;cv.parentNode.append(t);WU.snd.out=()=>null;
+ try{const v=WU.battleScene(t,{t:M[i].t,seed:i,sea:!!a.sea,navy:!!a.sea,atkL:a.sea&&a.atk!==undefined?!!a.atk:won,col:[NAT[n][2],NAT[foe][2]],kit:[kit(n),alone?[]:kit(foe)],men:[a.p==='calm'?2500:1e4,alone?0:1e4],took:end,calm:true}),st={dt:.1,sp:1,p:alone?.12:.5,fr:.5,mf:[1,1],al:1,ar:1,over:false,winL:won};
+  for(let k=0;k<(alone?8:18);k++)v.frame(st);if(end){Object.assign(st,{over:true,fr:won?.8:.2,mf:won?[1,.2]:[.2,1]});for(let k=0;k<22;k++)v.frame(st)}
+  halftone(t,cv,w,h)}finally{WU.snd.out=out;t.remove()}}
+// 明るさをそろえ、斜めに並ぶ網点に置きかえる
+function halftone(t,cv,w,h){const d=Math.min(3,G.devicePixelRatio||1),W=Math.round(w*d),H=Math.round(h*d),x=cv.getContext('2d',{willReadFrequently:true});cv.width=W;cv.height=H;x.imageSmoothingEnabled=false;x.drawImage(t,0,0,W,H);const I=x.getImageData(0,0,W,H),D=I.data,hist=new Uint32Array(256),L=new Uint8Array(W*H);
+ for(let k=0,j=0;j<L.length;k+=4,j++){L[j]=(D[k]*77+D[k+1]*150+D[k+2]*29)>>8;hist[L[j]]++}
+ let lo=0,hi=255,q=0;while((q+=hist[lo])<L.length*.02)lo++;q=0;while((q+=hist[hi])<L.length*.03)hi--;const f=2*Math.PI/(2.7*d)*Math.SQRT1_2,cu=new Float32Array(W+H),cv2=new Float32Array(W+H);for(let k=0;k<W+H;k++){cu[k]=Math.cos(k*f);cv2[k]=Math.cos((k-H)*f)}
+ for(let y=0,j=0,k=0;y<H;y++)for(let X=0;X<W;X++,j++,k+=4){const v=Math.pow(Math.max(0,Math.min(1,(L[j]-lo)/(hi-lo||1))),.8),e=.5+.24*(cu[X+y]+cv2[X-y+H]),dot=Math.max(0,Math.min(1,(v-e)*4+.5)),z=v*.42+dot*.58;D[k]=30+z*206;D[k+1]=28+z*204;D[k+2]=25+z*198}
+ x.putImageData(I,0,0)}
+Object.assign(N,{html,fit,split,dans,book,draw});
 })(globalThis);
