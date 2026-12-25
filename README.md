@@ -61,7 +61,7 @@
 - 戦闘の絵:兵士・兵器・草木・爆発の点の並びは `game/js/sprites.js`、国や地形の色への塗り替えは `game/js/pixelart.js`、舞台と動きは `game/js/battlescene.js`。`sprites.js` は、背景がマゼンタの元の絵8枚から `node tools/buildsprites.js <元の絵のフォルダ>` で作る(`playwright` が必要)
 - スキル:名前・効果・費用・つながりは `game/js/data.js` の `SK`、計算は `game/js/engine.js` の「スキル」、画面は `game/js/ui.js` の `skill()`
 - 表紙の影絵:`game/js/weapons.js`
-- 新聞:記事の文は `game/js/news.js`、読み物(戦力分析、報告、検証、社説、陣営)は `game/js/newsdesk.js`、街の声は `game/js/newsvoice.js`、紙面の組み方と写真は `game/js/newspage.js`。写真は戦闘画面の舞台を白黒にした1枚、地図は `game/js/mapview.js` の print が描く
+- 新聞:記事の文は `game/js/news.js`、読み物(戦力分析、報告、検証、社説、陣営)は `game/js/newsdesk.js`、街の声の文は `game/js/newslines.js`、街の声の選び方は `game/js/newsvoice.js`、紙面の組み方と写真は `game/js/newspage.js`。写真は戦闘画面の舞台を白黒にした1枚、地図は `game/js/mapview.js` の print が描く
 - 音:BGMと効果音の楽譜は `game/js/score.js`、楽器の音作りは `game/js/synth.js`、鳴らし方と場面の切り替えは `game/js/sound.js`。音のファイルは使わず、起動後に計算で作る
 - バージョン:タイトル画面と「国勢」の設定に表示する。公開する変更のたびに `game/js/version.js` の番号と更新日を書き換える(機能の追加は2つ目、直しだけなら3つ目の数字を上げる)
 - 画面だけの設定(案内を出したか)は、保存データとは別に、端末の `sekai2027ui` に置く。保存データは、1つ目が `sekai2027`、2つ目と3つ目が `sekai2027-2` と `sekai2027-3`
