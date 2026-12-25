@@ -72,9 +72,9 @@ function history(r,E,p){const n=me(),N=nm(n),B=r.b||[],got=Object.keys(r.z||{}).
 /* ---- 世界大戦の号外 ---- */
 // q:S.nw の ww が付いた1件。1なら始まり、2なら終わり。自国が中立でも出る
 const ordk=n=>`第${kan(n)}次`;
-function world(q){const s=S(),n=me(),N=nm(n),end=q.ww===2,all=[...q.a.L,...q.b.L],live=c=>s.N[c]&&s.N[c].al,mine=q.a.L.includes(n)?q.a:q.b.L.includes(n)?q.b:null,foe=mine===q.a?q.b:q.a,T=sum(WU.alive(),c=>s.N[c].v),v=L=>sum(L.filter(live),c=>s.N[c].v),pc=x=>kan(Math.max(1,Math.round(x/T*100))),men=L=>sum(L.filter(live),WU.men),list=X=>`${names(X.L.slice().sort((a,b)=>s.N[b].v-s.N[a].v).map(nm))}${kan(X.L.length)}か国`,gone=all.filter(c=>!live(c)),d=q.t-q.t0,free=WU.alive().filter(c=>!all.includes(c)),[big,sml]=men(q.a.L)>=men(q.b.L)?[q.a,q.b]:[q.b,q.a],W=ordk(q.n)+'世界大戦';
+function world(q){const s=S(),n=me(),N=nm(n),end=q.ww===2,all=[...q.a.L,...q.b.L],live=c=>s.N[c]&&s.N[c].al,mine=q.a.L.includes(n)?q.a:q.b.L.includes(n)?q.b:null,foe=mine===q.a?q.b:q.a,men=L=>sum(L.filter(live),WU.men),list=X=>`${names(X.L.slice().sort((a,b)=>s.N[b].v-s.N[a].v).map(nm))}${kan(X.L.length)}か国`,gone=all.filter(c=>!live(c)),d=q.t-q.t0,free=WU.alive().filter(c=>!all.includes(c)),[big,sml]=men(q.a.L)>=men(q.b.L)?[q.a,q.b]:[q.b,q.a],W=ordk(q.n)+'世界大戦';
  const x=end?`${W}は${ym(q.t)}、終わった。${d?`${kan(d)}か月にわたり、`:''}${kan(all.length)}か国が戦った。この間の世界の戦死者は${kanm(Math.max(0,q.dd))}人にのぼる。${gone.length?`${names(gone.map(nm))}${gone.length>3?`${kan(gone.length)}か国`:''}が独立を失った。`:'地図から消えた国はなかった。'}`
-  :`${q.a.n}と${q.b.n}の大戦は${ym(q.t)}、${kan(all.length)}か国を巻き込む${W}となった。加わった国は世界の経済力の${pc(v(all))}パーセントを占める。中立を守ってきた国々にも、参戦の動きが広がっている。`;
+  :`${q.a.n}と${q.b.n}の大戦は${ym(q.t)}、${kan(all.length)}か国を巻き込む${W}となった。いま存在する国の${kan(Math.round(all.filter(live).length/WU.alive().length*100))}パーセントが戦っている。中立を守る国は、もう少ない。`;
  const own=end?mine?`${N}は${mine.n}の側で大戦を戦った。${WU.enemies(n).length?'だが、わが国の戦争はまだ終わっていない。':'兵士たちの帰りを待つ家族が、駅や港に集まりはじめている。'}`:`${N}は最後まで大戦に加わらなかった。戦火を避けた国として、国々の立て直しにどう力を貸すかが問われる。`
   :mine?`${N}は${mine.n}の側で戦っている。相手は${foe.n}の側の${kan(foe.L.length)}か国。敵も味方もこれから増える恐れがあり、一つの前線だけを見ていては戦えない。`:`${N}はまだ、どちらの側にも加わっていない。両方の陣営から誘いが来ることも考えられる。中立を守るにも、国境の備えは欠かせない。`;
  const lead={k:'photo',ph:{p:end?'calm':'war',n:q.a.h,foe:q.b.h,i:-1},c:end?'砲声のやんだ前線':`戦う${nm(q.a.h)}軍と${nm(q.b.h)}軍`};
