@@ -80,8 +80,8 @@ function fit(el){const A=el.querySelector('.np'),nn=A.querySelector('.npn').text
  // 見出しがいくつもある表は、見出しごとに分ける
  for(const q of A.querySelectorAll('section')){let g=q,h=0;for(const c of[...q.children]){if(c.tagName==='H3'&&h++){const x=document.createElement('section');g.after(x);g=x}if(g!==q)g.append(c)}}
  const K=[...A.children],B0=[mk('blk',K.slice(0,3)),...K.slice(3).map(x=>mk('blk',[x]))];A.append(...B0);phrases(A);tiers(el);A.querySelectorAll('.dan').forEach(flow);const H=A.clientHeight;
- // 1面より長い表は、行の途中で分ける
- for(let k=0;k<A.children.length&&k<80;k++){const b=A.children[k],q=b.firstChild,row=[...q.querySelectorAll('li,.kv')];if(b.offsetHeight<=H-HD||row.length<4)continue;const c=q.cloneNode(false),o=row[0].parentNode,to=o===q?c:o.cloneNode(false);if(o!==q)c.append(to);const cut=Math.min(row.length-2,Math.max(2,Math.floor(row.length*(H-HD)/b.offsetHeight)-1));let x=row[cut];while(x){const n=x.nextSibling;to.append(x);x=n}b.after(mk('blk',[c]))}
+ // 1面より長い表や声の欄は、行の途中で分ける
+ for(let k=0;k<A.children.length&&k<80;k++){const b=A.children[k],q=b.firstChild,row=[...q.querySelectorAll('li,.kv,.say')];if(b.offsetHeight<=H-HD||row.length<4)continue;const c=q.cloneNode(false),o=row[0].parentNode,to=o===q?c:o.cloneNode(false);if(o!==q)c.append(to);if(q.className==='vox'){const t=document.createElement('h3');t.textContent=q.querySelector('h3').textContent.replace('(続き)','')+'(続き)';c.append(t)}const cut=Math.min(row.length-2,Math.max(2,Math.floor(row.length*(H-HD)/b.offsetHeight)-1));let x=row[cut];while(x){const n=x.nextSibling;to.append(x);x=n}b.after(mk('blk',[c]))}
  const B=[...A.children],ht=b=>Math.ceil(b.getBoundingClientRect().height),
   // コラムと広告は、余白のある面へ回す。入る面がなければ載せない
   fl=b=>b.matches(':has(>.col),:has(>.ads)'),mid=B.filter(b=>!fl(b)),at=split(mid.map(ht),H,HD),G=at.map((a,k)=>mid.slice(a,at[k+1])),left=G.map((L,k)=>H-(k?HD:0)-L.reduce((x,b)=>x+ht(b),0));
