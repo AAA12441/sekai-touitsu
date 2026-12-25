@@ -50,7 +50,7 @@ function yearStart(){S.yl=[];S.yr={t:S.t,v:{},r:{},dd:S.dd||0,w:0,f:0};for(const
 function yearEnd(){const fell=/(滅亡した|に降伏した)$/;for(const l of S.yl.filter(l=>fell.test(l.x))){const d=S.yl.find(q=>/宣戦布告した$/.test(q.x)&&!/包囲網/.test(q.x)&&q.t<=l.t&&q.w[1]===l.w[0]&&q.w[0]===l.w[1]);if(d){l.d=l.t-d.t;S.yl=S.yl.filter(q=>q!==d)}} // 国を失わせた宣戦は、滅亡の1件にまとめる。d:開戦から何か月か
  const gone=new Set(S.yl.filter(l=>/(滅亡した|に降伏した)$/.test(l.x)).map(l=>l.w[0])),cap=l=>/の首都/.test(l.x),L=S.yl.slice().sort((a,b)=>b.s-a.s),ev=L.filter((l,i)=>!cap(l)||!gone.has(l.w[0])&&!L.slice(0,i).some(q=>cap(q)&&q.w[0]===l.w[0])).slice(0,10); // 首都の陥落は1国に1件
  S.nw.push({y:1,t:S.t,no:issue(),E:[],p:S.yr,ev});yearStart()}
-const issue=()=>S.no=(S.no||0)+1; // 新聞の号数
+const issue=()=>S.no=(S.no||0)+1; // 新聞の号数。S.vo・S.vc は開戦と終戦の号外が何回目かで、街の声の繰り返しを避けるのに使う
 const tension=d=>{S.ten=clamp(S.ten+d,0,100)};
 const resist=n=>Math.min(98,NAT[n][3]+(S.N[n].pol.moral?10:0));
 
@@ -287,11 +287,11 @@ function spent(n,k,c){if(n!==S.me||!c)return;const l=S.wr.length;for(const r of 
 function warToll(n,foe,c){const me=S.me,ours=x=>x===me||friend(x,me);for(const r of S.wr){const s=fighting(r,foe)&&ours(n)?n===me?'me':'al':fighting(r,n)&&ours(foe)?'en':null;if(s)r.k[s]=r.k[s].map((x,j)=>x+c[j])}}
 // 開戦の知らせ S.nw=[{t:月,E:[新しい敵国],by:宣戦した国,to:宣戦された国,sd:味方した同盟国,bl:その国と同じ陣営にいるときの陣営の名前,co:包囲網の約束か,add:続いている戦争に敵が加わったか,rl:開戦前の友好度,no:号数}]。y があるものは年始の特別号。同じきっかけの分は1件にまとめ、画面が新聞にして見せたら消す
 let cue={};
-function newsOpen(e,add,rl){const l=S.nw[S.nw.length-1];if(l&&!l.y&&l.t===S.t&&['by','to','sd','co'].every(k=>l[k]===cue[k]))return void(l.E.includes(e)||l.E.push(e));S.nw.push({t:S.t,no:issue(),E:[e],...cue,...(add?{add:1}:{}),rl})}
+function newsOpen(e,add,rl){const l=S.nw[S.nw.length-1];if(l&&!l.y&&l.t===S.t&&['by','to','sd','co'].every(k=>l[k]===cue[k]))return void(l.E.includes(e)||l.E.push(e));S.nw.push({t:S.t,no:issue(),vn:S.vo=(S.vo||0)+1,E:[e],...cue,...(add?{add:1}:{}),rl})}
 const cued=(c,f)=>{const o=cue;cue=c;try{f()}finally{cue=o}};
 // n と自国の戦いが x という形で終わった。n が自国なら、すべての戦争が終わる
 function warOver(n,x){for(const r of S.wr.slice()){for(const e in r.E)if(fighting(r,e)&&(e===n||n===S.me))r.E[e]=n===S.me?`自国が${x}`:x;if(Object.values(r.E).includes(null))continue;
-  r.e=S.t;r.no=issue();S.wr=S.wr.filter(q=>q!==r);S.wd.push(r);const E=Object.keys(r.E);log(`${nm(E[0])}${E.length>1?`など${E.length}か国`:''}との戦争が終わった。使った資金${fmt(warCost(r))}・自国の戦死${fmt(r.k.me[0])}人`,0,[S.me,...E])}}
+  r.e=S.t;r.no=issue();r.vn=S.vc=(S.vc||0)+1;S.wr=S.wr.filter(q=>q!==r);S.wd.push(r);const E=Object.keys(r.E);log(`${nm(E[0])}${E.length>1?`など${E.length}か国`:''}との戦争が終わった。使った資金${fmt(warCost(r))}・自国の戦死${fmt(r.k.me[0])}人`,0,[S.me,...E])}}
 // 自国の戦いを、新聞のために戦争の記録 r に足す。b:大きな戦い[{t,i:地域,a:攻めたか,w:勝ったか,k:奪ったか奪われたか,m:両軍の兵数,l:[自国側,敵の損害],e:相手の国,x:[自国側,敵の戦術],s:海を渡った戦いか,h:[ともに戦った味方の国]}] y:[[月,戦いで得た地域−失った地域]] n:[戦い,勝ち]の数 z:{地域:1 得た,-1 失った} g:{将軍の番号:{c,x,tr,w:この戦争の勝ち,d:戦死したか}}
 const BMEM=24;
 function warFight(r,b,g){r.b=r.b||[];r.n=r.n||[0,0];r.z=r.z||{};r.g=r.g||{};r.n[0]++;if(b.w)r.n[1]++;r.b.push(b);
