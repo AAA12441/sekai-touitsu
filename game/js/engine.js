@@ -66,15 +66,19 @@ function income(n){const x=S.N[n];let g=0;for(const i of regs(n))g+=value(i)*150
  return{base,trade:tr,trib:tb,up,pol:pc,rep,bas,net:base+tr+tb-up-pc+rep+bas}}
 /* ---- スキル ---- */
 // S.N[n].sk={取ったスキル:1}。国の技術(工業・占領統治・衛星)は S.N[n].rs の段階
-// どちらも資金だけで取る。開始時の経済力(V0)が大きい国ほど高く、研究所が多いほど安い。領土が増えたり減ったりしても変わらない
+// どちらも資金だけで取る。開始時の経済力(V0)が大きい国ほど高い。領土が増えたり減ったりしても変わらない
 const V0={};for(const r of M)V0[r.o]=(V0[r.o]||0)+r.v;
-const SKP=2.3,SKV=.8,labCut=n=>1/(1+.06*Math.sqrt(regs(n).reduce((a,k)=>a+lvl(k,'lab'),0))),skRate=n=>SKP*(V0[n]||.1)**SKV*labCut(n),tBase=(n,c)=>{if(SK[c])return has(n,c)?0:SK[c].c;const l=S.N[n].rs[c]+1;return l>5?0:80*l*l+60},tCost=(n,c)=>{const b=tBase(n,c);return b&&Math.max(10,Math.round(b*skRate(n)/10)*10)};
+// 費用を払うと訓練が始まり、月数がたつと身につく。3つの枝と国の技術で、それぞれ1つずつ進められる。S.N[n].ln={枝:[スキル,残りの月数]}。研究所が多いほど、1か月に進む量(labSpd)が増える
+const laneOf=c=>SK[c]?SK[c].b:'ci',labSpd=n=>1+.25*Math.sqrt(regs(n).reduce((a,k)=>a+lvl(k,'lab'),0)),mons=(n,w)=>Math.max(1,Math.ceil(w/labSpd(n)-1e-9)),tTime=(n,c)=>mons(n,SK[c]?SK[c].w:3+S.N[n].rs[c]),inLane=(n,c)=>(S.N[n].ln[laneOf(c)]||[])[0],tLeft=(n,b)=>S.N[n].ln[b]?mons(n,S.N[n].ln[b][1]):0;
+const SKP=2.3,SKV=.8,skRate=n=>SKP*(V0[n]||.1)**SKV,tBase=(n,c)=>{if(SK[c])return has(n,c)?0:SK[c].c;const l=S.N[n].rs[c]+1;return l>5?0:80*l*l+60},tCost=(n,c)=>{const b=tBase(n,c);return b&&Math.max(10,Math.round(b*skRate(n)/10)*10)};
 const has=(n,k)=>!!S.N[n].sk[k],opened=(n,k)=>!SK[k].r.length||SK[k].r.some(q=>has(n,q));
 // 取れない理由。取れるなら空の文字
-function learnNo(n,c){const x=S.N[n],p=tCost(n,c);return!p?SK[c]?'取得済み':'完了':SK[c]&&!opened(n,c)?'先に上のスキルが必要':x.mo<p?'資金が足りない':''}
+function learnNo(n,c){const x=S.N[n],p=tCost(n,c);return!p?SK[c]?'取得済み':'完了':inLane(n,c)===c?'訓練中':SK[c]&&!opened(n,c)?'先に上のスキルが必要':inLane(n,c)?'ほかを訓練中':x.mo<p?'資金が足りない':''}
 const mxc=new WeakMap();
 function gain(n,c){const x=S.N[n];if(SK[c])x.sk={...x.sk,[c]:1};else x.rs[c]++;vc={}}
-function learn(n,c){if(learnNo(n,c))return false;const p=tCost(n,c);S.N[n].mo-=p;spent(n,'k',p);gain(n,c);return true}
+function learn(n,c){if(learnNo(n,c))return false;const p=tCost(n,c),x=S.N[n];x.mo-=p;spent(n,'k',p);x.ln[laneOf(c)]=[c,SK[c]?SK[c].w:3+x.rs[c]];return true}
+// 訓練を1か月進め、終わったものを身につける
+function train(n){const x=S.N[n],v=labSpd(n);for(const b in x.ln){const l=x.ln[b],c=l[0];l[1]-=v;if(l[1]>1e-9)continue;delete x.ln[b];gain(n,c);if(n===S.me)log(`${SK[c]?'スキル':'国の技術'}「${SK[c]?SK[c].n:CIV[c].n}」を取った`,1,[n])}}
 // 持っているスキルの効果をまとめたもの。倍率は掛け、割合は足す
 // 戦闘画面や新聞の絵に出す車両と航空機。持っているスキルの数で決まる見た目だけのもので、戦いの計算には関わらない。[[種類,世代,数],…]
 const kitOf=n=>{const c=b=>SKS.filter(k=>SK[k].b===b&&has(n,k)).length,[a,d,s]=['at','df','sp'].map(b=>Math.round(c(b)*8/30)),g=v=>Math.min(6,1+Math.floor(v*.7)),K=[['inf',g((a+d+s)/3),1]];
@@ -828,7 +832,7 @@ function chance(ty,a,b,v){const r=rel(a,b),R=v?pwr(a)/est(a,b):est(b,a)/pwr(b),x
  case'vassal':return enemies(b).some(z=>friend(z,b))?0:c(Math.log2(Math.max(.1,R))*16-20-resist(b)*.55+r*.2);
  case'annex':return S.t-(x.vt||0)<12||r<20?0:c(35+r*.5-resist(b)*.25);default:return 100}}
 // a が b に教えられるスキルと国の技術。b がまだ持たず、すぐに取れるものだけ
-const teach=(a,b)=>[...SKS.filter(c=>has(a,c)&&!has(b,c)&&opened(b,c)),...CIVS.filter(c=>S.N[a].rs[c]>S.N[b].rs[c])];
+const teach=(a,b)=>[...SKS.filter(c=>has(a,c)&&!has(b,c)&&opened(b,c)),...CIVS.filter(c=>S.N[a].rs[c]>S.N[b].rs[c])].filter(c=>inLane(b,c)!==c);
 const price=(ty,a,b,cls)=>ty==='good'?Math.round(120+S.N[b].v*15):ty==='aid'?Math.round(400+S.N[b].v*30):ty==='buy'?Math.round((cls?tCost(a,cls):0)*.06)*10:ty==='annex'?Math.round(600+S.N[b].v*500):0;
 function can(ty,a,b,cls){const x=S.N[a],y=S.N[b];if(!y.al||a===b)return'相手がいない';if(x.mo<price(ty,a,b,cls))return'資金が足りない';if(ty!=='war'&&ty!=='brk'&&x.dn[b+ty])return'今月は提案済み';const w=war(a,b);
  if(ty==='peace')return w?'':'交戦していない';if(w)return'交戦中';const mine=y.vs===a;
@@ -971,13 +975,13 @@ function aiEcon(n){const x=S.N[n],R=regs(n);if(!R.length)return;const f=fronts(n
  if(!atW&&x.mo>5000&&rnd()<.3)develop(n,R[Math.floor(rnd()*R.length)]);if(atW&&f.length&&x.mo>1500&&rnd()<.25)fort(n,f[0][0]);
  if(atW&&f.length&&x.mo>1500&&rnd()<.25)raise(n,f[0][0],rnd()<.5?'def':'hosp');else if(!atW&&x.mo>3000&&rnd()<.2){const i=R[Math.floor(rnd()*R.length)];raise(n,i,['fac','fac','lab','brk','hosp'][Math.floor(rnd()*5)])}}
 // コンピューターの国(と、任せた自国)が次に取るもの。安いものほど選びやすく、攻撃的な国は攻撃、おとなしい国は防御を好む
-function pickRes(n){const o=[...SKS.filter(c=>!has(n,c)&&opened(n,c)),...CIVS.filter(c=>tCost(n,c))];if(!o.length)return null;const w={at:agg(n)>=50?.75:1,df:agg(n)<50?.75:1,sp:1.1};return o.map(c=>[c,tBase(n,c)*(.6+rnd()*.8)*(SK[c]?w[SK[c].b]:c==='gov'?1.6:1)]).sort((a,b)=>a[1]-b[1])[0][0]}
-// 自分で選ぶ国は、取れるものができた月に知らせる。任せた国は、選んだものの費用を黒字の半分までずつ積み立て(x.sv)、足りたら取る
-function study(n,net){const x=S.N[n],me=n===S.me;
+function pickRes(n){const o=[...SKS.filter(c=>!has(n,c)&&opened(n,c)),...CIVS.filter(c=>tCost(n,c))].filter(c=>!inLane(n,c));if(!o.length)return null;const w={at:agg(n)>=50?.75:1,df:agg(n)<50?.75:1,sp:1.1};return o.map(c=>[c,tBase(n,c)*(.6+rnd()*.8)*(SK[c]?w[SK[c].b]:c==='gov'?1.6:1)]).sort((a,b)=>a[1]-b[1])[0][0]}
+// 自分で選ぶ国は、取れるものができた月に知らせる。任せた国は、選んだものの費用を黒字の半分までずつ積み立て(x.sv)、足りたら訓練を始める
+function study(n,net){const x=S.N[n],me=n===S.me;train(n);
  if(me&&!S.auto.res){x.mo+=x.sv;x.sv=0;const c=SKS.some(c=>!learnNo(n,c));if(c&&!x.cn)log('新しいスキルを取れるようになった',1,[n]);x.cn=c;return}
- if(!x.cur||!tCost(n,x.cur)||SK[x.cur]&&!opened(n,x.cur))x.cur=pickRes(n);const c=x.cur;if(!c){x.mo+=x.sv;x.sv=0;return}
+ if(!x.cur||!tCost(n,x.cur)||SK[x.cur]&&!opened(n,x.cur)||inLane(n,x.cur))x.cur=pickRes(n);const c=x.cur;if(!c){x.mo+=x.sv;x.sv=0;return}
  const v=clamp(tCost(n,c)-x.sv,0,Math.max(0,Math.min(x.mo,net*.5)));x.mo-=v;x.sv+=v;if(x.sv<tCost(n,c))return;
- x.mo+=x.sv;x.sv=0;learn(n,c);x.cur=null;if(me)log(`${SK[c]?'スキル':'国の技術'}「${SK[c]?SK[c].n:CIV[c].n}」を取った`,1,[n])}
+ x.mo+=x.sv;x.sv=0;learn(n,c);x.cur=null}
 // 他国の領土を使った出兵。自分の領土から攻められる敵がいないとき、敵に隣り合う味方や協定国の領土へ、後方の部隊を送る。役目がなくなれば帰す
 const GUEST={far:5,pct:.5,max:.4},spots=(n,h)=>regs(h).filter(i=>nb(i).some(j=>war(n,S.R[j].o)));
 function aiGuest(n){const out=[];if(!enemies(n).length&&!S.gs.some(g=>g.n===n))return;for(const g of abroad(n))if(!locked(n,g.i)&&!baseOf(n,g.i)&&!nb(g.i).some(j=>war(n,S.R[j].o))){const j=near1(n,g.i);if(j>=0)move(g.i,j,1,n)}else out.push(g);
@@ -1086,11 +1090,11 @@ function toSkills(o){const C=['inf','at','art','arm','ftr','bmb','aa','nav'];for
  o.mv=(o.mv||[]).filter(f=>f.m>0);o.gs=o.gs.filter(g=>g.m>0);for(const r of[...o.R,...o.mv,...o.gs]){delete r.e;delete r.fe}o.auto.res=false;o.old=1}
 // 古い保存データを今の形に合わせる。建物・戦死・負傷の記録を足し、なくなった反乱度を消す
 const fill=o=>{o.bl=o.bl||[];o.bh=o.bh||{};o.bw=o.bw||{};o.ws=o.ws||{};o.nw=o.nw||[];o.due=o.due||[];o.gs=o.gs||[];o.ps=o.ps||{};o.jo=o.jo||[];o.bs=o.bs||[];o.rd=o.rd||{};o.wt=o.wt||null;o.js=o.js||{};o.jl=o.jl||[];o.dd=o.dd||0;for(const r of o.R){delete r.u;r.b=r.b||{};for(const k in r.b)if(!BLD[k])delete r.b[k];r.w=r.w||0;r.od=r.od||0}
- o.R.forEach((r,i)=>{if(r.oc===undefined){const z=o.own0[i],t=o.war[K(r.o,z)];r.oc=t===undefined?null:[z,t]}});for(const n in o.N){o.N[n].kd=o.N[n].kd||0;o.N[n].rs.sat=o.N[n].rs.sat||0}if(Object.values(o.N).some(x=>!x.sk))toSkills(o);return o};
+ o.R.forEach((r,i)=>{if(r.oc===undefined){const z=o.own0[i],t=o.war[K(r.o,z)];r.oc=t===undefined?null:[z,t]}});for(const n in o.N){o.N[n].kd=o.N[n].kd||0;o.N[n].rs.sat=o.N[n].rs.sat||0;o.N[n].ln=o.N[n].ln||{}}if(Object.values(o.N).some(x=>!x.sk))toSkills(o);return o};
 function newGame(me,dif=1,seed){S={v:2,t:0,me,dif,sd:seed===undefined?(Math.random()*2**31)|0:seed,ten:12,R:[],N:{},rel:{},war:{},al:{},nap:{},tr:{},log:[],of:[],own0:M.map(r=>r.o),G:{},gu:{},gk:0,gd:[],ev:[],co:null,cx:0,ag:{},pl:{},mv:[],auto:{econ:false,move:false,res:false},hist:[],rep:[],end:null,wr:[],wd:[],nw:[],due:[],yl:[],yr:null,no:0,gs:[],ps:{},bl:[],bh:{},bw:{},bk:0,jo:[],js:{},bs:[]};oc=null;
  for(const n of CODES)S.ag[n]=5+Math.floor(rnd()**1.6*85);
  for(const n of CODES){const rs=Object.fromEntries(CIVS.map(c=>[c,0])),sk=skillsOf(n,1+NAT[n][7]);
-  S.N[n]={al:CAP0[n]!==undefined?1:0,mo:0,rs,sk,sv:0,cur:null,law:1,pol:{},we:0,cl:0,cap:CAP0[n]??-1,vs:null,vt:-12,dn:{},pk:1,ls:0,v:0}}
+  S.N[n]={al:CAP0[n]!==undefined?1:0,mo:0,rs,sk,ln:{},sv:0,cur:null,law:1,pol:{},we:0,cl:0,cap:CAP0[n]??-1,vs:null,vt:-12,dn:{},pk:1,ls:0,v:0}}
  const hv={};M.forEach((r,i)=>{if(HOME[i])hv[r.o]=(hv[r.o]||0)+r.v+1});
  const fixed={};M.forEach((r,i)=>{if(r.n in POPX){fixed[r.o]=(fixed[r.o]||0)+POPX[r.n];hv[r.o]-=r.v+1}});
  S.R=M.map((r,i)=>({o:r.o,m:0,fm:0,f:0,pop:r.n in POPX?POPX[r.n]:r.w?NAT[r.o][6]*r.w:Math.max(.0005,NAT[r.o][6]-(fixed[r.o]||0))*(r.v+1)/hv[r.o],dr:0,dv:0}));oc=null;fill(S);
@@ -1105,5 +1109,5 @@ function newGame(me,dif=1,seed){S={v:2,t:0,me,dif,sd:seed===undefined?(Math.rand
  log(`${nm(me)}の指揮を始めた。世界統一を目指そう`,1,[me]);S.hist.push([S.N[me].v,regs(me).length]);yearStart();watch();return S}
 const load=o=>{if(!o||o.v!==2||!Array.isArray(o.R)||o.R.length!==M.length||!NAT[o.me])throw Error('保存データを読めません');oc=null;vc={};o.mv=o.mv||[];S=fill(o);if(!o.wr)warFill();if(!o.G){Object.assign(o,{G:{},gu:{},gk:0,gd:[],ev:[],co:null,cx:o.t+6});genInit()}S.p0=S.p0||{};if(S.ms===undefined)S.ms=avgMs();if(!S.yr)yearStart();if(S.old){delete S.old;S.p0={};refresh();for(const n of alive())S.p0[n]=Math.round(power(n)/(S.N[n].v||1));log('装備がなくなり、国ごとのスキルに変わった。これまでの兵器の世代に応じたスキルを持っている',1,[S.me])}return S};
 Object.defineProperty(WU,'S',{get:()=>S});
-Object.assign(WU,{hitKm,seeL,heal,alarms,watch,readyStep,muster,RDY,seaTurns,onLand,HIT,EYE,fleetAt,fleetSeen,fleets,hunters,huntCost,labCut,huntOdds,huntNo,hunt,aiHunt,sail,landing,homeKm,farX,coast,crosses,lands,landSrc,farCut,LANDN,aiAttackG,moveSplit,BLOC,blocOf,sameBloc,member,mates,backers,blocId,blocNames,blocNew,blocJoin,blocOut,blocEnd,blocStep,rupture,quarrel,cracks,heat,addHeat,bigWar,inBigWar,bond,pull,blocCost,founders,blocNo,blocAct,joinP,inviteP,OPMAX,OPPIN,OPMIN,OPBAD,opAt,opNow,opSrc,opMen,opPlan,opNo,opChance,opWhen,opJoin,opAsk,opCancel,opStep,opPart,opDue,opSplit,opTake,opInvite,locked,enter,BASEK,baseCap,baseRoom,growCost,growNo,baseGrow,BASEN,BASEX,baseAt,bases,baseOf,baseRent,baseFair,baseNo,baseP,baseTalk,baseAsk,baseDeal,baseClose,baseBid,baseStep,pact,pass,hosts,abroad,guests,troop,recall,seenG,PMON,pleft,passFair,passUse,passNo,passP,passTalk,passAsk,passOpen,passDeal,SEE,sight,seen,clear,est,DUEN,DUEMAX,PTRY,noTerms,flip,isDemand,isYield,dueMax,claim,cedable,warEdge,talkEdge,termPts,peaceP,fitTerms,vsNo,askTerms,yieldTerms,aiTerms,counter,talk,openTalk,sameTerms,propose,conclude,cede,termText,warCost,built,SPCD,SPLUCK,spReady,spOf,TACS,TACP,versus,lvl,bslots,bcost,canRaise,raise,raze,BMAX,care,healing,wounded,TERM,partners,coRegs,coChance,coCost,coAsk,coSrc,aiders,aidSrc,aidMen,AIDSEA,RESP,RESN,ownSrc,aidCost,threat,aidChance,aidAsk,pledge,agg,M,ID,HOME,CAP0,CODES,ACT,newGame,load,rel,war,ally,nap,trade,friend,enemies,allies,vassals,alive,regs,nb,isSea,year,month,nm,resist,value,income,tCost,SKS,CIVS,has,opened,kitOf,learn,learnNo,teach,skf,atP,dfP,might,legKm,seaT,quota,draft,draftAll,draftCost,occupied,OCC,lawReq,setLaw,fort,fortCost,develop,devCost,strength,power,sim,movable,take,gather,strikeCost,strikeBase,forecast,attack,surrender,surrenderParts,capitulate,reach,move,arrive,turns,dist,overseas,marching,men,chance,price,can,act,answer,declare,peace,turnSteps,endTurn,refresh,check,fmt,aiAttack,aiMove,aiEcon,addRel,capture,GSLOT,LVX,gens,gname,ready,slots,genAt,guardOf,genMod,streak,STK,CATCH,FREE,KILL,used,jail,lost,prisoner,enlist,release,execute,worth,deal,dealP,haggle,dealStep,fund,TALKS,swaps,swap,genRisk,genMove,genBest,hire,recruit,scout,coal,coalLim,infl,coalStep,coalLeave,genArrive,movePlan,defNeed});
+Object.assign(WU,{train,labSpd,tTime,tLeft,laneOf,inLane,hitKm,seeL,heal,alarms,watch,readyStep,muster,RDY,seaTurns,onLand,HIT,EYE,fleetAt,fleetSeen,fleets,hunters,huntCost,huntOdds,huntNo,hunt,aiHunt,sail,landing,homeKm,farX,coast,crosses,lands,landSrc,farCut,LANDN,aiAttackG,moveSplit,BLOC,blocOf,sameBloc,member,mates,backers,blocId,blocNames,blocNew,blocJoin,blocOut,blocEnd,blocStep,rupture,quarrel,cracks,heat,addHeat,bigWar,inBigWar,bond,pull,blocCost,founders,blocNo,blocAct,joinP,inviteP,OPMAX,OPPIN,OPMIN,OPBAD,opAt,opNow,opSrc,opMen,opPlan,opNo,opChance,opWhen,opJoin,opAsk,opCancel,opStep,opPart,opDue,opSplit,opTake,opInvite,locked,enter,BASEK,baseCap,baseRoom,growCost,growNo,baseGrow,BASEN,BASEX,baseAt,bases,baseOf,baseRent,baseFair,baseNo,baseP,baseTalk,baseAsk,baseDeal,baseClose,baseBid,baseStep,pact,pass,hosts,abroad,guests,troop,recall,seenG,PMON,pleft,passFair,passUse,passNo,passP,passTalk,passAsk,passOpen,passDeal,SEE,sight,seen,clear,est,DUEN,DUEMAX,PTRY,noTerms,flip,isDemand,isYield,dueMax,claim,cedable,warEdge,talkEdge,termPts,peaceP,fitTerms,vsNo,askTerms,yieldTerms,aiTerms,counter,talk,openTalk,sameTerms,propose,conclude,cede,termText,warCost,built,SPCD,SPLUCK,spReady,spOf,TACS,TACP,versus,lvl,bslots,bcost,canRaise,raise,raze,BMAX,care,healing,wounded,TERM,partners,coRegs,coChance,coCost,coAsk,coSrc,aiders,aidSrc,aidMen,AIDSEA,RESP,RESN,ownSrc,aidCost,threat,aidChance,aidAsk,pledge,agg,M,ID,HOME,CAP0,CODES,ACT,newGame,load,rel,war,ally,nap,trade,friend,enemies,allies,vassals,alive,regs,nb,isSea,year,month,nm,resist,value,income,tCost,SKS,CIVS,has,opened,kitOf,learn,learnNo,teach,skf,atP,dfP,might,legKm,seaT,quota,draft,draftAll,draftCost,occupied,OCC,lawReq,setLaw,fort,fortCost,develop,devCost,strength,power,sim,movable,take,gather,strikeCost,strikeBase,forecast,attack,surrender,surrenderParts,capitulate,reach,move,arrive,turns,dist,overseas,marching,men,chance,price,can,act,answer,declare,peace,turnSteps,endTurn,refresh,check,fmt,aiAttack,aiMove,aiEcon,addRel,capture,GSLOT,LVX,gens,gname,ready,slots,genAt,guardOf,genMod,streak,STK,CATCH,FREE,KILL,used,jail,lost,prisoner,enlist,release,execute,worth,deal,dealP,haggle,dealStep,fund,TALKS,swaps,swap,genRisk,genMove,genBest,hire,recruit,scout,coal,coalLim,infl,coalStep,coalLeave,genArrive,movePlan,defNeed});
 })(globalThis);

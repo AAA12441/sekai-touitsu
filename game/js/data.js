@@ -20,8 +20,8 @@ COD コンゴ民主共和国 剛民 135 112 0/UGA ウガンダ 烏干 45 51 0/RW
 const POP=`西サハラ.6 グリーンランド.06 仏領ギアナ.3 ニューカレドニア.27 レユニオン.89 フォークランド.004 ジブラルタル.04`;
 const NAVY={USA:130,CHN:110,RUS:60,JPN:62,UK:42,FRA:42,IND:48,KOR:40,ITA:32,TUR:26,GER:20,ESP:20,TWN:20,AUS:18,CAN:14,BRA:14,GRE:14,EGY:14,IDN:14,PRK:14,NED:11,VIE:9,THA:9,PAK:10,SGP:9,IRN:12,ISR:9,SAU:9,NOR:8,DEN:7,SWE:8,POL:6,CHL:9,PER:7,ARG:7,MEX:7,MAS:7,PHL:6,COL:5,POR:6,ALG:8,MAR:6,UAE:6,RSA:5,FIN:4,BEL:3,NZL:3,BGD:5,MMR:4,LKA:3,NGA:3,QAT:3,OMA:3,KWT:2,VEN:3,ECU:3,ROM:3,BUL:2,HRV:2,AZE:2};
 // スキルマップ。攻撃・防御・速度の3つの枝に30個ずつ。1段目は1個、2〜10段目は左・中・右の3列、最後の11段目は2個。番号は上の段から、左から右へ数える
-// b:枝 y:段 x:横の位置(-1〜1) r:先に取るスキル(どれか1つ) c:費用のもと f:効果 g:印の絵 d:説明(効果から作る)
-const SKB={at:{n:'攻撃',g:'attack',d:'攻める力'},df:{n:'防御',g:'def',d:'守る力'},sp:{n:'速度',g:'move',d:'動く力'}},SKC=[0,100,250,300,400,500,650,800,1000,1200,1300,2200];
+// b:枝 y:段 x:横の位置(-1〜1) r:先に取るスキル(どれか1つ) c:費用のもと w:身につくまでの月数(研究所がないとき) f:効果 g:印の絵 d:説明(効果から作る)
+const SKB={at:{n:'攻撃',g:'attack',d:'攻める力'},df:{n:'防御',g:'def',d:'守る力'},sp:{n:'速度',g:'move',d:'動く力'}},SKW=[0,2,3,4,5,6,7,8,9,10,11,14],SKC=[0,100,250,300,400,500,650,800,1000,1200,1300,2200];
 // 効果の種類ごとの説明。× の付く効果(SKM)は掛け合わせ、ほかは足す
 const pc=v=>Math.round(v*100)+'%',up=v=>pc(v-1),SKE={at:v=>`攻撃の強さ+${up(v)}`,df:v=>`守りの強さ+${up(v)}`,pw:v=>`攻撃と守りの強さ+${up(v)}`,
  sg:v=>`攻めるとき、敵の砦と防衛施設の効果−${pc(v)}`,rg:v=>`攻めるとき、守りやすい地形の不利−${pc(v)}`,ap:v=>`平地と砂漠を攻めるとき、攻撃+${pc(v)}`,aw:v=>`森林・密林・山岳・寒冷地を攻めるとき、攻撃+${pc(v)}`,ac:v=>`都市を攻めるとき、攻撃+${pc(v)}`,aj:v=>`ほかの国と一緒に攻めるとき、攻撃+${pc(v)}`,fh:v=>`攻めるとき、戦いの初めに敵の${pc(v)}を倒す`,tw:v=>`戦術の相性で勝ったとき、攻撃がさらに+${pc(v)}`,tk:v=>`勝った戦いで、地域を占領できる確率+${pc(v)}`,sc:v=>`攻撃にかかる資金−${pc(v)}`,wr:v=>`戦争疲れのたまり方−${pc(v)}`,
@@ -31,7 +31,7 @@ const SK={};`at 突撃訓練 k_rush at:1.2|射撃訓練 k_fire at:1.12|陣地偵
 df 守備訓練 t_guard df:1.2|塹壕戦 layers df:1.12|応急手当 good md:.03|予備役 soldier dq:.05|陣地構築 building df:1.12|防弾装備 def ls:.02|築城術 develop fc:.15|障害物 nap df:1.12|救護班 wounded md:.03|倉庫網 produce uk:.05|縦深防御 front df:1.12|煙幕 tension ls:.02|市街防衛 t_city dc:.1|交差射撃 k_ambush df:1.12|野戦病院 hosp md:.04|沿岸監視 nation cd:.08|防空網 satellite df:1.12|退避訓練 move ls:.03|山地防衛 t_wild dw:.1|機動防御 endturn df:1.12|軍医学校 lab md:.05|徴兵事務 log dq:.1|要塞化 base df:1.12|要塞砲 fort fs:.4|沿岸防衛 t_sea cd:.12|反撃準備 attack df:1.12|損害軽減 t_supply ls:.03|国民防衛 t_people wr:.15,sr:10|鉄壁 capital df:1.25|不滅の軍 general df:1.25,ls:.03
 sp 行軍訓練 move kmx:1.2|先手 k_rush pw:1.06|船舶徴用 produce ld:.1|道路整備 develop dv:.15|自動車化 t_supply kmx:1.1|海上護衛 def cv:.3|貿易路 trade td:.1|先制 k_ambush pw:1.07|海上輸送 t_sea sea:1|現地調達 economy sc:.08|鉄道網 front kmx:1.15|沿岸哨戒 nation hn:1.3|偵察網 satellite ey:1|機動戦 t_plain pw:1.07|上陸訓練 t_guard ld:.2|長距離行軍 diplomacy far:.15|夜間行軍 tension kmx:1.25|洋上補給 aid far:.15|通商協定 money td:.1|高速機動 t_assault pw:1.07|広域哨戒 coalition hr:500|補給基地 base sc:.08|無線連絡 call pw:1.07|上陸作戦 capture ld:.25|長距離遠征 good far:.2|電撃機動 attack pw:1.08|急速迎撃 declare hn:2,hi:1|情報網 research ey:1|神速 endturn kmx:1.55|世界展開 war pw:1.1,far:.1`.split('\n').forEach(l=>{const b=l.slice(0,2);l.slice(3).split('|').forEach((q,i)=>{const[n,g,f]=q.split(' '),y=i?i>27?11:2+Math.floor((i-1)/3):1,x=!i?0:y>10?(i===28?-.5:.5):(i-1)%3-1,id=k=>b+k;
  const r=!i?[]:y===2?[id(1)]:y===11?(i===28?[26,27]:[27,28]).map(id):[id(i-2)];if(y===5&&x)r.push(id(i-2-x));if(y===8&&!x)r.push(id(i-3),id(i-1)); // 5段目は中の列から左右へ、8段目は左右から中の列へも進める
- const F=Object.fromEntries(f.split(',').map(e=>e.split(':')).map(([a,v])=>[a,+v]));SK[id(i+1)]={n,g,b,x,y,r,f:F,c:SKC[y],d:Object.keys(F).map(k=>SKE[k](F[k])).join('。')}})});
+ const F=Object.fromEntries(f.split(',').map(e=>e.split(':')).map(([a,v])=>[a,+v]));SK[id(i+1)]={n,g,b,x,y,r,f:F,c:SKC[y],w:SKW[y],d:Object.keys(F).map(k=>SKE[k](F[k])).join('。')}})});
 // 軍の練度(第1〜第6)から、はじめに持つスキルを決める。古い保存データの兵器の世代も、これで直す。[左の列の段, 中と右の列の段]まで持つ
 const SKG=[null,[0,0],[2,2],[6,3],[8,5],[10,8],[11,11]],skillsAt=g=>Object.keys(SK).filter(k=>SK[k].y<=SKG[Math.max(1,Math.min(6,g))][SK[k].x<0?0:1]);
 const TERR={p:['平地',1],f:['森林',1.12],m:['山岳',1.35],d:['砂漠',1.05],j:['密林',1.25],a:['寒冷地',1.2],c:['都市',1.3]}; // 名前,守り倍率
@@ -39,7 +39,7 @@ const LAW=[{n:'志願制',r:.006,i:1,t:0},{n:'限定徴兵',r:.02,i:.97,t:10},{n
 const POL={women:{n:'女性の労働参加',d:'徴兵による収入減を半分にする。毎月の費用は収入の3%',c:.03},colony:{n:'占領地での募兵',d:'戦争が続いている占領地の徴兵枠を2倍にする。毎月の費用は収入の2%',c:.02},moral:{n:'士気高揚',d:'自国の抵抗意識+10、志願者+10%。毎月の費用は収入の5%',c:.05}};
 const CIV={ind:{n:'工業技術',d:'1段階ごとに収入+8%'},gov:{n:'占領統治',d:'占領地は収入が2割少ない。1段階ごとにその差が縮まる'},sat:{n:'衛星技術',d:'敵地の兵力が見える範囲が広がる'}};
 // 地域に建てる建物。3段階まで。c:1段階目の費用
-const BLD={def:{n:'防衛施設',d:'守る側の強さ+8%。砲撃でも弱まらない',c:900},hosp:{n:'病院',d:'負傷兵の毎月の復帰+10%。隣の自国の地域にも届く',c:700},brk:{n:'兵舎',d:'徴兵できる人数+15%',c:600},fac:{n:'工場',d:'毎月の収入+50',c:800},lab:{n:'研究所',d:'スキルと国の技術の費用が下がる。多く建てるほど伸びは小さい',c:900}};
+const BLD={def:{n:'防衛施設',d:'守る側の強さ+8%。砲撃でも弱まらない',c:900},hosp:{n:'病院',d:'負傷兵の毎月の復帰+10%。隣の自国の地域にも届く',c:700},brk:{n:'兵舎',d:'徴兵できる人数+15%',c:600},fac:{n:'工場',d:'毎月の収入+50',c:800},lab:{n:'研究所',d:'スキルと国の技術が早く身につく。多く建てるほど伸びは小さい',c:900}};
 // sp,sd:その戦術が得意な将軍の必殺技。効果は engine.js の spEff
 // 戦術。じゃんけんのように、beat の戦術に勝つ。win:相手を破ったときの言い方
 const TAC={rush:{n:'突撃',beat:'fire',win:'一気に間合いを詰め、砲を黙らせた',sp:'電撃戦',sd:'攻撃+40%'},fire:{n:'砲撃',beat:'ambush',win:'隠れ場所ごと吹き飛ばした',sp:'集中砲火',sd:'開戦と同時に敵の15%を倒す'},ambush:{n:'伏兵',beat:'rush',win:'突っ込んできた敵を囲んだ',sp:'包囲殲滅',sd:'受ける攻撃−30%'}};
