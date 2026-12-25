@@ -18,11 +18,11 @@ const turn=d=>d-Math.round(d/360)*360,xl=Math.min(...abox.map(b=>b[0])),xr=Math.
 const MODES=['国別','友好','人口','視界','陣営'],BCOL=['#3f6f9b','#a8442e','#5d8442','#7d5a94','#c08a2e']; // BCOL:陣営の色
 const COL={me:'#d9b24a',foe:'#a93222',fr:'#4d7a99',mid:'#b9b292',good:'#5b8a55',bad:'#b06a3a',few:'#c6bf9f',many:'#2f4a3a',see:'#9aa67c',hid:'#41463d',lone:'#e8d48a'};
 // 表示ごとの凡例。[名前,色]
-const legend=()=>{const S=WU.S;return!S||!V.mode?[]:V.mode===1?[['自国',COL.me],['味方',COL.fr],['交戦中',COL.foe],['仲がよい',COL.good],['ふつう',COL.mid],['仲が悪い',COL.bad]]:V.mode===2?[['人口が多い',COL.many],['中くらい',mix(COL.few,COL.many,.5)],['人口が少ない',COL.few]]:V.mode===3?[['自国',COL.me],['味方',COL.fr],['兵力が見える',COL.see],['見えない',COL.hid]]:[...S.bl.map(b=>[b.n,BCOL[b.c]]),...(WU.blocOf(S.me)?[]:[['自国',COL.lone]]),['陣営に入っていない',COL.mid]]};
+const legend=()=>{const S=WU.S;return!S||!V.mode?[]:V.mode===1?[['自国',COL.me],['味方',COL.fr],['交戦中',COL.foe],['仲がよい',COL.good],['ふつう',COL.mid],['仲が悪い',COL.bad]]:V.mode===2?[['人口が多い',COL.many],['中くらい',mix(COL.few,COL.many,.5)],['人口が少ない',COL.few]]:V.mode===3?[['自国',COL.me],['味方',COL.fr],['兵力が見える',COL.see],['見えない',COL.hid]]:[...S.bl.flatMap(b=>[[b.n,BCOL[b.c]],...(WU.joiners(b).length?[['その側の参戦国',mix(BCOL[b.c],'#ffffff',.42)]]:[])]),...(WU.sideOf(S.me)?[]:[['自国',COL.lone]]),['陣営に入っていない',COL.mid]]};
 const mix=(a,b,t)=>{const h=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),p=h(a),q=h(b);return`rgb(${p.map((v,i)=>Math.round(v+(q[i]-v)*t))})`};
 function color(i){const S=WU.S,r=S?S.R[i]:{o:M[i].o,pop:1},o=r.o;if(!S||V.mode===0)return WU.NAT[o][2];
  if(V.mode===1){if(o===S.me)return COL.me;if(WU.war(o,S.me))return COL.foe;if(WU.friend(o,S.me))return COL.fr;const v=WU.rel(o,S.me);return v>=0?mix(COL.mid,COL.good,Math.min(1,v/70)):mix(COL.mid,COL.bad,Math.min(1,-v/60))}
- if(V.mode===4){const b=WU.blocOf(o);return b?BCOL[b.c]:o===S.me?COL.lone:COL.mid}
+ if(V.mode===4){const b=WU.blocOf(o),w=WU.sideOf(o);return w&&w!==b?mix(BCOL[w.c],'#ffffff',.42):b?BCOL[b.c]:o===S.me?COL.lone:COL.mid}
  if(V.mode===3)return o===S.me?COL.me:WU.friend(o,S.me)?COL.fr:WU.seen(S.me,i)?COL.see:COL.hid;
  return mix(COL.few,COL.many,Math.min(1,Math.log10(1+r.pop*4)/2.3))}
 // 海のマス目。1マスの大きさは地図の座標で10・5・2.5の3段階で、拡大すると細かくなる。陸はあとから上に塗るので、海だけに見える
@@ -68,14 +68,14 @@ const sx=x=>turn(x-V.x)*V.z+W/2,sy=y=>(y-V.y)*V.z+H/2;
 const bare=()=>P.size===1&&(Math.abs(turn(V.x-base.x))*V.z+W/2>base.w*V.z/base.z/2||Math.abs(V.y-base.y)*V.z+H/2>base.h*V.z/base.z/2);
 function draw(){raf=0;if(!W)return;if(!base||(dirty&&!moving)||bare())drawBase();cx.setTransform(dp,0,0,dp,0,0);cx.fillStyle='#1b2f2f';cx.fillRect(0,0,W,H);const k=V.z/base.z;cx.drawImage(off,W/2+turn(base.x-V.x)*V.z-base.w*k/2,H/2+(base.y-V.y)*V.z-base.h*k/2,base.w*k,base.h*k);
  const S=WU.S;if(!S)return;
- const ring=(i,col,lw,dash)=>{cx.save();cx.translate(W/2,H/2);cx.scale(V.z,V.z);cx.translate(turn(M[i].x-V.x)-M[i].x,-V.y);cx.strokeStyle=col;cx.lineWidth=lw*2/V.z;if(dash)cx.setLineDash([6/V.z,5/V.z]);cx.stroke(shape(i));cx.restore()};
- if(V.sel>=0)ring(V.sel,'#e2331d',2.6);
+ const ring=(i,col,lw)=>{cx.save();cx.translate(W/2,H/2);cx.scale(V.z,V.z);cx.translate(turn(M[i].x-V.x)-M[i].x,-V.y);cx.strokeStyle=col;cx.lineWidth=lw*2/V.z;cx.stroke(shape(i));cx.restore()};
+ if(V.sel>=0)ring(V.sel,'#e2331d',2.6);if(V.at)ring(V.at[2],'#ffe59a',2.6); // V.at:選んだ船団の [x,y,行き先の地域]
  // 矢印。to:行き先が複数のとき。なければ、選んだ地域へ向かう
  const arrow=(x,y,u,v,col,lw=5)=>{const a=Math.atan2(v-y,u-x),L=Math.hypot(u-x,v-y),e=Math.max(10,L-14);cx.strokeStyle=cx.fillStyle=col;cx.lineWidth=lw;cx.lineCap='round';cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+Math.cos(a)*(e-8),y+Math.sin(a)*(e-8));cx.stroke();cx.beginPath();cx.moveTo(x+Math.cos(a)*(e+4),y+Math.sin(a)*(e+4));for(const s of[2.5,-2.5])cx.lineTo(x+Math.cos(a)*(e+4)+Math.cos(a+s)*17,y+Math.sin(a)*(e+4)+Math.sin(a+s)*17);cx.fill()};
  if(V.src&&V.sel>=0)for(const[i,t]of V.src.flatMap(i=>(V.to||[V.sel]).map(t=>[i,t]))){const u=sx(M[t].x),v=sy(M[t].y),x=u+turn(M[i].x-M[t].x)*V.z,y=sy(M[i].y);arrow(x,y,u,v,S.R[i].o===S.me||WU.troop(i,S.me).m?'#e2331d':'#2f6f9a')}
- if(V.to&&V.nx){const[i,t]=V.nx,u=sx(M[t].x),v=sy(M[t].y);cx.save();cx.setLineDash([9,9]);arrow(u+turn(M[i].x-M[t].x)*V.z,sy(M[i].y),u,v,'#e8b53c',4);cx.restore()} // 進軍:手前の地域から、着いたあとに攻める地域へ
+ if(V.to&&V.nx){const[i,t]=V.nx,u=sx(M[t].x),v=sy(M[t].y);cx.save();arrow(u+turn(M[i].x-M[t].x)*V.z,sy(M[i].y),u,v,'#e8b53c',4);cx.restore()} // 進軍:手前の地域から、着いたあとに攻める地域へ
  if(V.at){const u=sx(V.at[0]),v=sy(V.at[1]);for(const i of V.src||[])arrow(u+turn(M[i].x-V.at[0])*V.z,sy(M[i].y),u,v,'#e2331d',2)} // 迎撃:出す地域から船団へ
- for(const o of S.jo)if(o.i!==V.sel)ring(o.i,'#e8b53c',2.2,true); // 共同作戦の目標
+ for(const o of S.jo)if(o.i!==V.sel)ring(o.i,'#e8b53c',2.2); // 共同作戦の目標
  labels(S)}
 // 砦と建物と海外基地の小さな印。段階は下の点の数。基地の色は、置いた国に合わせる
 const chipG={},chipP=k=>chipG[k]||(chipG[k]=new Path2D(WU.GLYPH[k]));
@@ -96,12 +96,12 @@ function armies(S,hit,box,at){if(V.z<9)return;const by=new Map();for(const g of 
    cx.fillStyle=bg;cx.strokeStyle='#e8b53c';cx.lineWidth=1.5;cx.beginPath();cx.roundRect(x-w/2,t,w,17,8.5);cx.fill();cx.stroke();const f=flagOf(g.n);if(f.complete&&f.naturalWidth)cx.drawImage(f,x-w/2+7,t+4,12,9);cx.strokeStyle='#0008';cx.lineWidth=.7;cx.strokeRect(x-w/2+7,t+4,12,9);cx.fillStyle=ink;cx.fillText(s,x+9,t+9.5);t+=19}
   if(a)at.set(i,[a[0],t])}}
 let vis=[];
-// 海の上の船団。国旗と人数の札と、行き先までの点線。重なるときは下へずらす。marks:押せる札の [船団,x,y]
+// 海の上の船団。国旗と人数の札と、行き先の向きを指す三角。行き先そのものは、札を押したときに囲む。重なるときは下へずらす。marks:押せる札の [船団,x,y]
 let marks=[];
 function convoys(S,box){marks=[];const hit=a=>box.some(b=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1]);
  for(const{f,at}of fl.slice().sort((a,b)=>WU.war(b.f.n,S.me)-WU.war(a.f.n,S.me)||b.f.m-a.f.m)){if(!S.mv.includes(f))continue;const x=sx(at[0]),y=sy(at[1]);if(x<-30||y<40||x>W+30||y>H-40)continue;
   const s=WU.man(f.m),[bg,ink]=tone(f.n,S);cx.font='600 13px Oswald,"Zen Kaku Gothic New",sans-serif';const w=cx.measureText(s).width+34;let t=y-10;for(let k=0;k<6&&hit([x-w/2,t,x+w/2,t+21]);k++)t+=23;
-  cx.strokeStyle=WU.war(f.n,S.me)?'#ff8a70':'#ffe59a';cx.lineWidth=2;cx.setLineDash([5,5]);cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+turn(M[f.j].x-at[0])*V.z,sy(M[f.j].y));cx.stroke();cx.setLineDash([]);
+  {const a=Math.atan2(M[f.j].y-at[1],turn(M[f.j].x-at[0])),c=Math.cos(a),n=Math.sin(a),r=Math.min((w/2+4)/Math.max(Math.abs(c),.01),12/Math.max(Math.abs(n),.01)),p=(d,e)=>[x+c*d-n*e,t+10.5+n*d+c*e];cx.fillStyle=WU.war(f.n,S.me)?'#ff8a70':'#ffe59a';cx.strokeStyle='#0c0e0a';cx.lineWidth=1;cx.beginPath();cx.moveTo(...p(r+13,0));cx.lineTo(...p(r+2,7));cx.lineTo(...p(r+2,-7));cx.closePath();cx.fill();cx.stroke()}
   box.push([x-w/2-2,t-2,x+w/2+2,t+24]);marks.push([f,x,t+10]);cx.fillStyle=bg;cx.strokeStyle='#fff';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(x-w/2-5,t);cx.lineTo(x+w/2+5,t);cx.lineTo(x+w/2-3,t+21);cx.lineTo(x-w/2+3,t+21);cx.closePath();cx.fill();cx.stroke();
   const g=flagOf(f.n);if(g.complete&&g.naturalWidth)cx.drawImage(g,x-w/2+6,t+5,14,10.5);cx.fillStyle=ink;cx.fillText(s,x+9,t+11)}}
 const fleetHit=(px,py)=>{let b=null,d=24;for(const[f,x,y]of marks){const q=Math.max(Math.abs(px-x)-14,0)+Math.abs(py-y);if(q<d){d=q;b=f}}return b};
