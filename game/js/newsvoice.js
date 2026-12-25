@@ -1,6 +1,6 @@
 // 新聞の「街の声」を選ぶ。声の一覧は newslines.js。立場が片寄らないように選び、名前は載せず、地域と仕事だけを添える
 (function(G){'use strict';const WU=G.WU,{M,nm}=WU,N=WU.news,T=N.lines,S=()=>WU.S,me=()=>WU.S.me,P=i=>M[i].n;
-const LAST=['hawk','dove','tired','life'],KIND=['kid','wry','troop','trade'],mod=(a,n)=>((a%n)+n)%n,code=x=>[...x].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7)>>>1,big=(L,n=8)=>L.slice().sort((a,b)=>M[b].v-M[a].v).slice(0,n),was=c=>M.map((_,i)=>i).filter(i=>S().own0[i]===c);
+const LAST=['hawk','dove','tired','life'],KIND=['kid','wry','troop','trade'],mod=(a,n)=>((a%n)+n)%n,code=x=>[...x].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7)>>>1,big=(L,n=8)=>L.slice().sort((a,b)=>M[b].v-M[a].v).slice(0,n),own=f=>M.map((_,i)=>i).filter(f),was=c=>{const L=own(i=>S().own0[i]===c);return L.length?L:own(i=>M[i].o===c)}; // was:c のもとの領土。滅んで名義がすべて移った国は、はじめの地図で決める
 /* 一覧 L から、k 回目の声を選ぶ。一回りするまで同じ声は出ない。off:国ごとのずれ used:もう出た人。決まった話し手が重なるときは、次の声にする */
 function line(L,k,off,used){const at=j=>L[mod(k-1+off+j,L.length)].split('|');for(let j=0;used&&j<L.length;j++){const x=at(j);if(!x[1]||x[1]==='親'||x[1]==='子'||!used.has(x[1]))return x}return at(0)}
 // 選んだ声に、話す人を添える。v:文の中の {F} などに入れる名前
