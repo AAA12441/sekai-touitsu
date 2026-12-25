@@ -2,7 +2,7 @@
 
 現代の軍を率いて戦う、スマホ縦画面のターン制戦略ゲームです。2027年、戦争も同盟もない平和な世界から、197の国と地域の1つを選んで世界統一を目指します。
 
-- 都道府県や州まで分かれた829地域の世界地図
+- 都道府県・州・県・都市まで分かれた1865地域の世界地図
 - 隣り合う自国の複数の地域からの合同出兵と、同盟国との出兵交渉
 - 同盟国と月を決めて同じ地域を攻める「共同作戦」。別々の側から攻めると挟み撃ちになり、取った土地と賠償金は活躍に応じて分ける。同盟国から誘われることもある
 - 海に面した地域どうしなら、隣に領土がなくても海を渡って攻められる。遠いほど攻撃が弱まる。コンピューターの国も同じ
@@ -60,7 +60,7 @@
 - バージョン:タイトル画面と「国勢」の設定に表示する。公開する変更のたびに `game/js/version.js` の番号と更新日を書き換える(機能の追加は2つ目、直しだけなら3つ目の数字を上げる)
 - 画面だけの設定(案内を出したか)は、保存データとは別に、端末の `sekai2027ui` に置く。保存データは、1つ目が `sekai2027`、2つ目と3つ目が `sekai2027-2` と `sekai2027-3`
 - テスト:`node --test tools/test.js`
-- 地図の作り直し:`node tools/buildmap.js <Natural Earth のデータを置いたフォルダ>`(`ne_10m_admin_1_states_provinces.geojson` を `admin1.geojson`、`ne_50m_lakes.geojson` を `lakes.geojson` という名前で置く)
+- 地図の作り直し:`node tools/buildmap.js <Natural Earth のデータを置いたフォルダ>`(`ne_10m_admin_1_states_provinces.geojson` を `admin1.geojson`、`ne_50m_lakes.geojson` を `lakes.geojson`、`ne_10m_populated_places.geojson` を `places.geojson` という名前で置く)。国の中の区切りは `tools/regions-modern.js` と、広すぎる地域を州や都市に分ける `tools/regions-split.js` で決める
 - 制作の元になった指示:[制作プロンプト.md](制作プロンプト.md)
 
 ## 注意
