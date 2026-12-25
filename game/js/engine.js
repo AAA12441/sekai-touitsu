@@ -66,8 +66,9 @@ function income(n){const x=S.N[n];let g=0;for(const i of regs(n))g+=value(i)*150
  return{base,trade:tr,trib:tb,up,pol:pc,rep,bas,net:base+tr+tb-up-pc+rep+bas}}
 /* ---- スキル ---- */
 // S.N[n].sk={取ったスキル:1}。国の技術(工業・占領統治・衛星)は S.N[n].rs の段階
-// どちらも資金だけで取る。経済力の大きい国ほど高く、研究所が多いほど安い
-const SKP=2.3,SKV=.8,labCut=n=>1/(1+.06*Math.sqrt(regs(n).reduce((a,k)=>a+lvl(k,'lab'),0))),skRate=n=>SKP*(S.N[n].v||.1)**SKV*labCut(n),tBase=(n,c)=>{if(SK[c])return has(n,c)?0:SK[c].c;const l=S.N[n].rs[c]+1;return l>5?0:80*l*l+60},tCost=(n,c)=>{const b=tBase(n,c);return b&&Math.max(10,Math.round(b*skRate(n)/10)*10)};
+// どちらも資金だけで取る。開始時の経済力(V0)が大きい国ほど高く、研究所が多いほど安い。領土が増えたり減ったりしても変わらない
+const V0={};for(const r of M)V0[r.o]=(V0[r.o]||0)+r.v;
+const SKP=2.3,SKV=.8,labCut=n=>1/(1+.06*Math.sqrt(regs(n).reduce((a,k)=>a+lvl(k,'lab'),0))),skRate=n=>SKP*(V0[n]||.1)**SKV*labCut(n),tBase=(n,c)=>{if(SK[c])return has(n,c)?0:SK[c].c;const l=S.N[n].rs[c]+1;return l>5?0:80*l*l+60},tCost=(n,c)=>{const b=tBase(n,c);return b&&Math.max(10,Math.round(b*skRate(n)/10)*10)};
 const has=(n,k)=>!!S.N[n].sk[k],opened=(n,k)=>!SK[k].r.length||SK[k].r.some(q=>has(n,q));
 // 取れない理由。取れるなら空の文字
 function learnNo(n,c){const x=S.N[n],p=tCost(n,c);return!p?SK[c]?'取得済み':'完了':SK[c]&&!opened(n,c)?'先に上のスキルが必要':x.mo<p?'資金が足りない':''}
@@ -1081,7 +1082,7 @@ function aiEcon2(){const me=S.me,x=S.N[me],l=x.law;aiEcon(me);x.law=l}
 // 練度 g の国が、はじめに持つスキル。海軍の強い国は海上輸送も持つ
 const skillsOf=(n,g)=>Object.fromEntries([...skillsAt(g),...(WU.NAVY[n]>=25?['sp3','sp6','sp9']:[])].map(k=>[k,1]));
 // 装備があったころ(v1.49.0まで)の保存データを、スキルに直す。兵器の世代の平均から持っているスキルを決め、装備と注文は消し、途中の研究は資金に直す
-function toSkills(o){const C=['inf','at','art','arm','ftr','bmb','aa','nav'];for(const n in o.N){const x=o.N[n],g=Math.round(C.reduce((a,c)=>a+(x.rs[c]||1),0)/C.length);x.sk=skillsOf(n,g);x.mo+=Math.round((Object.values(x.pr||{}).reduce((a,b)=>a+b,0)+(x.save||0))*SKP*(x.v||.1)**SKV);x.sv=0;x.rs={ind:x.rs.ind,gov:x.rs.gov,sat:x.rs.sat};x.cur=null;for(const k of['q','cr','pr','save','bank','rp'])delete x[k]}
+function toSkills(o){const C=['inf','at','art','arm','ftr','bmb','aa','nav'];for(const n in o.N){const x=o.N[n],g=Math.round(C.reduce((a,c)=>a+(x.rs[c]||1),0)/C.length);x.sk=skillsOf(n,g);x.mo+=Math.round((Object.values(x.pr||{}).reduce((a,b)=>a+b,0)+(x.save||0))*SKP*(V0[n]||.1)**SKV);x.sv=0;x.rs={ind:x.rs.ind,gov:x.rs.gov,sat:x.rs.sat};x.cur=null;for(const k of['q','cr','pr','save','bank','rp'])delete x[k]}
  o.mv=(o.mv||[]).filter(f=>f.m>0);o.gs=o.gs.filter(g=>g.m>0);for(const r of[...o.R,...o.mv,...o.gs]){delete r.e;delete r.fe}o.auto.res=false;o.old=1}
 // 古い保存データを今の形に合わせる。建物・戦死・負傷の記録を足し、なくなった反乱度を消す
 const fill=o=>{o.bl=o.bl||[];o.bh=o.bh||{};o.bw=o.bw||{};o.ws=o.ws||{};o.nw=o.nw||[];o.due=o.due||[];o.gs=o.gs||[];o.ps=o.ps||{};o.jo=o.jo||[];o.bs=o.bs||[];o.rd=o.rd||{};o.wt=o.wt||null;o.js=o.js||{};o.jl=o.jl||[];o.dd=o.dd||0;for(const r of o.R){delete r.u;r.b=r.b||{};for(const k in r.b)if(!BLD[k])delete r.b[k];r.w=r.w||0;r.od=r.od||0}
