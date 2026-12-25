@@ -14,7 +14,7 @@ WU.playBattle=(r,done)=>{const S=WU.S,meA=r.a===S.me,L=meA?r.a:r.d,Rn=meA?r.d:r.
  const cutX=k=>{cutE&&cutE.remove();cutE=null;if(!k)return;const m=(k==='a')===meA;cutE=document.createElement('div');cutE.className='cut '+(m?'':'en ')+(tac['b'+k]?'big':'');cutE.innerHTML=`<div>${WU.face(gen[k].c,gen[k].x)}<p><small>${m?'':'敵将 '}${gen[k].nm}</small>${tac['b'+k]?'<em>大成功</em>':''}<strong>${WU.TAC[tac['s'+k]].sp}</strong></p></div>`;el.append(cutE);WU.snd.play('general')};
  const N=r.rounds.length-1,D=Math.max(6.5,Math.min(11,N*.85));
  WU.snd.bgm('battle');WU.snd.play('charge');
- const view=WU.battleScene(cv,{t:T,seed:r.t,sea:r.sea,navy:r.sea&&!!WU.S.N[r.a].sk.sp2,atkL:meA,col:[col(L),col(Rn)],kit:kits,men:[r.rounds[0][li],r.rounds[0][ri]],took:r.took,calm});
+ const view=WU.battleScene(cv,{t:T,seed:r.t,sea:r.sea,navy:r.sea&&!!WU.S.N[r.a].sk.sp9,atkL:meA,col:[col(L),col(Rn)],kit:kits,men:[r.rounds[0][li],r.rounds[0][ri]],took:r.took,calm});
  function frame(now){if(el.hidden)return;const dt=Math.max(0,Math.min(.15,(now-last)/1000));last=now;const wait=!over&&t<D&&ct<cuts.length*CUT;if(wait){const i=Math.floor(ct/CUT);if(i!==ci)cutX(cuts[ci=i]);ct+=dt*Math.min(2,sp)}else{if(cutE)cutX();if(!over)t+=dt*sp}const p=N?Math.min(1,t/D):1,f=p*N,i=Math.min(N,Math.floor(f)),k=f-i,A=r.rounds[i],B=r.rounds[Math.min(N,i+1)],v=(j)=>A[j]+(B[j]-A[j])*k;
   const ml=v(li),mr=v(ri),pl=v(2+li),prr=v(2+ri);bl.textContent=WU.fmt(ml);br.textContent=WU.fmt(mr);
   let fr=.5+(pl-prr)*.55;if(!over&&!calm)fr+=Math.sin(t*3.1)*.035+Math.sin(t*7.3)*.018;const winL=(r.win&&meA)||(!r.win&&!meA);if(over)fr=winL?.86:.14;fr=Math.max(.12,Math.min(.88,fr));tg.style.width=fr*100+'%';
