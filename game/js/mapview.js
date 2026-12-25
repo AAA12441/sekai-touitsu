@@ -99,7 +99,7 @@ let vis=[];
 let marks=[];
 function convoys(S,box){marks=[];const hit=a=>box.some(b=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1]);
  for(const{f,at}of fl.slice().sort((a,b)=>WU.war(b.f.n,S.me)-WU.war(a.f.n,S.me)||b.f.m-a.f.m)){if(!S.mv.includes(f))continue;const x=sx(at[0]),y=sy(at[1]);if(x<-30||y<40||x>W+30||y>H-40)continue;
-  const s=f.m?WU.man(f.m):'装備',[bg,ink]=tone(f.n,S);cx.font='600 13px Oswald,"Zen Kaku Gothic New",sans-serif';const w=cx.measureText(s).width+34;let t=y-10;for(let k=0;k<6&&hit([x-w/2,t,x+w/2,t+21]);k++)t+=23;
+  const s=WU.man(f.m),[bg,ink]=tone(f.n,S);cx.font='600 13px Oswald,"Zen Kaku Gothic New",sans-serif';const w=cx.measureText(s).width+34;let t=y-10;for(let k=0;k<6&&hit([x-w/2,t,x+w/2,t+21]);k++)t+=23;
   cx.strokeStyle=WU.war(f.n,S.me)?'#ff8a70':'#ffe59a';cx.lineWidth=2;cx.setLineDash([5,5]);cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+turn(M[f.j].x-at[0])*V.z,sy(M[f.j].y));cx.stroke();cx.setLineDash([]);
   box.push([x-w/2-2,t-2,x+w/2+2,t+24]);marks.push([f,x,t+10]);cx.fillStyle=bg;cx.strokeStyle='#fff';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(x-w/2-5,t);cx.lineTo(x+w/2+5,t);cx.lineTo(x+w/2-3,t+21);cx.lineTo(x-w/2+3,t+21);cx.closePath();cx.fill();cx.stroke();
   const g=flagOf(f.n);if(g.complete&&g.naturalWidth)cx.drawImage(g,x-w/2+6,t+5,14,10.5);cx.fillStyle=ink;cx.fillText(s,x+9,t+11)}}

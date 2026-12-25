@@ -85,6 +85,6 @@ const SFX={
 };
 const all={};for(const k in BGM)all[k]=song(BGM[k]);for(const k in JIN)all[k]=song(JIN[k]);Object.assign(all,SFX);
 // 月の報告で鳴らす音を、自国に関わる出来事の重さで1つ選ぶ
-WU.newsSound=(rep,me)=>{const L=rep.filter(l=>l.w.includes(me)).map(l=>l.x),has=r=>L.some(x=>r.test(x));return!rep.length?null:has(/宣戦布告|交戦状態になった|大戦に突入した/)?'declare':has(/奪われた|の手に落ちた|戦死した|に捕らえられた|資金が尽き|同盟が破れた|警戒を強めている|亀裂が深まって|仲違い|脱退した|消滅した|を解散した|包囲網を結んだ|国境近くに軍を集めている|戦いの準備を始めた/)?'bad':has(/講和した|に降伏した|同盟を結んだ|を結成した|に加わった/)?'pact':has(/研究完了/)?'found':'news'};
+WU.newsSound=(rep,me)=>{const L=rep.filter(l=>l.w.includes(me)).map(l=>l.x),has=r=>L.some(x=>r.test(x));return!rep.length?null:has(/宣戦布告|交戦状態になった|大戦に突入した/)?'declare':has(/奪われた|の手に落ちた|戦死した|に捕らえられた|資金が尽き|同盟が破れた|警戒を強めている|亀裂が深まって|仲違い|脱退した|消滅した|を解散した|包囲網を結んだ|国境近くに軍を集めている|戦いの準備を始めた/)?'bad':has(/講和した|に降伏した|同盟を結んだ|を結成した|に加わった/)?'pact':has(/スキル/)?'found':'news'};
 WU.score={all,bgm:Object.keys(BGM),jin:Object.keys(JIN),sfx:Object.keys(SFX),defs:{...BGM,...JIN},midi,chord};
 })(globalThis);

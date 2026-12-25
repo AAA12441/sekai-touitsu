@@ -128,11 +128,11 @@ function book(el,snd,now=0){const A=el.querySelector('.np'),P=[...A.querySelecto
 function draw(el,a){paper(el);for(const c of el.querySelectorAll('.pic'))photo(c,JSON.parse(c.dataset.p));const m=el.querySelector('.mapc');if(m)WU.map.print(m,a.map)}
 // 新聞紙の地。細かい斑と繊維を1度だけ描いて、敷きつめる
 let tex='';function paper(el){if(!tex){const c=document.createElement('canvas'),x=c.getContext('2d'),n=180;c.width=c.height=n;let s=7;const r=()=>(s=Math.imul(s,1664525)+1013904223|0,(s>>>0)/4294967296);for(let k=0;k<5200;k++){x.fillStyle=r()<.55?`rgba(70,60,40,${r()*.07})`:`rgba(255,255,250,${r()*.22})`;x.fillRect(r()*n|0,r()*n|0,1+r()*1.6,1+r()*1.3)}for(let k=0;k<60;k++){const a=r()*7,X=r()*n,Y=r()*n,l=3+r()*8;x.strokeStyle=`rgba(80,66,40,${.05+r()*.1})`;x.lineWidth=.6;x.beginPath();x.moveTo(X,Y);x.quadraticCurveTo(X+Math.cos(a)*l*.6,Y+Math.sin(a)*l*.3,X+Math.cos(a)*l,Y+Math.sin(a)*l);x.stroke()}tex=`url(${c.toDataURL()})`}el.querySelector('.np').parentNode.style.setProperty('--tx',tex)}
-/* 戦闘画面の舞台を、音を止めて少しだけ進めた1枚を使う。装備は、自国から見える部隊の分だけを写す。小さめに撮って引き伸ばし、網点で刷る
+/* 戦闘画面の舞台を、音を止めて少しだけ進めた1枚を使う。車両や航空機は、その国のスキルに合わせて出す。小さめに撮って引き伸ばし、網点で刷る
  p:go 前線へ向かう部隊 calm 静かな前線 war 戦い won 旗を立てた自軍 lost 敵の旗 */
 const ZOOM=.6;
 function photo(cv,a){const s=S(),n=a.n||me(),foe=a.foe,R=WU.regs(n),near=R.find(i=>WU.nb(i).some(j=>s.R[j].o===foe)),i=a.i>=0?a.i:near??(s.N[n].cap>=0?s.N[n].cap:M.findIndex((r,j)=>s.own0[j]===n));
- const kit=c=>{const by={};for(const j of WU.regs(c))if(WU.seen(me(),j))for(const k in s.R[j].e)if(!k.startsWith('nav')){const g=k.slice(0,-1),x=by[g]=by[g]||[g,1,0];x[1]=Math.max(x[1],+k.slice(-1));x[2]+=s.R[j].e[k]}return[['inf',s.N[c].rs.inf,1],...Object.values(by).filter(x=>x[2]>0)]};
+ const kit=WU.kitOf;
  const alone=a.p==='go'||a.p==='calm',end=a.p==='won'||a.p==='lost',won=a.p!=='lost',out=WU.snd.out,w=cv.clientWidth,h=cv.clientHeight,t=document.createElement('canvas');if(!w||!h)return;t.style.cssText=`position:absolute;visibility:hidden;left:0;top:0;width:${w*ZOOM}px;height:${h*ZOOM}px`;cv.parentNode.append(t);WU.snd.out=()=>null;
  try{const v=WU.battleScene(t,{t:M[i].t,seed:i,sea:!!a.sea,navy:!!a.sea,atkL:a.sea&&a.atk!==undefined?!!a.atk:won,col:[NAT[n][2],NAT[foe][2]],kit:[kit(n),alone?[]:kit(foe)],men:[a.p==='calm'?2500:1e4,alone?0:1e4],took:end,calm:true}),st={dt:.1,sp:1,p:alone?.12:.5,fr:.5,mf:[1,1],al:1,ar:1,over:false,winL:won};
   for(let k=0;k<(alone?8:18);k++)v.frame(st);if(end){Object.assign(st,{over:true,fr:won?.8:.2,mf:won?[1,.2]:[.2,1]});for(let k=0;k<22;k++)v.frame(st)}
