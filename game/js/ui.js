@@ -237,7 +237,7 @@ const comeX=f=>{const k=f.t-S().t+(f.a?1:0);return f.a?(k>1?`${k}か月後に上
 const incoming=i=>WU.fleets(me()).filter(({f})=>f.a&&f.j===i&&WU.war(f.n,me())).map(({f})=>`<button class="row" data-a="fleet" data-v="${S().mv.indexOf(f)}">${mark(f.n,1)}<span>${nm(f.n)}の船団が向かっている<small>${comeX(f)}</small></span><span class="r">${fmt(f.m)}人</span></button>`).join('');
 let hf=null; // 迎撃する船団と、出す地域。{f,on:出す地域の集まり}
 function fleetUI(f,keep){const at=WU.fleetAt(f);if(!at||!S().mv.includes(f))return unsel();if(!keep)unsel();const foe=WU.war(f.n,me()),H=foe?WU.hunters(me(),f):[];if(!keep)hf={f,on:new Set(H.map(h=>h.i))};sheet={t:'fleet'};const L=H.filter(h=>hf.on.has(h.i)),o=WU.huntOdds(me(),f,L),c=WU.huntCost(me(),L),lack=c>N().mo;
- V.at=at;V.src=L.map(h=>h.i);const sc=keep?$('#sheet').scrollTop:0;
+ V.at=[...at,f.j];V.src=L.map(h=>h.i);const sc=keep?$('#sheet').scrollTop:0;
  $('#sheet').innerHTML=`<div class="head">${mark(f.n)}<div><h2>${nm(f.n)}の船団</h2><p>${M[f.i].n}から${M[f.j].n}へ・${comeX(f)}</p></div>${close('unsel')}</div>
  <div style="display:flex;align-items:baseline;gap:8px"><span class="big">${fmt(f.m)}</span><span class="lab">人の兵士が海を渡っている</span></div>
  ${foe?H.length?`<div class="facts" style="grid-template-columns:repeat(3,1fr)"><div>沈める兵士<b>約${fmt(Math.round(f.m*o.hit/100)*100)}</b></div><div>船団の損害<b>約${Math.round(o.hit*100)}%</b></div><div>味方の損害<b>約${Math.round(o.cut*100)}%</b></div></div>
