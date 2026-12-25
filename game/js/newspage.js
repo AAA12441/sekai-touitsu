@@ -5,6 +5,8 @@ const len=x=>[...x].length,ymd=t=>`${2027+Math.floor(t/12)}年${t%12+1}月`,flag
 const px=(L,max,h)=>Math.max(17,Math.min(max,Math.floor(h/Math.max(...L.map(len))/1.04))),head=(L,max,h)=>`<h3 class="vh" style="font-size:${px(L,max,h)}px">${L.map(x=>`<span>${x}</span>`).join('')}</h3>`;
 // 写真。o:{p:写真の種類,n,foe:左右の国,i:地域,sea:海からの攻撃か,atk:左が攻めたか} c:説明
 const photoX=(o,c)=>`<figure><canvas class="pic" role="img" aria-label="${c}" data-p='${JSON.stringify(o)}'></canvas><figcaption>${c}</figcaption></figure>`;
+// 2つの力を、左右に伸びる棒で比べる図。R:[[項目,左の値,右の値,数の書き方]] foot:下の説明
+const duel=(h,l,r,R,foot)=>`<section class="force"><h3>${h}</h3><div class="fh"><span>${l}</span><span>${r}</span></div>${R.map(([x,p,q,f])=>{const m=Math.max(p,q,1);return`<div class="fr"><b>${f(p)}</b><span>${x}</span><b>${f(q)}</b><i><u style="width:${p/m*100}%"></u></i><i><u style="width:${q/m*100}%"></u></i></div>`}).join('')}${foot?`<p class="lab">${foot}</p>`:''}</section>`;
 /* 続く記事。k:種類ごとの組み方 */
 const BOX={
  // 縦書きの読み物。fit が段に分ける
@@ -18,7 +20,9 @@ const BOX={
  time:a=>`<section><h3>${a.h}</h3><ol class="${a.n?'big10':'line'}">${a.L.map(([t,x,q])=>`<li><b>${t}</b><span>${x}${q?a.n?`<small>${q}</small>`:`<i class="no">${q}</i>`:''}</span></li>`).join('')}</ol></section>`,
  rank:a=>`<section><h3>${a.h}</h3><table class="rk"><tr><th scope="col">順位</th><th scope="col">国</th><th scope="col">経済力</th><th scope="col">地域</th></tr>${a.L.map(([k,c,v,r,d])=>`<tr class="${c===me()?'on':''}"><td>${k}<small>${d>0?`▲${d}`:d<0?`▼${-d}`:'―'}</small></td><th scope="row">${flag(c)}${nm(c)}</th><td>${fmt(v)}</td><td>${fmt(r)}</td></tr>`).join('')}</table><p class="lab">▲▼は、一年前からの順位の動き</p></section>`,
  // 左右に伸びる棒で、自国と敵国を比べる
- force:a=>{const n=me(),R=[['総兵力',WU.men(n),sum(a.E,WU.men),WU.man],['経済力',S().N[n].v,sum(a.E,c=>S().N[c].v),fmt],['地域',WU.regs(n).length,sum(a.E,c=>WU.regs(c).length),fmt]];return`<section class="force"><h3>両軍の力</h3><div class="fh"><span>${flag(n)}${nm(n)}</span><span>${a.E.length>1?`敵${a.E.length}か国`:nm(a.E[0])}${flag(a.E[0])}</span></div>${R.map(([x,p,q,f])=>{const m=Math.max(p,q,1);return`<div class="fr"><b>${f(p)}</b><span>${x}</span><b>${f(q)}</b><i><u style="width:${p/m*100}%"></u></i><i><u style="width:${q/m*100}%"></u></i></div>`}).join('')}${a.E.length>1?`<p class="lab">敵国:${a.E.slice(0,8).map(nm).join('、')}${a.E.length>8?`、ほか${a.E.length-8}か国`:''}</p>`:''}</section>`},
+ force:a=>{const n=me();return duel('両軍の力',`${flag(n)}${nm(n)}`,`${a.E.length>1?`敵${a.E.length}か国`:nm(a.E[0])}${flag(a.E[0])}`,[['総兵力',WU.men(n),sum(a.E,WU.men),WU.man],['経済力',S().N[n].v,sum(a.E,c=>S().N[c].v),fmt],['地域',WU.regs(n).length,sum(a.E,c=>WU.regs(c).length),fmt]],a.E.length>1?`敵国:${a.E.slice(0,8).map(nm).join('、')}${a.E.length>8?`、ほか${a.E.length-8}か国`:''}`:'')},
+ // 大戦の両方の側を比べる。f:engine.js の form
+ sides:({h,f})=>duel(h,`${flag(f.h[0])}${f.n[0]}側`,`${f.n[1]}側${flag(f.h[1])}`,[['参戦国',...f.L.map(l=>l.length),fmt],['総兵力',...f.men,WU.man],['経済力',...f.eco.map(Math.round),fmt],['占領した敵地',...f.got,fmt]],`判定:${WU.formX(f)}`),
  wars:a=>`<section><h3>続いている戦争</h3>${a.L.map(([A,B,k,d])=>{const f=X=>`${flag(X[0])}<span>${nm(X[0])}${X.length>1?`など${X.length}か国`:''}</span>`;return`<div class="ww"><div>${f(A)}</div><em>対</em><div>${f(B)}</div><small>${k}か月目・${d?`戦死${WU.man(d)}人`:'大きな戦いはまだない'}</small></div>`}).join('')}</section>`,
  // 折れ線の図。Y:[[月,値]]。値は次の点まで続くので階段の形にする
  line:a=>{const Y=a.Y.filter((y,i)=>i===a.Y.length-1||a.Y[i+1][0]!==y[0]),t0=Y[0][0],t1=Math.max(t0+1,Y[Y.length-1][0]),v=Y.map(y=>y[1]),lo=Math.min(0,...v),hi=Math.max(1,...v),w=320,h=96,X=t=>8+(t-t0)/(t1-t0)*(w-58),y=u=>10+(hi-u)/(hi-lo)*(h-20),end=v[v.length-1];let d=`M${X(t0)} ${y(v[0])}`;for(let i=1;i<Y.length;i++)d+=`H${X(Y[i][0]).toFixed(1)}V${y(v[i]).toFixed(1)}`;
