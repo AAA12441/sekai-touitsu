@@ -40,6 +40,7 @@ function breaks(x){if(memo.has(x))return memo.get(x);const X=[...x],W=new Set();
   if(p==='番'&&c==='目'||p==='か'&&c==='月'||p==='か'&&c==='国')return 22;
   if(KATA.test(p)&&/[県州軍人国市道省区島側]/.test(c))return 9;
   if(KATA.test(p)&&KATA.test(c))return p==='・'||p==='＝'?4:22;
+  if(p==='の'&&/[あこそ]/.test(X[i-2])&&(i<3||!/[ぁ-ん]/.test(X[i-3])||B0(X[i-3]))&&KANJI.test(c))return 5; // 「あの人」「この町」
   if(HIRA.test(p)&&!HIRA.test(c))return/[おご]/.test(p)&&(i<2||W.has(i-1)||B0(X[i-2]))?9:KANJI.test(c)&&/[いきぎしちびみりえけげせてねべめれ]/.test(p)&&KANJI.test(X[i-2]||'')&&!/[てで]/.test(p)&&HIRA.test(X[i+1]||'')&&!/[はがをにのもと]/.test(X[i+1])?5:/[間方中上下前後所時者]/.test(c)&&!KANJI.test(X[i+1]||'')?3:0; // 「お持ち」「向き合う」「持ちの方」は、できるだけ離さない
   if(HIRA.test(c))return HIRA.test(p)?W.has(i)&&!/[はがをにのもとでへやか]/.test(c)?3:14:18; // 送りがなと助詞は、前の字につける
   return W.has(i)?2:14});if(memo.size>400)memo.clear();memo.set(x,B);return B}
