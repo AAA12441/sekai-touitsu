@@ -356,8 +356,8 @@ function attack(n,src,t,land,gid,{tac,sp,dtac,dsp,help,paid}={}){const g=gather(
  const op=n===S.me&&opNow(t),jn=op&&g.A.co.some(z=>op.z[z.n]),cut=opCut(tot,lost),bk=backTo(t,n),back=!!bk&&bk!==n,w=back?bk:land&&tot[land]&&land!==n?land:jn?opTake(o,t,cut):n; // jn:共同作戦の攻撃 back:味方の国の領土を取り返す戦い
  if(jn)S.jo=S.jo.filter(q=>q!==op);
  const real=realFight(g.tm,D.tm);
- // 援軍は1回の戦いだけ加わり、勝っても負けても、残った部隊は出てきた地域へ帰る
- const dco=D.co.map(z=>{const l=z.m-s.dco[z.n].m,c=split(l);for(const[i,f,p]of D.parts){if(p!==z.n)continue;const q=box(i,p);sub(q,f);add(q,{m:Math.round(s.dco[p].m*f.m/z.m)},true);hurt(i,p,Math.round(c[1]*f.m/z.m));clean(q)}toll(z.n,n,c);return{n:z.n,m:z.m,loss:l,c,from:D.parts.filter(p=>p[2]===z.n).map(p=>p[0])}}),lossH=dco.reduce((a,z)=>a+z.loss,0),mine=dco.find(z=>z.n===o),lossO=mine?mine.loss:0; // mine:守る国が自分のほかの地域から出した援軍
+ // 援軍は1回の戦いだけ加わり、勝っても負けても、残った部隊は出てきた地域へ帰る。bk:帰った先と人数
+ const dco=D.co.map(z=>{const l=z.m-s.dco[z.n].m,c=split(l),bk=[];for(const[i,f,p]of D.parts){if(p!==z.n)continue;const q=box(i,p),k=Math.round(s.dco[p].m*f.m/z.m);sub(q,f);add(q,{m:k},true);if(i!==t&&k)bk.push([i,k]);hurt(i,p,Math.round(c[1]*f.m/z.m));clean(q)}toll(z.n,n,c);return{n:z.n,m:z.m,loss:l,c,bk,from:D.parts.filter(p=>p[2]===z.n).map(p=>p[0])}}),lossH=dco.reduce((a,z)=>a+z.loss,0),mine=dco.find(z=>z.n===o),lossO=mine?mine.loss:0; // mine:守る国が自分のほかの地域から出した援軍
  if(GD)gr.d=fate(GD,o,t,!s.win,D.m?1-s.d.m/D.m:.5,real,!!GA);
  const took=s.win&&rnd()<holdP(s,c,g.tm,D.tm); // 勝っても占領しきれず、引き揚げることがある
  opScore(o,t,cut,lossD+lossH,took?w:null,jn);
