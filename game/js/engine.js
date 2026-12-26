@@ -513,8 +513,8 @@ function coalEnd(x){const c=S.co;S.co=null;S.cx=S.t+18;if(c&&c.st)log(x||`${nm(c
 function coalLeave(n){const c=S.co;if(!c||!c.m.includes(n))return false;c.m=c.m.filter(m=>m!==n);for(const m of c.m)addRel(n,m,-15);log(`${nm(n)}が包囲網を抜けた`,1,[n]);return true}
 // n が結成ずみの包囲網に加われない理由。加われるなら空。誘いと違い、申し出るときは国の数の上限を見ない
 const coalNo=n=>{const c=S.co;if(!c||!c.st)return'包囲網がない';const h=c.h,e=c.m.find(m=>war(m,n));return n===h?'包囲網の相手':c.m.includes(n)?'参加済み':S.N[n].vs?'属国は加われない':ally(n,h)?`${nm(h)}との同盟を先に解消`:sameBloc(n,h)?`${nm(h)}と同じ陣営`:sameSide(n,h)?`大戦で${nm(h)}と同じ側`:nap(n,h)?`${nm(h)}との条約があと${S.nap[K(n,h)]-S.t}か月`:e?`参加国の${nm(e)}と交戦中`:''};
-// 開戦したあとなら、加わった国と属国は、相手と相手の属国との戦争に入る
-function coalJoin(...L){L=L.filter(n=>!coalNo(n));if(!L.length)return false;const c=S.co,h=c.h;c.m.push(...L);log(`${L.slice(0,4).map(nm).join('、')}${L.length>4?`など${L.length}か国`:''}が${nm(h)}への包囲網に加わった`,1,[...L,h]);if(c.w)cued({co:1,to:h},()=>{for(const n of L)for(const a of[n,...vassals(n)])for(const b of[h,...vassals(h)])if(!friend(a,b))setWar(a,b)});return true}
+// 開戦したあとなら、加わった国と属国は、相手と相手の属国との戦争に入る。自国がすでに包囲網と戦っているときは、加わる国が出るたびに新聞を出さず、月の報告だけで知らせる
+function coalJoin(...L){L=L.filter(n=>!coalNo(n));if(!L.length)return false;const c=S.co,h=c.h,old=camp(h).includes(S.me)&&c.m.some(m=>war(m,S.me));c.m.push(...L);log(`${L.slice(0,4).map(nm).join('、')}${L.length>4?`など${L.length}か国`:''}が${nm(h)}への包囲網に${c.w?'加わり、参戦した':'加わった'}`,1,[...L,h]);if(c.w)cued(old?{mute:1}:{co:1,to:h},()=>{for(const n of L)for(const a of[n,...vassals(n)])for(const b of[h,...vassals(h)])if(!friend(a,b))setWar(a,b)});return true}
 function coalStep(){if(S.co&&!S.N[S.co.h].al)coalEnd();
  if(!S.co){if(S.t<(S.cx||0))return;let h=null,b=coalLim();for(const n of alive())if(!S.N[n].vs){const v=infl(n);if(v>=b){b=v;h=n}}
   if(h){S.co={h,m:[],st:0,t:S.t,w:0};log(`${nm(h)}の国力が世界の${Math.round(b*100)}%に達し、各国が警戒を強めている。包囲網が結ばれる恐れがある`,1,[h])}return}
