@@ -584,3 +584,9 @@ test('反乱軍:守備兵がいないと3か月でもとの国に戻る。もと
 test('反乱軍:守備兵が少ないと隣へ退く。ほかの国が落とすと反乱は終わる',()=>{const{S,t,r}=reb(true,100);W.rise(t);r.rb=r.r0=8000;const m=W.men('GER');W.rebelStep();A.equal(r.m,0);A.equal(r.o,'GER');A.ok(W.men('GER')<=m);A.ok(S.log.some(l=>/反乱軍に敗れ/.test(l.x)));const p=r.pop,b=r.rb;W.capture(t,'CZE');A.ok(!r.rb);A.ok(Math.abs(r.pop-p-b/1e6)<1e-9)});
 test('反乱軍:近くの余っている兵を鎮圧に送れて、兵の収支が合い、送る側に守備隊が残る',()=>{const{S,t,r}=reb(false);for(const i of W.regs('GER'))if(i!==t)S.R[i].m=20000;S.R[S.N.GER.cap].m=80000;W.rise(t);const m=W.men('GER'),L=W.quellPlan('GER',t);A.ok(L.length);const c=W.quell('GER',t);A.ok(c>0);A.equal(W.men('GER'),m);const G=W.garrison('GER');for(const[i]of L)A.ok(S.R[i].m>=G(i)-2);A.equal(W.quellPlan('GER',t).length,0,'向かっている兵がいれば、重ねて送らない');for(let k=0;k<8&&r.rb;k++)W.endTurn();A.equal(r.o,'GER');A.ok(!r.rb)});
 test('反乱軍:記録のない古い保存データでも遊べる',()=>{const{S,t}=reb(false);const o=JSON.parse(JSON.stringify(S));for(const r of o.R)for(const k of['rb','rh','rc','tk','r0'])delete r[k];W.load(o);A.ok(W.rebRisk(t)>0);W.endTurn();inv()});
+test('緊張度:戦争も対立もなければ0まで下がり、戦争・力の集中・包囲網・陣営の対立が続くかぎり、情勢に見合う値より下がらない',()=>{const go=k=>{for(let i=0;i<k;i++)W.tenStep();return W.S.ten};
+ ng('JPN',3);A.ok(W.tenBase()<1e-9);A.equal(go(60),0);
+ W.declare('USA','CHN');const w=W.tenBase();A.ok(w>3&&w<=W.TEN.war);W.S.ten=0;W.tenStep();A.equal(W.S.ten,W.TEN.up);A.ok(Math.abs(go(200)-w)<1e-9);W.S.ten=90;A.ok(go(1)<90);A.ok(Math.abs(go(200)-w)<1e-9);
+ ng('JPN',3);W.S.N.USA.v=W.M.reduce((a,r)=>a+r.v,0)*.65;const t=W.tenBase();A.ok(t>20&&t<=W.TEN.top);W.S.co={h:'USA',m:['CHN','RUS'],st:1,t:0,w:0};A.ok(Math.abs(W.tenBase()-t-W.TEN.coal)<1e-9);A.ok(go(200)>30);
+ ng('JPN',3);W.S.bl=[{id:1,h:'USA',m:['USA','GBR'],s:0},{id:2,h:'CHN',m:['CHN','RUS'],s:0}];W.S.bh['1|2']=80;A.ok(Math.abs(W.tenBase()-W.TEN.bloc*.8)<1e-9);
+ ng('JPN',3);W.declare('USA','CHN');W.S.ten=0;W.endTurn();A.ok(W.S.ten>0,'月が進むと、続いている戦争が緊張度に表れる')});
