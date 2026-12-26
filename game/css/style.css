@@ -177,3 +177,6 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red);margin:0;touch-
 .patr{display:flex;align-items:center;gap:10px;border:1px solid var(--good);border-left-width:5px;border-radius:4px;background:var(--paper2);padding:8px 10px;margin:6px 0}.patr>div{flex:1;min-width:0}.patr strong{color:var(--good);display:block;font-size:15px;line-height:1.4}.patr span{display:block;font-size:13px;line-height:1.5}
 .ptag{display:inline-flex;align-items:center;gap:3px;margin-left:6px;padding:0 6px;border:1px solid var(--good);border-radius:3px;color:var(--good);font-size:12px;line-height:18px;font-weight:700;font-family:inherit;font-style:normal;white-space:nowrap;vertical-align:2px}.ptag svg{width:12px;height:12px}.kv .ptag{margin-left:0}
 .chips.wrap{flex-wrap:wrap}
+.wvs .ptag{margin-left:0}
+.wbar.axl{background:#2f6ea8}.wbar.axl i{background:#b03a2a}.wbar.axr{background:#b03a2a}.wbar.axr i{background:#2f6ea8}#panel h3.sx{border-color:#b03a2a}#panel h3.sl{border-color:#2f6ea8}
+.wvs .bdot{display:inline-block;width:13px;height:13px;margin-right:6px;vertical-align:-1px}

@@ -101,9 +101,16 @@ const native=i=>HOME[i]&&M[i].g===S.R[i].o,foreign=i=>!native(i)&&!!S.N[M[i].g].
 // 祖国防衛。宣戦布告された国(とその属国)は、その戦争が続くあいだずっと、本国の守り(df)と、奪われた本国を取り返す攻撃(at)が強くなり、本国での徴兵の費用が dc 倍になる。自国もコンピューターの国も同じ
 // S.iv={国:{攻めてきた国:開戦した月}}。その戦争が終わると、効果もなくなる
 const PATR={df:.2,at:.2,dc:.5};
-const invaded=n=>{for(const e in S.iv[n])if(S.war[K(n,e)]===S.iv[n][e])return true;return false};
+// 大戦では、宣戦された陣営の側で戦う国(加盟国・参戦国・その属国)の全部が、侵略された側になる。S.bd={S.bw の組:宣戦された陣営の番号}
+const bdHit=(x,y)=>bigWar(x,y)&&S.bd[BK(x,y)]===x.id,defends=b=>S.bl.some(o=>bdHit(b,o));
+const invaded=n=>{for(const e in S.iv[n])if(S.war[K(n,e)]===S.iv[n][e])return true;const b=sideOf(n);return!!b&&S.bl.some(o=>bdHit(b,o)&&sideN(o).some(e=>war(n,e)))};
+// 自国に効果がついたら知らせる
+function patrNote(){const v=invaded(S.me);if(v&&!S.pt)log(`侵略を受けた側の自国で「祖国防衛」が始まった。この戦争が終わるまで、本国の守りと、奪われた本国を取り返す攻撃が${Math.round(PATR.df*100)}%強くなり、本国での徴兵の費用が半分になる`,1,[S.me]);S.pt=v?1:0}
+// 前の版から続く大戦で、宣戦された陣営を決める。開戦の記録、祖国防衛の記録の順に見て、どちらもなければ、もとの領土を多く奪われている側とする
+function bdFill(){S.bd={};for(const k in S.bw){const X=k.split('|').map(i=>blocId(+i)),t=S.bw[k];if(!X[0]||!X[1])continue;const[a,b]=X,L=[...S.log,...S.yl].filter(l=>l.t===t).map(l=>l.x),[A,B]=[a,b].map(x=>sideN(x).flatMap(camp)),hit=(P,Q)=>P.some(q=>Q.some(e=>(S.iv[q]||{})[e]===t)),lost=(P,Q)=>S.R.filter((r,i)=>P.includes(S.own0[i])&&Q.includes(r.o)).length;
+  const d=L.includes(`${a.n}と${b.n}が大戦に突入した`)?b:L.includes(`${b.n}と${a.n}が大戦に突入した`)?a:hit(A,B)!==hit(B,A)?hit(A,B)?a:b:(z=>z>0?a:z<0?b:null)(lost(A,B)-lost(B,A));if(d)S.bd[k]=d.id}}
 function invade(n,e){(S.iv[n]=S.iv[n]||{})[e]=S.t}
-function patrStep(){for(const n in S.iv){for(const e in S.iv[n])if(S.war[K(n,e)]!==S.iv[n][e])delete S.iv[n][e];if(!Object.keys(S.iv[n]).length)delete S.iv[n]}}
+function patrStep(){for(const n in S.iv){for(const e in S.iv[n])if(S.war[K(n,e)]!==S.iv[n][e])delete S.iv[n][e];if(!Object.keys(S.iv[n]).length)delete S.iv[n]}for(const k in S.bd)if(!(k in S.bw))delete S.bd[k];patrNote()}
 // 人口(pop、百万人)は兵を除いた数。集めた分だけ減り、戦死した兵は戻らない。上限は、集める前の人口(今の人口+集め済みの人数)から決める。今の人口だけで決めると、同じ兵を二重に引くことになる
 const civil=(i,c)=>{S.R[i].pop+=c/1e6};
 function quota(i){if(S.R[i].rb)return 0;const r=S.R[i],x=S.N[r.o],oc=occupied(i),had=native(i)?r.dr:r.od;
@@ -541,7 +548,7 @@ function blocJoin(b,z){const lose=allies(z).filter(a=>member(a)&&member(a)!==b);
  for(const x of S.bl)if(x!==b)addHeat(b,x,3);if(lose.includes(S.me)||z===S.me&&lose.length)log(`${nm(z)}が${b.n}に加わったため、${lose.map(nm).join('、')}との同盟は解消された`,1,[z,...lose])}
 function blocNew(h,m,n){const b={id:S.bk=(S.bk||0)+1,n:n||blocNames(h)[Math.min(blocNames(h).length-1,Math.floor(rnd()*3))]||nm(h)+'連盟',h,m:[h],t:S.t,s:10,c:[0,1,2,3,4].find(c=>!S.bl.some(b=>b.c===c))??0,iv:-99};S.bl.push(b);for(const z of m)blocJoin(b,z);tension(2);return b}
 const truce=(a,b)=>{if(!war(a,b)&&!nap(a,b))S.nap[K(a,b)]=S.t+3};
-function blocDrop(b){sidePass(b);S.bl=S.bl.filter(x=>x!==b);for(const T of[S.bh,S.bw])for(const k in T)if(k.split('|').includes(''+b.id))delete T[k];S.of=S.of.filter(o=>o.ty!=='bloc'||o.b!==b.id)}
+function blocDrop(b){sidePass(b);S.bl=S.bl.filter(x=>x!==b);for(const T of[S.bh,S.bw,S.bd])for(const k in T)if(k.split('|').includes(''+b.id))delete T[k];S.of=S.of.filter(o=>o.ty!=='bloc'||o.b!==b.id)}
 // 解散。why は記録に出す文。友好国どうしでなくなった国の間には、3か月の不可侵が残る
 function blocEnd(b,why){blocDrop(b);for(const a of b.m)for(const c of b.m)if(a<c)truce(a,c);tension(1);log(why,1,b.m)}
 // 加盟国 n が抜ける。盟主が抜けると一番強い国が継ぎ、1国だけになると消える。quiet:滅亡や属国化で抜ける
@@ -596,7 +603,8 @@ function rivalry(a,b){const k=BK(a,b),r=rel(a.h,b.h),on=sideN(a).some(x=>sideN(b
  if(S.t<(S.wz||0)||heat(a,b)<BLOC.hot||rnd()>=.05)return;const[x,y]=bpow(a)>bpow(b)?[a,b]:[b,a],s=x.h===S.me?y:x,d=s===x?y:x;if(bpow(s)<est2(s,d)*.9||can('war',s.h,d.h))return;declare(s.h,d.h)}
 const est2=(s,d)=>d.m.reduce((t,m)=>t+est(s.m,m),0);
 // 大戦の始まり。両方の陣営の加盟国が戦う。参戦を断った国は陣営を抜ける
-function bigWarOn(a,b){const k=BK(a,b);if(k in S.bw)return;S.bw[k]=S.t;S.bh[k]=60;for(const x of[a,b])strain(x,-15);tension(6);log(`${a.n}と${b.n}が大戦に突入した`,1,[...a.m,...b.m])}
+// a:宣戦した陣営 b:宣戦された陣営
+function bigWarOn(a,b){const k=BK(a,b);if(k in S.bw)return;S.bw[k]=S.t;S.bd[k]=b.id;S.bh[k]=60;for(const x of[a,b])strain(x,-15);tension(6);log(`${a.n}と${b.n}が大戦に突入した`,1,[...a.m,...b.m]);log(`宣戦した${a.n}の側は枢軸国、宣戦された${b.n}の側は同盟国と呼ばれる`,1,[...a.m,...b.m])}
 // 盟主どうしの講和か
 const chiefs=(a,b)=>{const x=member(a),y=member(b);return x&&y&&x.h===a&&y.h===b&&bigWar(x,y)?[x,y]:null};
 /* 自国からの働きかけ */
@@ -620,16 +628,30 @@ function blocAct(ty,x){const no=blocNo(ty,x);if(no)return{ok:false,x:no};const n
  if(ty==='invite'){const q=member(x);N.mo-=blocCost.invite(x);if(rnd()*100>=inviteP(x)){N.dn['bi'+x]=1;if(q)addHeat(b,q,6);return{ok:false,x:'断られた'}}
   if(q){addHeat(b,q,20);addRel(n,q.h,-15);blocOut(x,`${nm(x)}が${b.n}に誘われ、${q.n}を脱退した`)}blocJoin(b,x);log(`${nm(x)}が${b.n}に加わった`,1,b.m);return{ok:true,x:`${nm(x)}が${b.n}に加わった`}}
  if(ty==='mend'){N.mo-=blocCost.mend(b);N.dn.bm=1;const d=14+Math.floor(rnd()*10);strain(b,-d);let p=null,v=1e9;for(const i of b.m)for(const j of b.m)if(i<j&&rel(i,j)<v){v=rel(i,j);p=[i,j]}addRel(...p,8);return{ok:true,x:`${nm(p[0])}と${nm(p[1])}の仲を取り持ち、亀裂が縮んだ`}}
- if(ty==='side'){let L=[];cued({ss:x.n,to:foeB(x)[0].h},()=>{L=warJoin(n,x)});return{ok:L.length>0,x:L.length?`${x.n}の側で大戦に加わった`:'参戦できなかった'}}
+ if(ty==='side'){let L=[];cued({ss:sideNm(x),to:foeB(x)[0].h},()=>{L=warJoin(n,x)});return{ok:L.length>0,x:L.length?`${sideNm(x)}の側で大戦に加わった`:'参戦できなかった'}}
  if(ty==='urge'){const w=sideOf(n);N.mo-=blocCost.invite(x);if(rnd()*100>=urgeP(x)){N.dn['bu'+x]=1;return{ok:false,x:'断られた'}}warJoin(x,w);return{ok:true,x:`${nm(x)}が参戦した`}}
  if(ty==='leave'){blocOut(n,`${nm(n)}が${b.n}を脱退した`);return{ok:true,x:`${b.n}を抜けた`}}
  if(ty==='end'){for(const m of b.m)addRel(n,m,-8);blocEnd(b,`${nm(n)}が${b.n}を解散した`);return{ok:true,x:`${b.n}を解散した`}}
  if(ty==='war'){declare(n,x.h);return{ok:true,x:`${x.n}との大戦が始まった`}}})();recall();return z}
 
+/* ---- 枢軸国と同盟国 ---- */
+// 大戦では、宣戦した陣営の側を枢軸国、宣戦された陣営の側を同盟国と呼ぶ。どちらが宣戦したかわからない古い大戦では、陣営の名前のまま表示する
+const SIDES=['枢軸国','同盟国'];
+// 陣営 b が戦っている大戦の組。いくつもあれば、世界大戦、いちばん広がっている大戦の順に選ぶ
+const warOf=b=>{const L=bigKeys().filter(k=>k.split('|').includes(''+b.id));return L[0]};
+// 大戦の組を、画面に出す順に並べる。世界大戦が先で、あとは参戦した国の多い順
+const bigKeys=()=>{const L=Object.keys(S.bw).map(k=>[k,k.split('|').map(i=>blocId(+i))]).filter(([,x])=>x[0]&&x[1]);return(L.length<2?L:L.map(([k,x])=>[k,x,S.ww&&S.ww.k===k?2:wwShare(...x)]).sort((x,y)=>y[2]-x[2])).map(x=>x[0])};
+// 組 k で、陣営 b の側は 0:枢軸国 1:同盟国 -1:わからない
+const sideAx=(b,k=warOf(b))=>k&&S.bd[k]?+(S.bd[k]===b.id):-1;
+// 大戦の側の呼び名。「〜の側」と続けて使う
+const sideNm=(b,k)=>SIDES[sideAx(b,k)]||b.n;
+// 地図の色分け。いちばん大きな大戦 k の X:[陣営,陣営] ax:それぞれの側(sideAx) of:{国:0か1(X の何番目の側か)、2ならほかの大戦だけを戦う国}。大戦がなければ null
+function sideMap(){const K=bigKeys();if(!K.length)return null;const of={},P=k=>k.split('|').map(i=>blocId(+i)),X=P(K[0]);X.forEach((b,i)=>{for(const n of sideN(b).flatMap(camp))of[n]=i});for(const k of K.slice(1))for(const n of P(k).flatMap(sideN).flatMap(camp))of[n]??=2;return{k:K[0],X,ax:X.map(b=>sideAx(b,K[0])),of}}
+
 /* ---- 世界大戦 ---- */
 // 陣営どうしの大戦には、加わっていなかった国も、縁の深い側・憎い敵の反対側について次々に参戦する。加盟国にはならず、大戦のあいだだけその側の味方になる(参戦国)
 // 参戦国が増え、いま存在する国の6割以上が戦うと、世界大戦になる。盟主どうしの講和で、参戦国の戦争も終わる
-// S.bj={参戦国:ついた陣営の番号}(属国は入れず、宗主国に従う) S.ww=いまの世界大戦 {k:S.bw の組,t:始まった月,no:第何次か,d:そのときの世界の戦死者,a,b:{n:陣営の名前,h:盟主,L:加わった国},M:[a の主要国,b の主要国],f:終わらせられるようになったら1} S.wn:前の世界大戦が第何次か S.wi:自国が最後に参戦を求められた月
+// S.bj={参戦国:ついた陣営の番号}(属国は入れず、宗主国に従う) S.ww=いまの世界大戦 {k:S.bw の組,t:始まった月,no:第何次か,d:そのときの世界の戦死者,a,b:{n:側の呼び名(sideNm),b:陣営の名前,h:盟主,L:加わった国},M:[a の主要国,b の主要国],f:終わらせられるようになったら1} S.wn:前の世界大戦が第何次か S.wi:自国が最後に参戦を求められた月
 // n:世界大戦とみなす、存在する国のうち戦っている国の割合(属国も数える) want:参戦する気持ちの強さの下限[始まったころ,n に届くころ] add:広がるほど1か月に増える参戦の数 late:世界大戦になってからの want(残る国の多くは中立を守る) end:広がっているあいだ、講和をまとめない月数 luck:国ごとのくじの幅 ask:自国に参戦を求める間隔 min:世界大戦が講和で終わるまでの、少なくともかかる月数 calm:終わったあと、陣営が次の大戦を始めない月数(S.wz まで) top:それぞれの側の主要国の数 over:一方の主要国がすべて降伏したあと、1か月に講和がまとまりかける割合 sway:そのとき、投票で賛成しやすくなる点
 const WW={n:.6,want:[10,-12],late:14,add:18,end:24,luck:16,ask:6,first:3,min:12,calm:30,top:3,over:.35,sway:45};
 const joiners=b=>Object.keys(S.bj).filter(n=>S.bj[n]===b.id),foeB=b=>S.bl.filter(x=>bigWar(b,x)),ordn=n=>'第'+('〇一二三四五六七八九十'[n]||n)+'次',wwName=()=>S.ww?ordn(S.ww.no)+'世界大戦':'';
@@ -642,7 +664,7 @@ function sideOk(n,b){if(!S.N[n].al||S.N[n].vs||S.bj[n]!==undefined||!inBigWar(b)
 function joinSide(n,b){S.bj[n]=b.id;addRel(n,b.h,10);for(const p of camp(n))for(const e of foesL(b))if(!friend(p,e))setWar(p,e)}
 // n が b の側で参戦する。陣営の盟主なら、加盟国も続く。参戦した国を返す
 function warJoin(n,b){const q=member(n),L=[],ask=q&&q.h===n&&n!==S.me&&q.m.includes(S.me);for(const m of q&&q.h===n?[n,...mates(n)]:[n])if((m!==S.me||n===m)&&sideOk(m,b)&&(m===n||rnd()*100<82+rel(m,n)*.3)){const run=()=>joinSide(m,b);n===S.me?run():cued({mute:1},run);L.push(m)}
- if(L.length)log(`${L.length>1?`${q.n}の`:''}${L.map(nm).join('、')}が${b.n}の側で大戦に参戦した`,1,[...L,...[b,...foeB(b)].map(x=>x.h),...(sideOf(S.me)&&inBigWar(sideOf(S.me))?[S.me]:[])]);if(ask&&L.length)wwAsk(b);return L}
+ if(L.length)log(`${L.length>1?`${q.n}の`:''}${L.map(nm).join('、')}が${sideNm(b)}の側で大戦に参戦した`,1,[...L,...[b,...foeB(b)].map(x=>x.h),...(sideOf(S.me)&&inBigWar(sideOf(S.me))?[S.me]:[])]);if(ask&&L.length)wwAsk(b);return L}
 // 開戦のときに同盟国として加わった国も、参戦国に数える
 const tagSide=(L,b)=>{for(const n of L)if(n!==S.me&&sideOk(n,b))cued({mute:1},()=>joinSide(n,b))};
 // 国 z が X の側に立ち、Y の側と戦いたい気持ち。友好度の差、味方の同盟国、すでに戦っている敵、国境を接する仲の悪い国、勝ちそうな側、国ごとのくじで決まる
@@ -666,9 +688,9 @@ function wwStep(k){const P=()=>k.split('|').map(i=>blocId(+i)),[a,b]=P();if(!(k 
  const L=alive().filter(z=>z!==S.me&&!S.N[z].vs&&S.bj[z]===undefined&&(q=>!q||!inBigWar(q)&&(q.h===z||S.bj[q.h]!==undefined))(member(z))).map(z=>{const x=wwWill(z,a,b),y=wwWill(z,b,a);return x>y?[z,x,a,b]:[z,y,b,a]}).filter(x=>x[1]>=want&&!nap(x[0],x[3].h)).map(x=>[...x,x[1]*(.4+rnd())+Math.sqrt(S.N[x[0]].v)*3]).sort((x,y)=>y[4]-x[4]);
  let c=1+Math.floor(rnd()*2+(on?0:sh*WW.add));for(const[z,,X]of L){if(c<=0)break;if(inBigWar(X)&&sideOk(z,X)&&warJoin(z,X).length)c--}
  const me=S.me,q=member(me);if(!S.N[me].vs&&S.bj[me]===undefined&&(!q||!inBigWar(q)&&q.h===me)&&S.t-(S.wi??-99)>=WW.ask){const[X,v]=wwWill(me,a,b)>=wwWill(me,b,a)?[a,wwWill(me,a,b)]:[b,wwWill(me,b,a)];if(v>=0&&!foeB(X).some(y=>nap(me,y.h)))wwAsk(X)}
- const[A,B]=wwSides(a,b),now={a:{n:a.n,h:a.h,L:A},b:{n:b.n,h:b.h,L:B}};
+ const[A,B]=wwSides(a,b),now={a:{n:sideNm(a,k),b:a.n,h:a.h,L:A},b:{n:sideNm(b,k),b:b.n,h:b.h,L:B}};
  if(on&&!S.ww.M)S.ww.M=[majors(A),majors(B)]; // 主要国の決まりがなかったころの保存データ
- if(on&&!S.ww.f){const i=wwLost();if(i>=0){S.ww.f=1;const X=S.ww[i?'b':'a'];log(`${X.n}の側の主要国がすべて降伏し、${wwName()}を終わらせる講和が結べるようになった`,1,[...S.ww.a.L,...S.ww.b.L].filter(n=>S.N[n].al))}}
+ if(on&&!S.ww.f){const i=wwLost();if(i>=0){S.ww.f=1;const X=now[i?'b':'a'];log(`${X.n}の側の主要国がすべて降伏し、${wwName()}を終わらせる講和が結べるようになった`,1,[...S.ww.a.L,...S.ww.b.L].filter(n=>S.N[n].al))}}
  if(on)return void Object.assign(S.ww,{a:{...now.a,L:[...new Set([...S.ww.a.L,...A])]},b:{...now.b,L:[...new Set([...S.ww.b.L,...B])]}});
  if(S.ww||A.length+B.length<alive().length*WW.n)return;S.wn=(S.wn||WW.first-1)+1;S.ww={k,t:S.t,no:S.wn,d:S.dd||0,...now,M:[majors(A),majors(B)]};tension(20);log(`${a.n}と${b.n}の戦いが世界に広がり、${wwName()}が始まった`,1,[...A,...B]);wwNews()}
 // 世界大戦の始まりと終わりの号外。自国が加わっていなくても出る
@@ -678,17 +700,17 @@ function wwNews(end){const w=S.ww;S.nw.push({ww:end?2:1,t:S.t,no:issue(),E:[],n:
 // S.bf={S.bw の組:{L:{陣営の番号:その側で戦った国(滅んだ国も)},f:今月の形勢,w:最後に優勢だった陣営の番号,H:[[月,点]](3か月ごと)}}
 // men・eco:総兵力と経済力の割合の重み land・cap:奪われた土地の割合の重みと上限 top:降伏した主要国1つの点 lv:やや優勢・優勢・圧倒的優勢になる点 every:月の報告に載せる間隔 paper:特報を出す月(0が1月)
 const FORM={men:45,eco:35,land:60,cap:20,top:8,lv:[5,14,26],every:3,paper:6};
-// 組 k の形勢 {x:世界大戦ならその名前,t0:始まった月,p:点(-50〜50、プラスなら1つ目の側が優勢),lv:0〜3,w:優勢な側(0・1、互角なら-1),n,h,L:[それぞれの側の名前・盟主・いま戦っている国],men,eco,got:奪った敵の地域の数,out:降伏した主要国,since:[比べた月,そのときの点]}
+// 組 k の形勢 {x:世界大戦ならその名前,t0:始まった月,p:点(-50〜50、プラスなら1つ目の側が優勢),lv:0〜3,w:優勢な側(0・1、互角なら-1),n,b,h,L:[それぞれの側の呼び名(sideNm)・陣営の名前・盟主・いま戦っている国],men,eco,got:奪った敵の地域の数,out:降伏した主要国,since:[比べた月,そのときの点]}
 function form(k){const X=k.split('|').map(i=>blocId(+i));if(!(k in S.bw)||!X[0]||!X[1])return null;const L=wwSides(...X);if(!L[0].length||!L[1].length)return null;
  const r=S.bf[k],was=X.map((b,i)=>new Set([...((r&&r.L[b.id])||[]),...L[i]].filter(n=>!L[1-i].includes(n)))),tot=f=>L.map(l=>l.reduce((a,n)=>a+f(n),0)),m=tot(men),v=tot(n=>S.N[n].v),got=[0,0],all=[0,0],gone=[0,0];
  for(let i=0;i<M.length;i++)for(const s of[0,1])if(was[s].has(S.own0[i])){const w=M[i].v+.5;all[s]+=w;if(L[1-s].includes(S.R[i].o)){gone[s]+=w;got[1-s]++}}
  const part=x=>x[0]/Math.max(1e-9,x[0]+x[1])-.5,out=S.ww&&S.ww.k===k&&S.ww.M?S.ww.M.map(l=>l.filter(fallen)):[[],[]],lost=s=>gone[s]/Math.max(1,all[s]);
  const p=clamp(part(m)*FORM.men+part(v)*FORM.eco+clamp((lost(1)-lost(0))*FORM.land,-FORM.cap,FORM.cap)+(out[1].length-out[0].length)*FORM.top,-50,50),lv=FORM.lv.filter(x=>Math.abs(p)>=x).length,since=r&&r.H.filter(h=>S.t-h[0]>=6).slice(-1)[0];
- return{k,x:S.ww&&S.ww.k===k?wwName():'',t0:S.ww&&S.ww.k===k?S.ww.t:S.bw[k],t:S.t,p,lv,w:lv?+(p<0):-1,n:X.map(b=>b.n),h:X.map(b=>b.h),L,men:m,eco:v,got,out,since:since||null}}
+ return{k,x:S.ww&&S.ww.k===k?wwName():'',t0:S.ww&&S.ww.k===k?S.ww.t:S.bw[k],t:S.t,p,lv,w:lv?+(p<0):-1,n:X.map(b=>sideNm(b,k)),b:X.map(b=>b.n),h:X.map(b=>b.h),L,men:m,eco:v,got,out,since:since||null}}
 function formNote(k){const f=form(k);if(!f)return null;const r=S.bf[k]=S.bf[k]||{L:{},w:0,H:[]};k.split('|').forEach((id,i)=>r.L[id]=[...new Set([...(r.L[id]||[]),...f.L[i]])]);r.f=f;return r}
 // いま一番大きな大戦の形勢。世界大戦があればその組
 const formTop=()=>(S.ww&&form(S.ww.k))||Object.keys(S.bw).map(form).filter(Boolean).sort((a,b)=>b.L.flat().length-a.L.flat().length)[0]||null;
-const formX=f=>f.lv?`${f.n[f.w]}の側が${['やや優勢','優勢','圧倒的に優勢'][f.lv-1]}`:'互角',warName=f=>f.x||`${f.n[0]}と${f.n[1]}の大戦`;
+const formX=f=>f.lv?`${f.n[f.w]}の側が${['やや優勢','優勢','圧倒的に優勢'][f.lv-1]}`:'互角',warName=f=>f.x||`${(f.b||f.n).join('と')}の大戦`;
 // 大戦の形勢を毎月調べ、3か月ごとと、優勢な側が入れかわったときに、月の報告に載せる。7月には新聞の特報も出す
 function formStep(){for(const k in S.bw){const r=formNote(k),d=S.t-S.bw[k];if(!r||d<1)continue;const f=r.f,id=f.lv?+k.split('|')[f.w]:0,turn=id&&r.w&&r.w!==id;if(id)r.w=id;if(d%FORM.every&&!turn)continue;
   if(d%FORM.every===0){r.H.push([S.t,f.p]);if(r.H.length>12)r.H.shift()}
@@ -699,7 +721,7 @@ const bound=b=>joiners(b).length>0||!!S.ww&&S.ww.k.split('|').includes(''+b.id);
 // 加盟国が減って陣営がなくなりそうなとき、その側の参戦国が加わって戦いを続ける
 function sideFill(b){if(!inBigWar(b))return;for(const n of joiners(b).filter(n=>!member(n)&&n!==S.me).sort((x,y)=>pwr(y)-pwr(x)).slice(0,BLOC.min+1-b.m.length)){delete S.bj[n];blocJoin(b,n);log(`参戦国の${nm(n)}が${b.n}に加わった`,1,[n,...b.m])}}
 // 陣営 b が消えるとき、b の側で参戦していた別の陣営が、大戦を引きつぐ
-function sidePass(b){const c=S.bl.filter(x=>x!==b&&S.bj[x.h]===b.id).sort((x,y)=>bpow(y)-bpow(x))[0];if(c){for(const o of foeB(b)){const k=BK(b,o),z=BK(c,o);if(!(z in S.bw)){S.bw[z]=S.bw[k];S.bh[z]=60;const r=S.bf[k];if(r){const s=b.id<o.id===c.id<o.id?1:-1;S.bf[z]={L:{[c.id]:r.L[b.id]||[],[o.id]:r.L[o.id]||[]},w:r.w===b.id?c.id:r.w,H:r.H.map(([t,p])=>[t,p*s])}}}if(S.ww&&S.ww.k===k){S.ww.k=z;if(b.id<o.id!==c.id<o.id){const w=S.ww;[w.a,w.b]=[w.b,w.a];if(w.M)w.M.reverse()}}}for(const n of joiners(b))if(c.m.includes(n))delete S.bj[n];else S.bj[n]=c.id}
+function sidePass(b){const c=S.bl.filter(x=>x!==b&&S.bj[x.h]===b.id).sort((x,y)=>bpow(y)-bpow(x))[0];if(c){for(const o of foeB(b)){const k=BK(b,o),z=BK(c,o);if(!(z in S.bw)){S.bw[z]=S.bw[k];S.bh[z]=60;if(S.bd[k])S.bd[z]=S.bd[k]===b.id?c.id:o.id;const r=S.bf[k];if(r){const s=b.id<o.id===c.id<o.id?1:-1;S.bf[z]={L:{[c.id]:r.L[b.id]||[],[o.id]:r.L[o.id]||[]},w:r.w===b.id?c.id:r.w,H:r.H.map(([t,p])=>[t,p*s])}}}if(S.ww&&S.ww.k===k){S.ww.k=z;if(b.id<o.id!==c.id<o.id){const w=S.ww;[w.a,w.b]=[w.b,w.a];if(w.M)w.M.reverse()}}}for(const n of joiners(b))if(c.m.includes(n))delete S.bj[n];else S.bj[n]=c.id}
  else for(const n of joiners(b))delete S.bj[n]}
 // 大戦が終わった側と、敵がいなくなった国の参戦を解く。同じ側だった国の間には、3か月の不可侵が残る
 function sideTrim(){const F=new Map(),Q=new Map();for(const n of Object.keys(S.bj)){const b=blocId(S.bj[n]),run=!!b&&inBigWar(b);if(run&&S.N[n].al&&!S.N[n].vs){if(!F.has(b))F.set(b,foesL(b));if(F.get(b).some(e=>war(n,e)))continue}
@@ -1090,8 +1112,7 @@ function declare(a,b){if(S.N[a].vs===b){S.N[a].vs=null}tension(1+Math.min(5,S.N[
  for(const al of backers(top))if(!friend(al,a)&&!B.includes(al)&&!war(al,a)){const mate=Y&&Y.m.includes(al);if(al===S.me){ask={f:top,ty:'join',e:a};continue}if(mate){if(rnd()*100<82+rel(al,top)*.3){B.push(al,...vassals(al));if(!big)log(`${nm(al)}が${nm(top)}側で参戦した`,1,[al,a])}else blocOut(al,`${nm(al)}が参戦を拒み、${Y.n}を脱退した`);continue}if(rnd()*100<55+rel(al,top)*.4){B.push(al,...vassals(al));log(`${nm(al)}が${nm(top)}側で参戦した`,1,[al,a])}else if(rel(al,top)<50)delete S.al[K(al,top)]}
  // 包囲網の相手が加盟国を攻めたら、全加盟国が加わる
  if(S.co&&S.co.st&&S.co.h===a&&S.co.m.includes(b)){S.co.w=1;for(const m of S.co.m)if(!B.includes(m)&&!friend(m,a)){B.push(m);if(m===S.me)log(`包囲網の約束により、${nm(m)}も${nm(a)}と交戦状態になった`,1,[m,a])}}
- cued(S.co&&S.co.w&&S.co.h===a&&S.co.m.includes(S.me)&&b!==S.me?{by:a,to:b,co:1}:{by:a,to:b},()=>{const V=camp(b),had=invaded(S.me);for(const p of A)for(const q of B)if(!friend(p,q)||(p===a&&(q===b||q===top))){const was=war(p,q);setWar(p,q);if(!was&&war(p,q)&&V.includes(q))invade(q,p)}
- if(!had&&invaded(S.me))log(`侵略を受けた自国で「祖国防衛」が始まった。この戦争が終わるまで、本国の守りと、奪われた本国を取り返す攻撃が${Math.round(PATR.df*100)}%強くなり、本国での徴兵の費用が半分になる`,1,[S.me])});
+ cued(S.co&&S.co.w&&S.co.h===a&&S.co.m.includes(S.me)&&b!==S.me?{by:a,to:b,co:1}:{by:a,to:b},()=>{const V=camp(b);for(const p of A)for(const q of B)if(!friend(p,q)||(p===a&&(q===b||q===top))){const was=war(p,q);setWar(p,q);if(!was&&war(p,q)&&V.includes(q))invade(q,p)}});patrNote();
  if(big){tagSide(A,X);tagSide(B,Y)}
  if(ask){const L=ask.on?B:A;if(L.some(z=>!friend(z,S.me)&&!war(z,S.me)))S.of.push({...ask,...(big?{L:L.slice()}:{})})} // L:大戦で敵になる国
  for(const n of alive())if(n!==a&&!A.includes(n)&&!B.includes(n))addRel(n,a,rel(n,b)>30?-14:-4)}
@@ -1185,7 +1206,7 @@ function answer0(k,yes){const o=S.of.splice(k,1)[0];if(!o||!S.N[o.f].al)return;i
  if(o.ty==='bpeace'){if(yes)followPeace(o.L,o.f);return}
  if(o.ty==='vote')return castVote(o,yes);
  if(o.ty==='bloc'){const b=blocId(o.b);if(!b||member(S.me)||!blocOk(S.me,b)||S.N[S.me].vs)return;if(yes){blocJoin(b,S.me);log(`${nm(S.me)}が${b.n}に加わった`,1,b.m)}else addRel(S.me,b.h,-3);return}
- if(o.ty==='ww'){const b=blocId(o.b);if(!b||!sideOk(S.me,b))return;if(yes)cued({ss:b.n,to:foeB(b)[0].h},()=>warJoin(S.me,b));else addRel(S.me,b.h,-3);return}
+ if(o.ty==='ww'){const b=blocId(o.b);if(!b||!sideOk(S.me,b))return;if(yes)cued({ss:sideNm(b),to:foeB(b)[0].h},()=>warJoin(S.me,b));else addRel(S.me,b.h,-3);return}
  if(o.ty==='op'){if(yes)opJoin(o.f,o.i,o.k);else addRel(S.me,o.f,-2);return}
  if(o.ty==='pass'){if(!yes)addRel(S.me,o.f,-3);else if(!passNo(o.f,S.me)&&S.N[o.f].mo>=o.c)passDeal(o.f,S.me,o.k,o.c);return}
  if(o.ty==='base'){if(!yes)addRel(S.me,o.f,-3);else if(baseBid(o))baseDeal(o.f,o.i,o.c,o.k,o.r);return}
@@ -1427,7 +1448,7 @@ function patrFill(o){o.ib=1;const D=[...(o.log||[]),...(o.yl||[])].map(l=>({t:l.
  for(const{t,w:[a,b]}of D){const X=(o.bl||[]).find(q=>q.m.includes(a));for(const q of CODES)if(q===b||o.N[q].vs===b)for(const e of CODES)if((e===a||o.N[e].vs===a||X&&X.m.includes(e))&&on(q,e,t)&&!D.some(l=>l.t===t&&l.w[0]===q&&l.w[1]===e))(o.iv[q]=o.iv[q]||{})[e]=t}}
 const fill=o=>{o.bl=o.bl||[];o.bh=o.bh||{};o.bw=o.bw||{};o.bj=o.bj||{};o.bf=o.bf||{};o.ww=o.ww||null;o.ws=o.ws||{};o.nw=o.nw||[];o.due=o.due||[];o.gs=o.gs||[];o.sy=o.sy||[];o.ps=o.ps||{};o.jo=o.jo||[];o.bs=o.bs||[];o.od=o.od||[];o.rd=o.rd||{};o.wt=o.wt||null;o.js=o.js||{};o.dv=o.dv||[];if(!o.cp)meritFill(o);o.iv=o.iv||{};if(!o.ib)patrFill(o);o.jl=o.jl||[];o.dd=o.dd||0;if(!o.hr){o.hr=1;if(!Object.keys(o.war).some(k=>other(k,o.me)))o.hb=1}for(const r of o.R){delete r.u;r.b=r.b||{};for(const k in r.b)if(!BLD[k])delete r.b[k];r.w=r.w||0;r.od=r.od||0}
  o.R.forEach((r,i)=>{if(r.oc===undefined){const z=o.own0[i],t=o.war[K(r.o,z)];r.oc=t===undefined?null:[z,t]}});for(const n in o.N){o.N[n].kd=o.N[n].kd||0;o.N[n].rs.sat=o.N[n].rs.sat||0;o.N[n].ln=o.N[n].ln||{}}if(Object.values(o.N).some(x=>!x.sk))toSkills(o);return o};
-function newGame(me,dif=1,seed){S={v:2,t:0,me,dif,sd:seed===undefined?(Math.random()*2**31)|0:seed,ten:12,R:[],N:{},rel:{},war:{},al:{},nap:{},tr:{},log:[],of:[],own0:M.map(r=>r.o),G:{},gu:{},gk:0,gd:[],ev:[],co:null,cx:0,ag:{},pl:{},mv:[],auto:{econ:false,move:false,res:false},hist:[],rep:[],end:null,wr:[],wd:[],nw:[],due:[],yl:[],yr:null,no:0,gs:[],sy:[],ps:{},bl:[],bh:{},bw:{},bk:0,bj:{},bf:{},ww:null,jo:[],js:{},cp:{},iv:{},dv:[],bs:[],od:[],hr:1};oc=null;
+function newGame(me,dif=1,seed){S={v:2,t:0,me,dif,sd:seed===undefined?(Math.random()*2**31)|0:seed,ten:12,R:[],N:{},rel:{},war:{},al:{},nap:{},tr:{},log:[],of:[],own0:M.map(r=>r.o),G:{},gu:{},gk:0,gd:[],ev:[],co:null,cx:0,ag:{},pl:{},mv:[],auto:{econ:false,move:false,res:false},hist:[],rep:[],end:null,wr:[],wd:[],nw:[],due:[],yl:[],yr:null,no:0,gs:[],sy:[],ps:{},bl:[],bh:{},bw:{},bk:0,bj:{},bf:{},ww:null,jo:[],js:{},cp:{},iv:{},bd:{},dv:[],bs:[],od:[],hr:1};oc=null;
  for(const n of CODES)S.ag[n]=5+Math.floor(rnd()**1.6*85);
  for(const n of CODES){const rs=Object.fromEntries(CIVS.map(c=>[c,0])),sk={}; // どの国も、スキルなしで始まる
   S.N[n]={al:CAP0[n]!==undefined?1:0,mo:0,rs,sk,ln:{},sv:0,cur:null,law:1,pol:{},we:0,cl:0,cap:CAP0[n]??-1,vs:null,vt:-12,dn:{},pk:1,ls:0,v:0}}
@@ -1447,9 +1468,9 @@ function toParts(o){const sh=(x,L,w)=>{const W=L.reduce((a,i)=>a+w(i),0),z=L.map
  for(const k in FAM){const L=FAM[k],r=o.R[k];if(L.length<2)continue;const w=i=>(M[i].v+.5)*(o.N[r.o].cap===i?1.4:1),m=sh(r.m||0,L,w),fm=sh(r.fm||0,L,w),z={...r};num[r.o]=(num[r.o]||0)+L.length-1;
   L.forEach((i,j)=>{const t=j?{o:z.o,f:0,b:{},w:0,od:0}:r;t.m=m[j];t.fm=Math.min(fm[j],m[j]);for(const p of['pop','dr','dv'])t[p]=(z[p]||0)*part(i);if(j){if(z.oc!==undefined)t.oc=z.oc&&z.oc.slice();o.R[i]=t;o.own0[i]=o.own0[k]}})}
  if(o.yr&&o.yr.r)for(const n in num)if(n in o.yr.r)o.yr.r[n]+=num[n];o.cut=1}
-const load=o=>{if(o&&o.v===2&&Array.isArray(o.R)&&o.R.length===OLDN&&OLDN<M.length&&NAT[o.me])toParts(o);if(!o||o.v!==2||!Array.isArray(o.R)||o.R.length!==M.length||!NAT[o.me])throw Error('保存データを読めません');oc=null;vc={};o.mv=o.mv||[];S=fill(o);if(!o.wr)warFill();if(!o.G){Object.assign(o,{G:{},gu:{},gk:0,gd:[],ev:[],co:null,cx:o.t+6});genInit()}S.p0=S.p0||{};if(S.ms===undefined)S.ms=avgMs();if(!S.yr)yearStart();if(S.old){delete S.old;S.p0={};refresh();for(const n of alive())S.p0[n]=Math.round(power(n)/(S.N[n].v||1));log('装備がなくなり、国ごとのスキルに変わった。これまでの兵器の世代に応じたスキルを持っている',1,[S.me])}if(S.cut){delete S.cut;refresh();log('地図の区切りが細かくなり、広かった地域が州や都市に分かれた。兵と人口も、それぞれの地域に分けた',1,[S.me])}// 前の版で、滅んだ国に残ってしまった地域を、隣り合う地域がいちばん多い国に渡す
+const load=o=>{if(o&&o.v===2&&Array.isArray(o.R)&&o.R.length===OLDN&&OLDN<M.length&&NAT[o.me])toParts(o);if(!o||o.v!==2||!Array.isArray(o.R)||o.R.length!==M.length||!NAT[o.me])throw Error('保存データを読めません');oc=null;vc={};o.mv=o.mv||[];S=fill(o);if(!o.wr)warFill();if(!o.bd)bdFill();if(!o.G){Object.assign(o,{G:{},gu:{},gk:0,gd:[],ev:[],co:null,cx:o.t+6});genInit()}S.p0=S.p0||{};if(S.ms===undefined)S.ms=avgMs();if(!S.yr)yearStart();if(S.old){delete S.old;S.p0={};refresh();for(const n of alive())S.p0[n]=Math.round(power(n)/(S.N[n].v||1));log('装備がなくなり、国ごとのスキルに変わった。これまでの兵器の世代に応じたスキルを持っている',1,[S.me])}if(S.cut){delete S.cut;refresh();log('地図の区切りが細かくなり、広かった地域が州や都市に分かれた。兵と人口も、それぞれの地域に分けた',1,[S.me])}// 前の版で、滅んだ国に残ってしまった地域を、隣り合う地域がいちばん多い国に渡す
  for(const n of CODES)if(!S.N[n].al)for(let L=regs(n),k=L.length;k;){for(const i of L){const c={};for(const j of nb(i)){const o=S.R[j].o;if(S.N[o].al)c[o]=(c[o]||0)+1}const o=Object.keys(c).sort((a,b)=>c[b]-c[a])[0];if(o)own(S.R[i],o)}oc=null;L=regs(n);if(L.length===k)break;k=L.length}
  return S};
 Object.defineProperty(WU,'S',{get:()=>S});
-Object.assign(WU,{PATR,invaded,native,firstNet,AID,aidBase,aidGain,landPt,merit,merits,carve,flow,upkeep,disbandNo,disband,cutFrom,cutMen,disbandAll,TEN,tenBase,tenStep,REB,alien,rebNeed,rebRisk,rise,riseAll,revive,rebelStep,rebels,quellNeed,quellPlan,quell,POST,garrison,spare,refill,train,nowOn,labSpd,tTime,tLeft,laneOf,inLane,hitKm,seeL,heal,alarms,watch,readyStep,muster,RDY,seaTurns,onLand,HIT,EYE,fleetAt,fleetSeen,fleets,hunters,huntCost,huntOdds,huntNo,hunt,aiHunt,sail,landing,homeKm,farX,coast,crosses,lands,landSrc,farCut,LANDN,aiAttackG,moveSplit,BLOC,WW,sideOf,sameSide,sideN,wwShare,joiners,sideOk,joinSide,warJoin,wwWill,wwStep,wwName,FORM,form,formTop,formX,formStep,warName,urgeP,foeB,blocOf,sameBloc,member,mates,backers,blocId,blocNames,blocNew,blocJoin,blocOut,blocEnd,blocStep,rupture,quarrel,cracks,heat,addHeat,bigWar,inBigWar,bond,pull,blocCost,founders,blocNo,blocAct,joinP,inviteP,OPMAX,OPPIN,OPMIN,OPBAD,opAt,opNow,opSrc,opMen,opPlan,opNo,opChance,opWhen,opJoin,opAsk,opCancel,opStep,opPart,opDue,opTake,backTo,owed,missed,owedText,heldBack,heldText,allyHome,standing,favor,followPeace,team,wish,ballot,passed,yeas,voteOn,settleBy,VOTE,majors,fallen,wwLost,wwHold,opInvite,locked,enter,BASEK,baseCap,baseRoom,growCost,growNo,baseGrow,BASEN,BASEX,baseAt,bases,baseOf,baseRent,baseFair,baseNo,baseP,baseTalk,baseAsk,baseDeal,baseClose,baseBid,baseStep,pact,pass,hosts,abroad,guests,troop,recall,seenG,PMON,pleft,passFair,passUse,passNo,passP,passTalk,passAsk,passOpen,passDeal,SEE,sight,seen,clear,est,DUEN,DUEMAX,PTRY,noTerms,flip,isDemand,isYield,dueMax,claim,cedable,warEdge,talkEdge,termPts,peaceP,fitTerms,vsNo,askTerms,yieldTerms,aiTerms,counter,talk,openTalk,sameTerms,propose,conclude,cede,termText,warCost,built,SPCD,SPLUCK,spReady,spOf,TACS,TACP,versus,lvl,bslots,bcost,canRaise,raise,raze,BMAX,care,healing,wounded,TERM,partners,coRegs,coChance,coCost,coAsk,coSrc,aiders,aidSrc,aidMen,AIDSEA,RESP,RESN,ownSrc,aidPart,staying,aidCost,threat,aidChance,aidAsk,pledge,agg,M,ID,HOME,CAP0,CODES,ACT,newGame,load,rel,war,ally,nap,trade,friend,enemies,allies,vassals,alive,regs,nb,isSea,year,month,nm,resist,value,income,tCost,SKS,CIVS,has,opened,kitOf,learn,learnNo,teach,skf,atP,dfP,might,legKm,seaT,quota,draft,draftAll,draftCost,occupied,OCC,lawReq,setLaw,fort,fortCost,develop,devCost,strength,power,sim,movable,take,gather,strikeCost,strikeBase,forecast,attack,surrender,surrenderParts,capitulate,reach,move,arrive,turns,dist,overseas,marching,men,chance,price,can,act,answer,declare,peace,turnSteps,endTurn,refresh,check,fmt,aiAttack,aiMove,aiEcon,addRel,capture,GSLOT,LVX,gens,gname,ready,slots,genAt,guardOf,genMod,streak,STK,CATCH,FREE,KILL,used,jail,lost,prisoner,enlist,release,execute,worth,deal,dealP,haggle,dealStep,fund,TALKS,swaps,swap,genRisk,genMove,genBest,hire,recruit,scout,coal,coalLim,infl,coalStep,coalLeave,menace,coalWant,coalNo,coalJoin,genArrive,goals,goalAdd,goalReady,goalDone,movePlan,moveFee,moveUnit,MVF,defNeed});
+Object.assign(WU,{SIDES,bigKeys,sideAx,sideNm,sideMap,PATR,invaded,defends,native,firstNet,AID,aidBase,aidGain,landPt,merit,merits,carve,flow,upkeep,disbandNo,disband,cutFrom,cutMen,disbandAll,TEN,tenBase,tenStep,REB,alien,rebNeed,rebRisk,rise,riseAll,revive,rebelStep,rebels,quellNeed,quellPlan,quell,POST,garrison,spare,refill,train,nowOn,labSpd,tTime,tLeft,laneOf,inLane,hitKm,seeL,heal,alarms,watch,readyStep,muster,RDY,seaTurns,onLand,HIT,EYE,fleetAt,fleetSeen,fleets,hunters,huntCost,huntOdds,huntNo,hunt,aiHunt,sail,landing,homeKm,farX,coast,crosses,lands,landSrc,farCut,LANDN,aiAttackG,moveSplit,BLOC,WW,sideOf,sameSide,sideN,wwShare,joiners,sideOk,joinSide,warJoin,wwWill,wwStep,wwName,FORM,form,formTop,formX,formStep,warName,urgeP,foeB,blocOf,sameBloc,member,mates,backers,blocId,blocNames,blocNew,blocJoin,blocOut,blocEnd,blocStep,rupture,quarrel,cracks,heat,addHeat,bigWar,inBigWar,bond,pull,blocCost,founders,blocNo,blocAct,joinP,inviteP,OPMAX,OPPIN,OPMIN,OPBAD,opAt,opNow,opSrc,opMen,opPlan,opNo,opChance,opWhen,opJoin,opAsk,opCancel,opStep,opPart,opDue,opTake,backTo,owed,missed,owedText,heldBack,heldText,allyHome,standing,favor,followPeace,team,wish,ballot,passed,yeas,voteOn,settleBy,VOTE,majors,fallen,wwLost,wwHold,opInvite,locked,enter,BASEK,baseCap,baseRoom,growCost,growNo,baseGrow,BASEN,BASEX,baseAt,bases,baseOf,baseRent,baseFair,baseNo,baseP,baseTalk,baseAsk,baseDeal,baseClose,baseBid,baseStep,pact,pass,hosts,abroad,guests,troop,recall,seenG,PMON,pleft,passFair,passUse,passNo,passP,passTalk,passAsk,passOpen,passDeal,SEE,sight,seen,clear,est,DUEN,DUEMAX,PTRY,noTerms,flip,isDemand,isYield,dueMax,claim,cedable,warEdge,talkEdge,termPts,peaceP,fitTerms,vsNo,askTerms,yieldTerms,aiTerms,counter,talk,openTalk,sameTerms,propose,conclude,cede,termText,warCost,built,SPCD,SPLUCK,spReady,spOf,TACS,TACP,versus,lvl,bslots,bcost,canRaise,raise,raze,BMAX,care,healing,wounded,TERM,partners,coRegs,coChance,coCost,coAsk,coSrc,aiders,aidSrc,aidMen,AIDSEA,RESP,RESN,ownSrc,aidPart,staying,aidCost,threat,aidChance,aidAsk,pledge,agg,M,ID,HOME,CAP0,CODES,ACT,newGame,load,rel,war,ally,nap,trade,friend,enemies,allies,vassals,alive,regs,nb,isSea,year,month,nm,resist,value,income,tCost,SKS,CIVS,has,opened,kitOf,learn,learnNo,teach,skf,atP,dfP,might,legKm,seaT,quota,draft,draftAll,draftCost,occupied,OCC,lawReq,setLaw,fort,fortCost,develop,devCost,strength,power,sim,movable,take,gather,strikeCost,strikeBase,forecast,attack,surrender,surrenderParts,capitulate,reach,move,arrive,turns,dist,overseas,marching,men,chance,price,can,act,answer,declare,peace,turnSteps,endTurn,refresh,check,fmt,aiAttack,aiMove,aiEcon,addRel,capture,GSLOT,LVX,gens,gname,ready,slots,genAt,guardOf,genMod,streak,STK,CATCH,FREE,KILL,used,jail,lost,prisoner,enlist,release,execute,worth,deal,dealP,haggle,dealStep,fund,TALKS,swaps,swap,genRisk,genMove,genBest,hire,recruit,scout,coal,coalLim,infl,coalStep,coalLeave,menace,coalWant,coalNo,coalJoin,genArrive,goals,goalAdd,goalReady,goalDone,movePlan,moveFee,moveUnit,MVF,defNeed});
 })(globalThis);
