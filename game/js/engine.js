@@ -483,7 +483,9 @@ function hire(k,drop){const e=S.ev[0],n=S.me;if(!e)return null;if(k<0){S.ev.shif
 /* ---- 強国への包囲網 ---- */
 // S.co={h:相手の強国,m:[加盟国],st:0警戒/1結成,t:その段階になった月,w:開戦したか}
 const TOTAL=M.reduce((a,r)=>a+r.v,0),CMAX=8;
-const infl=n=>(S.N[n].v+vassals(n).reduce((a,v)=>a+S.N[v].v,0))/TOTAL,coalLim=()=>[.3,.25,.2][S.dif];
+// 影響力:属国を含む国力(軍の強さと経済力)が、いまの世界の国力の合計に占める割合。包囲網の相手はこれで決まる。各国が合わせて測るので、推定ではなく本当の値を使う
+const withVs=(n,f)=>[n,...vassals(n)].reduce((a,v)=>a+f(v),0);
+const infl=n=>withVs(n,pwr)/alive().reduce((a,v)=>a+pwr(v),0),ecoShare=n=>withVs(n,v=>S.N[v].v)/TOTAL,coalLim=()=>[.3,.25,.2][S.dif];
 // 脅威:影響力が、警戒される基準の何倍か。高いほど、参加する国の数の目安(coalWant)も、毎月加わる国の数(coalPace)も増える。友好度は関係ない
 const menace=h=>infl(h)/coalLim(),coalWant=h=>Math.round(CMAX+Math.max(0,menace(h)-1)*32),coalPace=h=>.5+Math.max(0,menace(h)-1)*4;
 const coalOk=z=>{const c=S.co;return S.N[z].al&&z!==c.h&&!S.N[z].vs&&!nap(z,c.h)&&!ally(z,c.h)&&!sameBloc(z,c.h)&&!sameSide(z,c.h)&&!vassalOf(c.h,z)};
@@ -495,7 +497,7 @@ const coalNo=n=>{const c=S.co;if(!c||!c.st)return'包囲網がない';const h=c.
 function coalJoin(...L){L=L.filter(n=>!coalNo(n));if(!L.length)return false;const c=S.co,h=c.h;c.m.push(...L);log(`${L.slice(0,4).map(nm).join('、')}${L.length>4?`など${L.length}か国`:''}が${nm(h)}への包囲網に加わった`,1,[...L,h]);if(c.w)cued({co:1,to:h},()=>{for(const n of L)for(const a of[n,...vassals(n)])for(const b of[h,...vassals(h)])if(!friend(a,b))setWar(a,b)});return true}
 function coalStep(){if(S.co&&!S.N[S.co.h].al)coalEnd();
  if(!S.co){if(S.t<(S.cx||0))return;let h=null,b=coalLim();for(const n of alive())if(!S.N[n].vs){const v=infl(n);if(v>=b){b=v;h=n}}
-  if(h){S.co={h,m:[],st:0,t:S.t,w:0};log(`${nm(h)}の経済力が世界の${Math.round(b*100)}%に達し、各国が警戒を強めている。包囲網が結ばれる恐れがある`,1,[h])}return}
+  if(h){S.co={h,m:[],st:0,t:S.t,w:0};log(`${nm(h)}の国力が世界の${Math.round(b*100)}%に達し、各国が警戒を強めている。包囲網が結ばれる恐れがある`,1,[h])}return}
  const c=S.co,h=c.h,v=infl(h),pw=()=>c.m.reduce((a,m)=>a+pwr(m),0),hp=()=>est(c.m,h);if(v<coalLim()-.03)return coalEnd();
  // 加わりそうな国:相手と同盟や条約がなく、すでに加わった国と戦っていない。相手に近い国と強い国から順に
  const cand=()=>{const by=new Set(regs(h).flatMap(nb).map(i=>S.R[i].o));return alive().filter(z=>z!==S.me&&coalOk(z)&&!c.m.includes(z)&&!c.m.some(m=>war(m,z))).sort((a,b)=>pwr(b)*(by.has(b)?2:1)-pwr(a)*(by.has(a)?2:1))};
@@ -1383,10 +1385,10 @@ function monthly(n){const x=S.N[n],inc=income(n);x.mo+=flow(n,inc);spent(n,'u',i
  x.we=clamp(x.we+(enemies(n).length?.5*(1-skf(n).wr):-2.5),0,100);x.dn={};
  for(const i of regs(n)){const r=S.R[i];heal(i);r.pop*=1.0008;r.dr*=.9985;r.od*=.9985;}}
 function check(){if(S.end)return S.end;if(!S.N[S.me].al)S.end='lose';else if(alive().every(n=>n===S.me||S.N[n].vs===S.me))S.end='win';return S.end}
-// いまの世界情勢に見合う緊張度(0〜100)。戦争中の国の経済力の割合、1国への力の集中、包囲網、陣営どうしの対立で決まる
+// いまの世界情勢に見合う緊張度(0〜100)。戦争中の国の経済力の割合、1国への経済力の集中、包囲網、陣営どうしの対立で決まる
 // 毎月、緊張度はここへ近づく。宣戦や降伏が減る終盤でも、戦争や対立が続くかぎり0にはならない
 const TEN={war:35,top:25,coal:10,bloc:15,dn:.9,up:1};
-function tenBase(){const L=alive(),sum=L.reduce((a,n)=>a+S.N[n].v,0)||1,atW=L.reduce((a,n)=>a+(enemies(n).length?S.N[n].v:0),0)/sum,top=Math.max(0,...L.filter(n=>!S.N[n].vs).map(infl));
+function tenBase(){const L=alive(),sum=L.reduce((a,n)=>a+S.N[n].v,0)||1,atW=L.reduce((a,n)=>a+(enemies(n).length?S.N[n].v:0),0)/sum,top=Math.max(0,...L.filter(n=>!S.N[n].vs).map(ecoShare));
  let h=0;for(let i=0;i<S.bl.length;i++)for(let j=i+1;j<S.bl.length;j++)h=Math.max(h,bigWar(S.bl[i],S.bl[j])?100:heat(S.bl[i],S.bl[j]));
  return TEN.war*atW+TEN.top*clamp((top-.2)/.5,0,1)+(S.co&&S.co.st?TEN.coal:0)+TEN.bloc*h/100}
 function tenStep(){const b=tenBase();S.ten=S.ten>b?Math.max(b,S.ten-TEN.dn):Math.min(b,S.ten+TEN.up)}
