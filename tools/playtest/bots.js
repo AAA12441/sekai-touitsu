@@ -75,7 +75,7 @@ function vassalize(st, min) {
   const me = st.me, x = S().N[me]; for (const n of others(me)) {
     if (!S().N[n].al) continue;
     if (S().N[n].vs === me) { if (!W.can('annex', me, n) && W.chance('annex', me, n, true) >= 25) act(st, 'annex', n); else if (W.rel(me, n) < 60 && x.mo > 3 * W.price('good', me, n) && !W.can('good', me, n)) act(st, 'good', n); }
-    else if (!W.can('vassal', me, n) && W.chance('vassal', me, n, true) >= min) act(st, 'vassal', n);
+    else if (!W.can('vassal', me, n) && W.chance('vassal', me, n) >= min) act(st, 'vassal', n);
   }
 }
 // 敵が味方だけになったとき、いちばん弱い味方から縁を切る
