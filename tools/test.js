@@ -650,12 +650,12 @@ test('移動の費用:資金が足りないと、分けて送る移動はだれ�
  const f=W.move(i,j,1,'GER');A.ok(f.m>24000&&f.m<=25000);A.equal(S.R[j].m,b+f.m);A.ok(x.mo>=0&&x.mo<1);x.mo=0;A.equal(W.move(i,j,1,'GER'),false)});
 // 侵略された国の本国の地域 t と、攻めた国 GER
 const patr=()=>{ng('POL');const S=W.S,t=W.regs('POL').find(i=>i!==S.N.POL.cap);W.declare('GER','POL');return{S,t}};
-test('祖国防衛:宣戦布告された国だけが、12か月のあいだ効果を受ける',()=>{const{S}=patr();A.equal(W.invLeft('POL'),W.PATR.m);A.equal(W.invLeft('GER'),0);A.ok(S.log.some(l=>/祖国防衛/.test(l.x)));S.t+=W.PATR.m-1;A.equal(W.invLeft('POL'),1);S.t++;A.equal(W.invLeft('POL'),0);A.ok(W.war('GER','POL'))});
-test('祖国防衛:その戦争が終わると効果もなくなり、攻め返しても攻めた側にはつかない',()=>{const{S}=patr();W.peace('GER','POL');A.ok(!W.war('GER','POL'));A.equal(W.invLeft('POL'),0);S.t+=20;W.declare('POL','GER');A.equal(W.invLeft('POL'),0);A.equal(W.invLeft('GER'),W.PATR.m)});
-test('祖国防衛:属国も効果を受け、加勢しただけの同盟国は受けない',()=>{ng();const S=W.S;S.N.CZE.vs='POL';S.al['POL|HUN']=1;W.addRel('POL','HUN',100);W.declare('GER','POL');A.ok(W.war('GER','CZE'));A.equal(W.invLeft('CZE'),W.PATR.m);A.equal(W.invLeft('HUN'),0)});
+test('祖国防衛:宣戦布告された国だけが、戦争が続くあいだずっと効果を受ける',()=>{const{S}=patr();A.ok(W.invaded('POL'));A.ok(!W.invaded('GER'));A.equal(S.log.filter(l=>/祖国防衛/.test(l.x)).length,1);S.t+=200;A.ok(W.invaded('POL'));A.ok(Math.abs(W.draftCost(S.N.POL.cap)-.05)<1e-9)});
+test('祖国防衛:その戦争が終わると効果もなくなり、攻め返しても攻めた側にはつかない',()=>{const{S}=patr();W.peace('GER','POL');A.ok(!W.war('GER','POL'));A.ok(!W.invaded('POL'));S.t+=20;W.declare('POL','GER');A.ok(!W.invaded('POL'));A.ok(W.invaded('GER'))});
+test('祖国防衛:属国も効果を受け、加勢しただけの同盟国は受けない',()=>{ng();const S=W.S;S.N.CZE.vs='POL';S.al['POL|HUN']=1;W.addRel('POL','HUN',100);W.declare('GER','POL');A.ok(W.war('GER','CZE'));A.ok(W.invaded('CZE'));A.ok(!W.invaded('HUN'))});
 test('祖国防衛:本国の徴兵だけが半額になり、奪った土地には効かない',()=>{const{S,t}=patr(),k=W.regs('GER')[0];A.ok(Math.abs(W.draftCost(t)-.05)<1e-9);A.ok(Math.abs(W.draftCost(W.regs('GER')[1])-.1)<1e-9);W.capture(k,'POL');A.ok(W.draftCost(k)>=.1);
  for(const i of W.regs('POL'))S.R[i].dr=0;S.N.POL.mo=1000;const n=W.draftAll('POL',500);A.ok(n>0&&S.N.POL.mo>=500-1e-6);A.ok(Math.abs(1000-S.N.POL.mo-n*.05)<1e-6)});
 test('祖国防衛:本国を守るときと取り返すときに強くなり、見込みの理由に出る',()=>{const[t,src]=setup(75000,60000),p=()=>W.forecast('GER',src,t,300,undefined,{help:[]}),a=p();A.ok(a.why.some(w=>/祖国防衛/.test(w[1])));delete W.S.iv.POL;const b=p();A.ok(!b.why.some(w=>/祖国防衛/.test(w[1])));A.ok(b.p>a.p+.1,b.p+' '+a.p);
  const c={...C};A.ok(margin(F(20000),F(20000),{...c,ret:true})>margin(F(20000),F(20000),c));
  const{S,t:u}=patr();W.capture(u,'GER');S.R[u].m=20000;const i=W.nb(u).find(j=>S.R[j].o==='POL');S.R[i].m=60000;S.R[i].fm=0;const f=W.forecast('POL',[[i,1]],u,20);A.ok(f.why.some(w=>w[0]>0&&/取り返す/.test(w[1])));A.ok(!f.why.some(w=>/侵略された敵/.test(w[1])))});
-test('祖国防衛:前の版の保存データも読め、効果が切れたら記録が消える',()=>{const{S}=patr();const o=JSON.parse(JSON.stringify(S));delete o.iv;W.load(o);A.equal(W.invLeft('POL'),0);W.endTurn();inv();const q=patr().S;q.t=W.PATR.m;W.S.of=[];W.S.auto.def=true;W.endTurn();A.ok(!q.iv.POL||!q.iv.POL.GER)});
+test('祖国防衛:前の版の保存データも読め、戦争が終わったら記録が消える',()=>{const{S}=patr();const o=JSON.parse(JSON.stringify(S));delete o.iv;W.load(o);A.ok(!W.invaded('POL'));W.endTurn();inv();const q=patr().S;W.peace('GER','POL');W.S.auto.def=true;W.endTurn();A.ok(!q.iv.POL||!q.iv.POL.GER)});
