@@ -54,13 +54,13 @@ function after(q,E,foe){const n=me(),N=nm(n),F=nm(foe),[A,B]=front(E),near=l=>l.
  return{mc:A.length?'濃い部分が自国、斜線が敵国':'両国の位置。濃い部分が自国、斜線が敵国',L:[{k:'art',h:['なぜ','戦争に'],x:why},{k:'map'},{k:'force',E},{k:'more'},...D_().form(bigNow(E)),{k:'art',h:['戦力を','読む'],x:D_().outlook(E,A,B)},A.length&&{k:'photo',ph:{p:'calm',n,foe,i:spot},c:`開戦の朝の${M[spot].n}`},A.length&&{k:'art',h:['国境の町は','いま'],x:D_().border(spot,seed)},g&&talk(g,'将軍に聞く',TALK.open[g.tr]),e&&{k:'note',h:'敵の将',x:`${F}軍を率いるのは${WU.gname(e)}将軍とみられる。得意は「${WU.TRAIT[e.tr].n}」。${WU.TRAIT[e.tr].d}。`},voices('open',E,q.t),...WU.news.voice(q.sd||q.ss||q.co&&q.to!==n?'joined':atk?'attack':'defend',q.vn||q.no||q.t,{E,at:B}),D_().edit(q.sd||q.ss||q.co&&q.to!==n?'joined':atk?'attack':'defend',{k:seed,F,r:WU.men(n)/Math.max(1,sum(E,WU.men)),al:WU.alive().some(c=>c!==n&&WU.friend(c,n))}),column('open',q.t+E[0].charCodeAt(0)),{k:'ads',L:ads(q.no||q.t)}].filter(Boolean)}}
 // r:終わった戦争の記録(S.wd の1件)
 function close(r){const n=me(),N=nm(n),E=Object.keys(r.E),foe=E[0],F=nm(foe),v=E.map(e=>r.E[e]),w=v[0],d=r.e-r.t,lost=v.find(x=>x.startsWith('自国が')),len=d>5?`${kan(d)}か月に及んだ戦争`:d?`わずか${kan(d)}か月で、戦争`:'開戦した月のうちに、戦争',all=x=>v.every(y=>y===x);
- const won=!lost&&v.some(x=>x==='滅亡'||x===`${N}に降伏`||x===`${N}の属国に`),lead=`${ym(r.t)}に始まった${F}${more(E)}との戦争は、`,p=lost?'lost':won?'won':'calm';
+ const won=!lost&&v.some(x=>x==='滅亡'||x===`${N}に降伏`||x===`${N}の属国に`||(r.dv||{})[foe]&&r.dv[foe].some(z=>z[0]===n)),lead=`${ym(r.t)}に始まった${F}${more(E)}との戦争は、`,p=lost?'lost':won?'won':'calm';
  let h,s,x;
  if(lost){const z=lost.slice(3);h=[N+'、',z];s='戦争に敗れる';x=`${lead}${N}の敗北で終わった。`}
  else if(E.length>1){h=['戦争','終わる'];s=all('講和')?`${F}など${kan(E.length)}か国と講和`:`${F}など${kan(E.length)}か国との戦い`;x=`${lead}${ym(r.e)}、すべての国との戦いが終わり、幕を閉じた。`}
  else if(w==='講和'){h=[F+'と','講和'];s=r.xs>0?`${N}、有利な条件で合意`:r.xs<0?`${N}、譲歩を受け入れ`:'両国、戦いを終える';x=`${N}と${F}は${ym(r.e)}、講和に合意した。${len}は終わり、占領した地域はそのまま領土となる。${(r.x||[]).map(l=>l.replace(/[\d,]+/g,n=>kan(+n.replace(/,/g,'')))+'。').join('')}`}
  else if(w==='滅亡'){h=[F+'が','滅亡'];s=d?`${kan(d)}か月の戦争に幕`:'戦争に幕';x=`${F}は${ym(r.e)}、すべての領土を失って滅亡した。${len}は終わった。`}
- else if(w.endsWith('に降伏')){h=[F+'が','降伏'];s=won?`${N}、勝利`:`${w.slice(0,-3)}の手に`;x=`${F}は${ym(r.e)}、${w}した。${len}は終わった。`}
+ else if(w.endsWith('に降伏')){h=[F+'が','降伏'];s=won?`${N}、勝利`:`${w.slice(0,-3)}の手に`;x=`${F}は${ym(r.e)}、${w}した。${len}は終わった。${((r.dv||{})[foe]||[]).length>1?`${F}の領土は、戦いへの貢献に応じて、${names(r.dv[foe].map(z=>nm(z[0])))}${r.dv[foe].length>3?`${kan(r.dv[foe].length)}か国`:''}のあいだで分けられた。`:''}`}
  else{h=[F+'、',w];s='戦争に幕';x=`${F}は${ym(r.e)}、${w}なった。${len}は終わった。`;if(w.endsWith('に併合'))x=`${F}は${ym(r.e)}、${w}された。${len}は終わった。`}
  const H=history(r,E,p),B0=(r.b||[]).filter(b=>p==='lost'?!b.w:b.w).slice(-1)[0],K=r.k,toll=K&&K.me[0]+K.en[0]?`戦死者は${N}軍が${kanm(K.me[0])}人、敵軍が${kanm(K.en[0])}人にのぼった。`:'';
  return{k:'号外',no:r.no,b:h.join(''),h,s,x:x+toll+(lost?'':pick(won?['街には国旗が並び、兵士の帰りを待つ家族が集まった。','前線の兵士たちは、旗を掲げて喜びを分かち合った。']:['前線では銃声がやみ、兵士たちが帰り支度を始めている。','街には、ほっとした表情の人々が戻ってきた。'],r.e)),p,foe,ph:B0?{i:B0.i,sea:B0.s}:{},c:{won:`喜ぶ${N}軍の兵士`,calm:'銃声のやんだ前線',lost:'敵の旗が立った戦場'}[p],map:warMap(E,H.mk,r.z),...H}}
