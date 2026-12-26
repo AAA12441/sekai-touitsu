@@ -206,7 +206,7 @@ const farCut=(i,t,n)=>lands(i,t)?Math.min(FAR.max,dist(i,t)/1000*FAR.cut)*(1-skf
 const landSrc=(n,t)=>COAST[t]?[...new Set([...regs(n),...abroad(n).map(g=>g.i)])].filter(i=>lands(i,t)&&movable(i,n).m>0).sort((a,b)=>dist(a,t)-dist(b,t)).slice(0,LANDN):[];
 /* ---- 攻撃の費用 ---- */
 // 1回の攻撃にかかる資金。準備費(1か月の基本の収入に対する割合)に、出す兵1人あたりの費用を足す。同盟国の部隊の分は、その国が自分で賄うので数えない
-const STRIKE={base:.06,m:.0048},strikeBase=(n,t)=>income(n).base*STRIKE.base*farX(n,t);
+const STRIKE={base:.12,m:.0096},strikeBase=(n,t)=>income(n).base*STRIKE.base*farX(n,t);
 // 攻める地域 t が、自国の領土から free km より遠いと、費用の全体が km ごとに1倍ずつ増える。占領地は起点に数えない(もとの国が滅んでいれば数える)。本国をすべて失った国は、いまある地域から測る
 // 出す部隊がどこにいても変わらないので、海を渡るかどうかで二重に増えることはない
 const AWAY={free:1000,km:2000},homeKm=(n,t)=>{const R=regs(n),H=R.filter(i=>!foreign(i));return(H.length?H:R).reduce((a,i)=>Math.min(a,dist(i,t)),Infinity)};
