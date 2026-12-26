@@ -11,7 +11,7 @@ const dry=(L,A)=>A.some(i=>WU.coast(i))?L:L.filter(x=>!/[船港]|水兵/.test(x)
 /* いまの戦況に当てはまる声の一覧。[[SIT の鍵,文に入れる名前]] o:voice と同じ */
 function sit(kind,k,o){const n=me(),s=S(),en=WU.enemies(n),L=[],add=(c,q,v={})=>{if(c)L.push([q,v])},war=WAR.test(kind)||kind==='ww'&&en.length>0,A=WU.alive(),mine=was(n),gone=big(mine.filter(i=>s.R[i].o!==n)),got=big(WU.regs(n).filter(i=>s.own0[i]!==n)),b=WU.blocOf(n),pal=b&&b.m.find(c=>c!==n),v=c=>s.N[c].v,nth=l=>P(l[mod(k,l.length)]);
  if(kind==='lost'||!s.N[n].al)return L;
- if(s.ww){const x=[s.ww.a,s.ww.b].find(x=>x.L.includes(n));add(x,'wwin',{B:x&&x.n});add(!x,'wwout')}
+ if(s.ww){const x=[s.ww.a,s.ww.b].find(x=>x.L.includes(n));add(x,'wwin',{B:x&&(x.b||x.n)});add(!x,'wwout')}
  if(pal)add(1,'bloc',{B:b.n,A:nm(pal)});add(war&&en.length&&!A.some(c=>c!==n&&WU.friend(c,n)),'alone');add(war&&en.length>2,'many');
  add(war&&s.wr.some(r=>s.t-r.t>=LONG),'long');add((o.dead??(war?s.wr.reduce((a,r)=>a+(r.k?r.k.me[0]:0),0):0))>=DEAD,'cost');
  if(gone.length)add(1,'lost',{L:nth(gone)});if(got.length)add(1,'gain',{G:nth(got)});
