@@ -182,3 +182,6 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red);margin:0;touch-
 .wvs .bdot{display:inline-block;width:13px;height:13px;margin-right:6px;vertical-align:-1px}
 /* 領土の取り合い */
 .dmap{display:block;width:100%;height:210px;border:1px solid var(--ink);border-radius:4px;touch-action:manipulation}.dord{display:flex;flex-wrap:wrap;gap:4px 6px;margin:8px 0 4px}.dord>span{display:flex;align-items:center;gap:5px;padding:3px 8px;background:var(--paper2);border-radius:4px;font-size:14px}.dord b{font:600 16px var(--num)}.dord small{font-size:13px;color:var(--dim)}.dord .on{font-weight:900;box-shadow:inset 0 0 0 2px var(--ink)}#modal .src:disabled{opacity:.55}
+/* スキルの予約 */
+.skm>svg .plan{stroke:var(--b,#ece4c8);stroke-width:4;stroke-dasharray:2 6;stroke-linecap:round}.skn.rsv i,.skn.pre i{border-style:solid;border-color:var(--b);color:var(--b)}.skn.rsv i{position:relative;background:color-mix(in srgb,var(--b) 14%,#232a24)}.skn.rsv i b{background:var(--b)}.skn.rsv span,.skn.pre span{color:#e9e2ca}
+.skq{display:flex;align-items:center;gap:10px;margin:0 -16px;padding:8px 16px;background:#232a24;color:#e9e2ca;font-size:14px;line-height:1.4}.skq>span{flex:1;min-width:0}.skq small{display:block;font-size:13px;color:#a3a893}.skq .btn{flex:none;width:auto;margin:0;padding:8px 10px;min-height:44px;font-size:13px}.rvh{font-weight:700}.rvn{display:inline-block}
