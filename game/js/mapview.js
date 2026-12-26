@@ -17,13 +17,16 @@ const V={x:10,y:-40,z:3,mode:0,sel:-1,tg:null,src:null,pk:null,to:null,fo:null,n
 const turn=d=>d-Math.round(d/360)*360,xl=Math.min(...abox.map(b=>b[0])),xr=Math.max(...abox.map(b=>b[2]));
 const MODES=['国別','友好','人口','視界','陣営','大戦'],SCOL=['#b03a2a','#2f6ea8'],BCOL=['#3f6f9b','#a8442e','#5d8442','#7d5a94','#c08a2e']; // BCOL:陣営の色 SCOL:大戦の枢軸国と同盟国の色
 const COL={me:'#d9b24a',foe:'#a93222',fr:'#4d7a99',mid:'#b9b292',good:'#5b8a55',bad:'#b06a3a',few:'#c6bf9f',many:'#2f4a3a',see:'#9aa67c',hid:'#41463d',lone:'#e8d48a',other:'#8d7a9c'};
+// 反乱軍のいる地域は、反乱軍の色に塗り替える。人口と視界の表示では、もとの意味が分からなくなるので塗り替えない
+const REBC='#8a35b8',rebOn=()=>V.mode!==2&&V.mode!==3;
 // 表示ごとの凡例。[名前,色]
 // 大戦の表示。sm:WU.sideMap() の結果(地図を描くたびに調べ直す) sideC:X の i 番目の側の色
 let sm=null;const sideC=(m,i)=>SCOL[m.ax[i]<0?i:m.ax[i]];
 const sideL=S=>{const m=WU.sideMap();if(!m)return[['いま大戦は起きていない',COL.mid]];const L=m.X.map((b,i)=>[m.ax[i]<0?`${b.n}の側`:`${WU.SIDES[m.ax[i]]}(${m.ax[i]?'宣戦された側':'宣戦した側'})`,sideC(m,i)]);if(m.ax[0]===1)L.reverse();return[...L,...(Object.values(m.of).includes(2)?[['ほかの大戦の国',COL.other]]:[]),...(m.of[S.me]===undefined?[['自国(中立)',COL.lone]]:[]),['中立',COL.mid]]};
-const legend=()=>{const S=WU.S;return!S||!V.mode?[]:V.mode===5?sideL(S):V.mode===1?[['自国',COL.me],['味方',COL.fr],['交戦中',COL.foe],['仲がよい',COL.good],['ふつう',COL.mid],['仲が悪い',COL.bad]]:V.mode===2?[['人口が多い',COL.many],['中くらい',mix(COL.few,COL.many,.5)],['人口が少ない',COL.few]]:V.mode===3?[['自国',COL.me],['味方',COL.fr],['兵力が見える',COL.see],['見えない',COL.hid]]:[...S.bl.flatMap(b=>[[b.n,BCOL[b.c]],...(WU.joiners(b).length?[['その側の参戦国',mix(BCOL[b.c],'#ffffff',.42)]]:[])]),...(WU.sideOf(S.me)?[]:[['自国',COL.lone]]),['陣営に入っていない',COL.mid]]};
+const legend=()=>[...legend0(),...(WU.S&&rebOn()&&WU.S.R.some(r=>r.rb)?[['反乱軍',REBC]]:[])];
+const legend0=()=>{const S=WU.S;return!S||!V.mode?[]:V.mode===5?sideL(S):V.mode===1?[['自国',COL.me],['味方',COL.fr],['交戦中',COL.foe],['仲がよい',COL.good],['ふつう',COL.mid],['仲が悪い',COL.bad]]:V.mode===2?[['人口が多い',COL.many],['中くらい',mix(COL.few,COL.many,.5)],['人口が少ない',COL.few]]:V.mode===3?[['自国',COL.me],['味方',COL.fr],['兵力が見える',COL.see],['見えない',COL.hid]]:[...S.bl.flatMap(b=>[[b.n,BCOL[b.c]],...(WU.joiners(b).length?[['その側の参戦国',mix(BCOL[b.c],'#ffffff',.42)]]:[])]),...(WU.sideOf(S.me)?[]:[['自国',COL.lone]]),['陣営に入っていない',COL.mid]]};
 const mix=(a,b,t)=>{const h=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),p=h(a),q=h(b);return`rgb(${p.map((v,i)=>Math.round(v+(q[i]-v)*t))})`};
-function color(i){const S=WU.S,r=S?S.R[i]:{o:M[i].o,pop:1},o=r.o;if(!S||V.mode===0)return WU.NAT[o][2];
+function color(i){const S=WU.S,r=S?S.R[i]:{o:M[i].o,pop:1},o=r.o;if(S&&r.rb&&rebOn())return REBC;if(!S||V.mode===0)return WU.NAT[o][2];
  if(V.mode===1){if(o===S.me)return COL.me;if(WU.war(o,S.me))return COL.foe;if(WU.friend(o,S.me))return COL.fr;const v=WU.rel(o,S.me);return v>=0?mix(COL.mid,COL.good,Math.min(1,v/70)):mix(COL.mid,COL.bad,Math.min(1,-v/60))}
  if(V.mode===5){const k=sm?sm.of[o]:undefined;return k===undefined?o===S.me?COL.lone:COL.mid:k===2?COL.other:sideC(sm,k)}
  if(V.mode===4){const b=WU.blocOf(o),w=WU.sideOf(o);return w&&w!==b?mix(BCOL[w.c],'#ffffff',.42):b?BCOL[b.c]:o===S.me?COL.lone:COL.mid}
@@ -57,7 +60,7 @@ function drawBase(){sm=WU.S&&V.mode===5?WU.sideMap():null;const w=W*1.5,h=H*1.5;
  // 一周した先も見えるように、360度ずらした同じ地図を並べる
  for(const o of[-360,0,360]){const vx=[V.x-w/2/z-o,V.y-h/2/z,V.x+w/2/z-o,V.y+h/2/z];if(vx[2]<Math.min(xl,-180)||vx[0]>Math.max(xr,180))continue;c.save();c.translate(o,0);const inv=b=>b[0]<vx[2]&&b[2]>vx[0]&&b[1]<vx[3]&&b[3]>vx[1];
  seaGrid(c,z,vx);
- const own=i=>S?S.R[i].o:M[i].o,coast=new Path2D(),inner=new Path2D(),nat=new Path2D(),mine=new Path2D(),put=(q,p)=>{q.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)q.lineTo(p[i][0],p[i][1])};
+ const own=i=>S?S.R[i].rb&&rebOn()?'反'+M[i].g:S.R[i].o:M[i].o,coast=new Path2D(),inner=new Path2D(),nat=new Path2D(),mine=new Path2D(),put=(q,p)=>{q.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)q.lineTo(p[i][0],p[i][1])};
  D.arcs.forEach(([a,b],k)=>{if(!inv(abox[k]))return;if(b<0)return put(coast,A[k]);const p=own(a),q=own(b);put(p===q?inner:S&&(p===S.me||q===S.me)?mine:nat,A[k])});
  const st=(p,col,lw)=>{c.strokeStyle=col;c.lineWidth=lw*px;c.stroke(p)};st(coast,'#0d1c1c',4);
  for(const[i,L]of decor){c.fillStyle=color(i);for(const p of L)c.fill(p)}
@@ -119,7 +122,7 @@ function labels(S){const gm=new Set();for(const n in S.G)if(n===S.me||WU.war(n,S
   if(named){cx.font='700 13px "Zen Kaku Gothic New",sans-serif';cx.strokeStyle='#141815aa';cx.lineWidth=3.5;cx.strokeText(M[i].n,x,y+19);cx.fillStyle='#fff';cx.fillText(M[i].n,x,y+19)}}
  if(V.z>=9)for(const o of S.jo){const i=o.i,x=sx(M[i].x),y=sy(M[i].y),a=at.get(i);if(x<-30||y<40||x>W+30||y>H-40)continue;const s=`共同作戦 ${o.t%12+1}月`;cx.font='700 12px "Zen Kaku Gothic New",sans-serif';const w=cx.measureText(s).width+14,t=(a?a[0]:y)-20;box.push([x-w/2,t,x+w/2,t+18]);if(a)at.set(i,[t,a[1]]);cx.fillStyle='#e8b53c';cx.strokeStyle='#0c0e0a';cx.lineWidth=1;cx.beginPath();cx.roundRect(x-w/2,t,w,18,4);cx.fill();cx.stroke();cx.fillStyle='#1c1d16';cx.fillText(s,x,t+9.5)}
  if(V.z>=9)for(const w of WU.alarms())for(const i of w.at){const x=sx(M[i].x),y=sy(M[i].y),a=at.get(i);if(x<-30||y<40||x>W+30||y>H-40)continue;cx.font='700 13px "Zen Kaku Gothic New",sans-serif';const k=cx.measureText('集結').width+14,t=(a?a[0]:y)-20;box.push([x-k/2,t,x+k/2,t+18]);if(a)at.set(i,[t,a[1]]);cx.fillStyle='#a93222';cx.strokeStyle='#fff3c4';cx.lineWidth=1.5;cx.beginPath();cx.roundRect(x-k/2,t,k,18,4);cx.fill();cx.stroke();cx.fillStyle='#fff';cx.fillText('集結',x,t+9.5)} // 国境に軍を集めている国
- if(V.z>=9)M.forEach((_,i)=>{if(!S.R[i].rb||!WU.seen(S.me,i))return;const x=sx(M[i].x),y=sy(M[i].y),a=at.get(i);if(x<-30||y<40||x>W+30||y>H-40)return;cx.font='700 13px "Zen Kaku Gothic New",sans-serif';const k=cx.measureText('反乱').width+14,t=(a?a[0]:y)-20;box.push([x-k/2,t,x+k/2,t+18]);if(a)at.set(i,[t,a[1]]);cx.fillStyle='#1c1d16';cx.strokeStyle='#e8b53c';cx.lineWidth=1.5;cx.beginPath();cx.roundRect(x-k/2,t,k,18,4);cx.fill();cx.stroke();cx.fillStyle='#ffe59a';cx.fillText('反乱',x,t+9.5)}); // 反乱軍のいる地域
+ if(V.z>=9)M.forEach((_,i)=>{if(!S.R[i].rb)return;const x=sx(M[i].x),y=sy(M[i].y),a=at.get(i);if(x<-30||y<40||x>W+30||y>H-40)return;cx.font='700 13px "Zen Kaku Gothic New",sans-serif';const k=cx.measureText('反乱').width+14,t=(a?a[0]:y)-20;box.push([x-k/2,t,x+k/2,t+18]);if(a)at.set(i,[t,a[1]]);cx.fillStyle='#1c1d16';cx.strokeStyle='#e8b53c';cx.lineWidth=1.5;cx.beginPath();cx.roundRect(x-k/2,t,k,18,4);cx.fill();cx.stroke();cx.fillStyle='#ffe59a';cx.fillText('反乱',x,t+9.5)}); // 反乱軍のいる地域
  armies(S,hit,box,at);chips(S,hit,box,at)}
 const req=()=>{if(!raf)raf=requestAnimationFrame(draw)};
 const refresh=()=>{dirty=true;req()};
