@@ -658,8 +658,8 @@ function sideMap(){const K=bigKeys();if(!K.length)return null;const of={},P=k=>k
 // 陣営どうしの大戦には、加わっていなかった国も、縁の深い側・憎い敵の反対側について次々に参戦する。加盟国にはならず、大戦のあいだだけその側の味方になる(参戦国)
 // 参戦国が増え、いま存在する国の6割以上が戦うと、世界大戦になる。盟主どうしの講和で、参戦国の戦争も終わる
 // S.bj={参戦国:ついた陣営の番号}(属国は入れず、宗主国に従う) S.ww=いまの世界大戦 {k:S.bw の組,t:始まった月,no:第何次か,d:そのときの世界の戦死者,a,b:{n:側の呼び名(sideNm),b:陣営の名前,h:盟主,L:加わった国},M:[a の主要国,b の主要国],f:終わらせられるようになったら1} S.wn:前の世界大戦が第何次か S.wi:自国が最後に参戦を求められた月
-// n:世界大戦とみなす、存在する国のうち戦っている国の割合(属国も数える) want:参戦する気持ちの強さの下限[始まったころ,n に届くころ] add:広がるほど1か月に増える参戦の数 late:世界大戦になってからの want(残る国の多くは中立を守る) end:広がっているあいだ、講和をまとめない月数 luck:国ごとのくじの幅 ask:自国に参戦を求める間隔 min:世界大戦が講和で終わるまでの、少なくともかかる月数 calm:終わったあと、陣営が次の大戦を始めない月数(S.wz まで) top:それぞれの側の主要国の数 over:一方の主要国がすべて降伏したあと、1か月に講和がまとまりかける割合 sway:そのとき、投票で賛成しやすくなる点
-const WW={n:.6,want:[10,-12],late:14,add:18,end:24,luck:16,ask:6,first:3,min:12,calm:30,top:3,over:.35,sway:45};
+// n:世界大戦とみなす、存在する国のうち戦っている国の割合(属国も数える) want:参戦する気持ちの強さの下限[始まったころ,n に届くころ] add:広がるほど1か月に増える参戦の数 late:世界大戦になってからの want(残る国の多くは中立を守る) end:広がっているあいだ、講和をまとめない月数 luck:国ごとのくじの幅 ask:自国に参戦を求める間隔 min:世界大戦が講和で終わるまでの、少なくともかかる月数 calm:終わったあと、陣営が次の大戦を始めない月数(S.wz まで) top:それぞれの側の主要国の数 over:一方の主要国がすべて降伏したあと、1か月に講和がまとまりかける割合 sway:そのとき、投票で賛成しやすくなる点 ax:[枢軸国,同盟国]の側へ参戦する気持ちに足す点
+const WW={n:.6,want:[10,-12],late:14,add:18,end:24,luck:16,ask:6,first:3,min:12,calm:30,top:3,over:.35,sway:45,ax:[-7,4]};
 const joiners=b=>Object.keys(S.bj).filter(n=>S.bj[n]===b.id),foeB=b=>S.bl.filter(x=>bigWar(b,x)),ordn=n=>'第'+('〇一二三四五六七八九十'[n]||n)+'次',wwName=()=>S.ww?ordn(S.ww.no)+'世界大戦':'';
 // 陣営 b の側の国(属国を除く)。加盟国でも、別の陣営の側で参戦した国は数えない
 const sideN=b=>[...b.m.filter(m=>S.bj[m]===undefined||S.bj[m]===b.id),...joiners(b).filter(n=>!b.m.includes(n))];
@@ -673,9 +673,9 @@ function warJoin(n,b){const q=member(n),L=[],ask=q&&q.h===n&&n!==S.me&&q.m.inclu
  if(L.length)log(`${L.length>1?`${q.n}の`:''}${L.map(nm).join('、')}が${sideNm(b)}の側で大戦に参戦した`,1,[...L,...[b,...foeB(b)].map(x=>x.h),...(sideOf(S.me)&&inBigWar(sideOf(S.me))?[S.me]:[])]);if(ask&&L.length)wwAsk(b);return L}
 // 開戦のときに同盟国として加わった国も、参戦国に数える
 const tagSide=(L,b)=>{for(const n of L)if(n!==S.me&&sideOk(n,b))cued({mute:1},()=>joinSide(n,b))};
-// 国 z が X の側に立ち、Y の側と戦いたい気持ち。友好度の差、味方の同盟国、すでに戦っている敵、国境を接する仲の悪い国、勝ちそうな側、国ごとのくじで決まる
+// 国 z が X の側に立ち、Y の側と戦いたい気持ち。友好度の差、味方の同盟国、すでに戦っている敵、国境を接する仲の悪い国、勝ちそうな側、国ごとのくじで決まる。宣戦した枢軸国の側にはつきにくく、宣戦された同盟国の側にはつきやすい
 function wwWill(z,X,Y){const A=sideN(X),B=sideN(Y),by=new Set(regs(z).flatMap(nb).map(i=>S.R[i].o)),pa=A.reduce((a,m)=>a+pwr(m),0),pb=B.reduce((a,m)=>a+pwr(m),0),q=member(z);
- return(rel(z,X.h)-rel(z,Y.h))*.6+22*Math.min(2,A.filter(m=>ally(z,m)).length)+30*Math.min(2,B.filter(m=>war(z,m)).length)+8*Math.min(2,B.filter(m=>by.has(m)&&rel(z,m)<5).length)-6*Math.min(2,A.filter(m=>by.has(m)&&rel(z,m)<0).length)+(pa/(pa+pb)-.5)*16+(q&&S.bj[q.h]===X.id?25:0)
+ return(rel(z,X.h)-rel(z,Y.h))*.6+22*Math.min(2,A.filter(m=>ally(z,m)).length)+30*Math.min(2,B.filter(m=>war(z,m)).length)+8*Math.min(2,B.filter(m=>by.has(m)&&rel(z,m)<5).length)-6*Math.min(2,A.filter(m=>by.has(m)&&rel(z,m)<0).length)+(pa/(pa+pb)-.5)*16+(q&&S.bj[q.h]===X.id?25:0)+(WW.ax[sideAx(X,BK(X,Y))]||0)
   +(seq(CODES.indexOf(z)*7919+X.id*104729+S.bw[BK(X,Y)]*31)*2-1)*WW.luck}
 const urgeP=z=>{const w=sideOf(S.me);return Math.round(clamp(12+Math.max(...foeB(w).map(y=>wwWill(z,w,y)),-99)*1.6+rel(z,S.me)*.3,2,90))};
 function wwAsk(b){if(S.of.some(o=>o.ty==='ww')||!sideOk(S.me,b))return;S.wi=S.t;S.of.push({f:b.h,ty:'ww',b:b.id})}
