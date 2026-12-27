@@ -1748,7 +1748,7 @@ function refresh(roll){ec={};recall();demoClose(roll);for(const n of CODES){cons
 // 毎月の資金の増減。コンピューターの国は難しさで変わる。賠償金と基地の維持費は、払う額と受け取る額をそろえるので変えない
 const flow=(n,inc=income(n))=>(inc.net-inc.rep-inc.bas)*(n===S.me?1:[.8,1,1.25][S.dif])+inc.rep+inc.bas;
 function monthly(n){const x=S.N[n],inc=income(n);x.mo+=flow(n,inc);spent(n,'u',inc.up);spent(n,'b',bases(n).reduce((a,b)=>a+b.c,0));
- if(x.mo<0){baseBroke(n);{let c=0;for(const i of regs(n)){const r=S.R[i],m=Math.floor(r.m*.97);c+=r.m-m;r.m=m;r.fm=Math.min(r.fm,m)}discharge(n,c)}x.mo=0;if(n===S.me)log('資金が尽き、兵士の一部が離れた。「国勢」で軍を解散すると、維持費を減らせる',1,[n])}
+ if(x.mo<0){baseBroke(n);{let c=0;for(const i of regs(n)){const r=S.R[i],m=Math.floor(r.m*.97);c+=r.m-m;r.m=m;r.fm=Math.min(r.fm,m)}discharge(n,c)}x.mo=0;if(n===S.me)log('資金が尽き、兵士の一部が離れた。「国勢」の「経済・収支」で軍を解散すると、維持費を減らせる',1,[n])}
  study(n,inc.net);
  if(n===S.me){const v=over(n);if(v>0&&!x.ox){x.ox=1;log('占領地が増えすぎて治めきれず、軍の維持費と反乱が増え始めた',1,[n])}else if(!v&&burden(n)<OVER.free*.7)x.ox=0}
  wearIn[n]=[inc.net,inc.base,inc.up,x.mo];if(n===S.me&&inc.wear)for(const r of S.wr)if(r.wy)r.wy.m+=inc.wear;x.dn={};
