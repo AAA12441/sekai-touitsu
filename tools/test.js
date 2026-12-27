@@ -765,6 +765,13 @@ test('開発:産業は経済力だけ、住宅は人口の増え方だけを伸�
  run('home',()=>W.popRate(i));A.equal(W.value(i),v0+200);A.equal(W.devCost('JPN',i,'ind'),c1);A.ok(W.popRate(i)<.01);
  for(const k in W.DEV){S.N.JPN.mo=W.devCost('JPN',i,k)-1;A.ok(!W.develop('JPN',i,k));S.N.JPN.mo=1e9;A.ok(!W.develop('JPN',W.regs('USA')[0],k))}});
 test('開発:住宅を開発した地域の人口は、していない地域より速く増える',()=>{ng('JPN');const S=W.S,[a,b]=W.regs('JPN');S.R[a].hd=9;const A0=S.R[a].pop,B0=S.R[b].pop,ra=W.popRate(a),rb=W.popRate(b);W.endTurn();A.ok(ra>rb);A.ok(Math.abs(S.R[a].pop/A0-1-ra)<2e-5);A.ok(Math.abs(S.R[b].pop/B0-1-rb)<2e-5)});
+test('開発:住宅を開発した地域は、少子高齢化の国でも平時の人口が増え続け、年月がたっても増え方がマイナスに戻らない',()=>{for(const n of['KOR','JPN','ITA','CHN','NIG']){ng('LUX');const S=W.S,L=W.regs(n).slice(0,5),lv=[0,1,4,25,1],V=L.map(()=>[]);L.forEach((i,k)=>{if(lv[k])S.R[i].hd=lv[k]});
+ for(let t=0;t<720;t++){if(t%60===0)L.forEach((i,k)=>V[k].push(W.popRate(i)));S.t++;if(S.t%12===0)D_.shift();for(const i of L)D_.live(i,1,W.devLv(i,'home'))}
+ V.forEach((v,k)=>{if(!lv[k])return;const least=W.DEMOC.home*Math.sqrt(lv[k])/12;for(const r of v)A.ok(r>=least*.999,`${n} 住宅${lv[k]}回 ${r}`)});if(n!=='NIG')A.ok(V[0].every(r=>r<0),n+' 住宅がなければ減る')}
+ // 戦争や若い男性の不足で生まれる子が減ると、住宅で増える分も減る
+ ng('KOR');const i=W.regs('KOR')[0];W.S.R[i].hd=1;const r=W.popRate(i);W.S.N.KOR.wb=.8;A.ok(W.popRate(i)<r);
+ // 国の画面の出生と死亡の差は、地域の増え方の合計と同じ
+ for(const j of W.regs('KOR'))W.S.R[j].hd=3;W.S.N.KOR.wb=1;W.S.dm.touch(-1);const s=W.demoStat('KOR'),sum=W.regs('KOR').reduce((a,j)=>a+W.popRate(j)*W.S.R[j].pop*1e6,0)*12;A.ok(Math.abs(s.b-s.d-sum)<1)});
 test('開発:コンピューターの国も、3回を超えて、産業と住宅の両方を開発する',()=>{ng('LAO');const S=W.S,L=W.regs('CHN');for(const i of L)S.R[i].dv=S.R[i].hd=5;W.load(S);S.N.CHN.mo=1e6;W.endTurn();for(const f of['dv','hd']){A.ok(L.some(i=>S.R[i][f]===6));A.ok(L.every(i=>S.R[i][f]<=6))}inv()});
 test('開発:見えない国の兵力の見積もりは、開発で経済力が伸びてもそのままは膨らまない',()=>{ng('JPN');const S=W.S;S.ms=0;const o=W.CODES.find(n=>S.N[n].al&&W.regs(n).length>3&&W.regs(n).every(i=>!W.seen('JPN',i))),i=W.regs(o).find(i=>W.M[i].v>0),g=W.est('JPN',o);S.R[i].dv=50;A.equal(W.est('JPN',o),g)});
 /* ---- 小国開発補正 ---- */
