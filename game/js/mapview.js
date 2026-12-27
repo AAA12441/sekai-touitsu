@@ -152,9 +152,11 @@ function size(){const r=cv.getBoundingClientRect();dp=Math.min(2.5,G.devicePixel
 const settle=()=>{clearTimeout(idle);idle=setTimeout(()=>{moving=false;dirty=true;req()},110)};
 let anim=0;function go(x,y,z,quick){cancelAnimationFrame(anim);z=z||V.z;const a={...V};x=a.x+turn(x-a.x);const t0=performance.now(),d=quick||matchMedia('(prefers-reduced-motion:reduce)').matches?0:380;moving=true;const f=t=>{const k=d?Math.min(1,(t-t0)/d):1,e=1-(1-k)**3;V.x=a.x+(x-a.x)*e;V.y=a.y+(y-a.y)*e;V.z=a.z*(z/a.z)**e;lim();req();if(k<1)anim=requestAnimationFrame(f);else settle()};f(performance.now())}
 const inside=(p,x,y)=>{let r=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const[a,b]=p[i],[d,e]=p[j];if((b>y)!==(e>y)&&x<(d-a)*(y-b)/(e-b)+a)r=!r}return r};
+// 地図の座標 x,y が入っている地域
+const cellAt=(x,y)=>{for(let i=0;i<M.length;i++){const c=box[i];if(x<c[0]||x>c[2]||y<c[1]||y>c[3])continue;let k=false;for(const g of M[i].r)if(inside(ringPts(g,full),x,y))k=!k;if(k)return i}return-1};
 function at(px,py){const x=(px-W/2)/V.z+V.x,y=(py-H/2)/V.z+V.y;let b=-1,bd=(13/V.z)**2;if(V.z>=6){M.forEach((r,i)=>{if(!dot[i]||span[i]*V.z>26)return;const d=turn(r.x-x)**2+(r.y-y)**2;if(d<bd){bd=d;b=i}});if(b>=0)return b}
  const xs=[x,x-360,x+360].filter(x=>x>xl-15&&x<xr+15);
- for(const x of xs)for(let i=0;i<M.length;i++){const c=box[i];if(x<c[0]||x>c[2]||y<c[1]||y>c[3])continue;let k=false;for(const g of M[i].r)if(inside(ringPts(g,full),x,y))k=!k;if(k)return i}
+ for(const x of xs){const i=cellAt(x,y);if(i>=0)return i}
  bd=(22/V.z)**2;for(const x of xs)M.forEach((r,i)=>{const c=box[i],u=Math.max(c[0]-x,0,x-c[2]),v=Math.max(c[1]-y,0,y-c[3]);if(u*u+v*v>=bd)return;for(const g of r.r)for(const q of ringPts(g,thin)){const d=(q[0]-x)**2+(q[1]-y)**2;if(d<bd){bd=d;b=i}}});return b}
 const P=new Map();let st=null,tap=null;
 cv.addEventListener('pointerdown',e=>{cancelAnimationFrame(anim);cv.setPointerCapture(e.pointerId);const r=cv.getBoundingClientRect();P.set(e.pointerId,[e.clientX-r.left,e.clientY-r.top]);tap=P.size===1?[e.clientX,e.clientY,performance.now()]:null;st=null});
@@ -165,10 +167,11 @@ cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 cv.addEventListener('wheel',e=>{e.preventDefault();moving=true;V.z*=Math.exp(-e.deltaY*.0015);lim();req();settle()},{passive:false});
 const ro=new ResizeObserver(size);ro.observe(cv);document.fonts&&document.fonts.ready.then(req);
 const fit=i=>{if(dot[i])return 42;const L=WU.M[i].a,m=L.length?L.reduce((t,j)=>t+Math.min(span[j],8),0)/L.length:0;return Math.max(7,Math.min(90,62/Math.max(span[i],m*.8,.5)))};
-// 新聞や領土の取り合いにのせる地図。画面の位置を地図の座標に直す関数を返す。o:{b:[左,上,右,下] 写す範囲,ids:範囲を決める地域(b がないとき),ink:i=>塗り('#...' か 'hatch' か 'dots'),lab:[[国,x,y]],mk:[印をつける地域],pin:印の文字(なければ番号)}
+// 新聞や領土の取り合いにのせる地図。画面の位置を地図の座標に直す関数を返す。o:{b:[左,上,右,下] 写す範囲,ids:範囲を決める地域(b がないとき),ink:i=>塗り('#...' か 'hatch' か 'dots'),lab:[[国,x,y]],mk:[印をつける地域],pin:印の文字(なければ番号),v:{x,y,z} 中心と倍率を直接決める,tag:[名前を書く地域]}
+const idBox=L=>L.reduce((a,i)=>{const e=box[i][2]-box[i][0]>60?[M[i].x-5,M[i].y-5,M[i].x+5,M[i].y+5]:box[i];return[Math.min(a[0],e[0]),Math.min(a[1],e[1]),Math.max(a[2],e[2]),Math.max(a[3],e[3])]},[1e9,1e9,-1e9,-1e9]),idZoom=(b,w,h)=>Math.min(38,w/(b[2]-b[0])*.86,h/(b[3]-b[1])*.86);
 function print(c,o){const d=Math.min(3,G.devicePixelRatio||1),w=c.clientWidth,h=c.clientHeight,x=c.getContext('2d');c.width=w*d;c.height=h*d;
- const b=o.b||o.ids.reduce((a,i)=>{const e=box[i][2]-box[i][0]>60?[M[i].x-5,M[i].y-5,M[i].x+5,M[i].y+5]:box[i];return[Math.min(a[0],e[0]),Math.min(a[1],e[1]),Math.max(a[2],e[2]),Math.max(a[3],e[3])]},[1e9,1e9,-1e9,-1e9]);
- const z=o.b?Math.min(w/(b[2]-b[0]),h/(b[3]-b[1])):Math.min(38,w/(b[2]-b[0])*.86,h/(b[3]-b[1])*.86),X=(b[0]+b[2])/2,Y=(b[1]+b[3])/2,px=1/z,vw=w/2/z,vh=h/2/z,inv=b=>b[0]<X+vw&&b[2]>X-vw&&b[1]<Y+vh&&b[3]>Y-vh;
+ const b=o.b||(o.v?null:idBox(o.ids));
+ const z=o.v?o.v.z:o.b?Math.min(w/(b[2]-b[0]),h/(b[3]-b[1])):idZoom(b,w,h),X=o.v?o.v.x:(b[0]+b[2])/2,Y=o.v?o.v.y:(b[1]+b[3])/2,px=1/z,vw=w/2/z,vh=h/2/z,inv=b=>b[0]<X+vw&&b[2]>X-vw&&b[1]<Y+vh&&b[3]>Y-vh;
  const tile=f=>{const t=document.createElement('canvas');t.width=t.height=6*d;const k=t.getContext('2d');k.scale(d,d);k.fillStyle='#fbfaf5';k.fillRect(0,0,6,6);k.fillStyle=k.strokeStyle='#1c1b18';f(k);const p=x.createPattern(t,'repeat');p.setTransform(new DOMMatrix().scale(1/d/z));return p};
  const P={hatch:tile(k=>{k.lineWidth=1.5;k.beginPath();for(const s of[-6,0,6]){k.moveTo(s-1,7);k.lineTo(s+7,-1)}k.stroke()}),dots:tile(k=>{for(const[a,b]of[[1.5,1.5],[4.5,4.5]]){k.beginPath();k.arc(a,b,.85,0,7);k.fill()}})};
  x.setTransform(d,0,0,d,0,0);x.fillStyle='#d5d2c7';x.fillRect(0,0,w,h);x.strokeStyle='#c4c0b3';x.lineWidth=1;x.beginPath();for(let y=3.5;y<h;y+=5){x.moveTo(0,y);x.lineTo(w,y)}x.stroke();
@@ -181,6 +184,22 @@ function print(c,o){const d=Math.min(3,G.devicePixelRatio||1),w=c.clientWidth,h=
  x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';const done=pin.map(([a,b])=>[a,b,9]);
  for(const[t,L]of o.lab||[]){let a=0,b=0,k=0;for(const i of L){const[u,v]=at(M[i].x,M[i].y);if(u>8&&u<w-8&&v>8&&v<h-8){a+=u;b+=v;k++}}if(!k)continue;x.font='700 14px "Zen Kaku Gothic New",sans-serif';const tw=x.measureText(t).width/2+5;if(tw*2>w-8)continue;a=Math.max(tw+3,Math.min(w-tw-3,a/k));b=Math.max(13,Math.min(h-13,b/k));for(let j=0;j<12&&done.some(q=>Math.abs(q[0]-a)<q[2]+tw&&Math.abs(q[1]-b)<22);j++)b=b+22>h-13?13:b+22;
   done.push([a,b,tw]);x.fillStyle='#fbfaf5';x.fillRect(a-tw,b-10,tw*2,20);x.strokeStyle='#1c1b18';x.lineWidth=1;x.strokeRect(a-tw,b-10,tw*2,20);x.fillStyle='#1c1b18';x.fillText(t,a,b+1)}
+ // 地域の名前。ほかの文字や印と重なる所には書かない
+ if(o.tag){x.font='700 13px "Zen Kaku Gothic New",sans-serif';x.lineWidth=3.5;x.strokeStyle='#fbfaf5';x.fillStyle='#1c1b18';for(const i of o.tag){let[a,b]=at(M[i].x,M[i].y);const tw=x.measureText(M[i].n).width/2;if((o.mk||[]).includes(i))b+=19;if(a<tw+2||a>w-tw-2||b<9||b>h-9||done.some(q=>Math.abs(q[0]-a)<q[2]+tw+3&&Math.abs(q[1]-b)<(q[2]===9?16:15)))continue;done.push([a,b,tw]);x.strokeText(M[i].n,a,b);x.fillText(M[i].n,a,b)}}
  return(u,v)=>[(u-w/2)/z+X,(v-h/2)/z+Y]}
-WU.map={print,legend,V,MODES,BCOL,SCOL,fit,refresh,req,go,focus:(i,z)=>go(M[i].x,M[i].y,z||Math.max(V.z,fit(i))),at,toScreen:i=>[sx(M[i].x),sy(M[i].y)]};
+// 画面(ポップアップ)の中で、拡大・移動して地域を選べる地図。o:{ids:はじめに写す地域,can:Set 選べる地域,v:前の位置,paint:()=>print に渡す塗りと印,on:(i,ok)=>地域を押したとき(ok:選べる)}
+// 指1本で動かし、2本で拡大。ホイールとボタン(zoom)でも拡大できる。返す v は今の位置
+function pickMap(c,o){const b=idBox(o.ids),size=()=>[c.clientWidth||300,c.clientHeight||210],F=()=>{const[w,h]=size();return{x:(b[0]+b[2])/2,y:(b[1]+b[3])/2,z:idZoom(b,w,h)}},v=o.v||F(),Q=new Map();let two=null,tp=null,rq=0;
+ const top=()=>Math.max(60,F().z*6),draw=()=>{rq=0;if(!c.isConnected)return ro.disconnect();const f=F();v.z=Math.max(f.z*.8,Math.min(top(),v.z));v.x=Math.max(b[0],Math.min(b[2],v.x));v.y=Math.max(b[1],Math.min(b[3],v.y));const k=o.paint();print(c,{...k,v,tag:v.z>f.z*1.25||o.can.size<9?[...new Set([...(k.mk||[]),...o.can])]:k.mk})},req=()=>{if(!rq)rq=requestAnimationFrame(draw)};
+ const ro=new ResizeObserver(req);ro.observe(c);const pos=e=>{const r=c.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]},wld=([a,d])=>{const[w,h]=size();return[(a-w/2)/v.z+v.x,(d-h/2)/v.z+v.y]};
+ const zoomAt=(p,k)=>{const q=wld(p),[w,h]=size();v.z=Math.max(F().z*.8,Math.min(top(),v.z*k));v.x=q[0]-(p[0]-w/2)/v.z;v.y=q[1]-(p[1]-h/2)/v.z;req()};
+ // 押した所の地域。海なら、すぐ近くの選べる地域を探す。選べない地域の上では、押しにくいほど小さい地域だけを探す
+ const hit=p=>{const[x,y]=wld(p),i=cellAt(x,y);if(o.can.has(i))return i;let n=-1,d=(20/v.z)**2;for(const j of o.can){const e=box[j];if(i>=0&&Math.max(e[2]-e[0],e[3]-e[1])*v.z>24)continue;const k=Math.min((M[j].x-x)**2+(M[j].y-y)**2,Math.max(e[0]-x,0,x-e[2])**2+Math.max(e[1]-y,0,y-e[3])**2+((e[2]-e[0])*v.z>30?1e9:0));if(k<d){d=k;n=j}}return n>=0?n:i};
+ c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);Q.set(e.pointerId,pos(e));tp=Q.size===1?[...pos(e),performance.now()]:null;two=null};
+ c.onpointermove=e=>{const p=Q.get(e.pointerId);if(!p)return;const n=pos(e);if(tp&&Math.hypot(n[0]-tp[0],n[1]-tp[1])<=9)return;Q.set(e.pointerId,n);tp=null;if(Q.size===1){v.x-=(n[0]-p[0])/v.z;v.y-=(n[1]-p[1])/v.z;return req()}
+  const[a,g]=[...Q.values()],d=Math.max(1,Math.hypot(a[0]-g[0],a[1]-g[1])),m=[(a[0]+g[0])/2,(a[1]+g[1])/2];if(two){v.x-=(m[0]-two.m[0])/v.z;v.y-=(m[1]-two.m[1])/v.z;zoomAt(m,d/two.d)}two={d,m}};
+ c.onpointerup=e=>{if(!Q.delete(e.pointerId))return;two=null;if(tp&&performance.now()-tp[2]<600){const i=hit(pos(e));if(i>=0)o.on(i,o.can.has(i))}tp=null};c.onpointercancel=e=>{Q.delete(e.pointerId);two=tp=null};
+ c.onwheel=e=>{e.preventDefault();zoomAt(pos(e),Math.exp(-e.deltaY*.0015))};
+ draw();return{v,draw:req,zoom:k=>{if(!k){Object.assign(v,F());return req()}const[w,h]=size();zoomAt([w/2,h/2],k)},toScreen:i=>{const[w,h]=size();return[(M[i].x-v.x)*v.z+w/2,(M[i].y-v.y)*v.z+h/2]}}}
+WU.map={print,pickMap,legend,V,MODES,BCOL,SCOL,fit,refresh,req,go,focus:(i,z)=>go(M[i].x,M[i].y,z||Math.max(V.z,fit(i))),at,toScreen:i=>[sx(M[i].x),sy(M[i].y)]};
 })(globalThis);
