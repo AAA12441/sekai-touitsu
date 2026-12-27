@@ -102,9 +102,12 @@ let MO=null; // {t,s:{国:[男性,女性の1か月生き残る割合]},f:{国:�
 function month(){const t=S().t;if(MO&&MO.t===t&&MO.s0===S())return MO;MO={t,s0:S(),s:{},f:{}};for(const g of CODES){const D=WU.DEMO0[g];MO.s[g]=[D.em,D.ef].map(e=>{const m=at('d'+e.toFixed(1),lifeTable(e).m);return Float64Array.from(m,x=>Math.exp(-x))});MO.f[g]=TFR(g,t)}return MO}
 // 1月に、並びを1つずらす
 function shift(){const D=dm(),go=(A,o)=>{A[o+AG-1]+=A[o+AG-2];A.copyWithin(o+1,o,o+AG-2);A[o]=0};for(let i=0;i<NR;i++){go(D.M,i*AG);go(D.F,i*AG)}for(const n of CODES){go(D.mil[n],0);go(D.dead[n],0)}D.touch(-1)}
-// 地域 i の1か月分の自然死亡と出生。mul:国の事情による出生の倍率 add:住宅で上がる出生率。[出生,死亡] を返す
-function live(i,mul,add){check(i);const D=dm(),o=i*AG,X=month(),g=RG[i].g,[sm,sf]=X.s[g],w=at('b',FERT);let d=0,b=0;for(let j=0;j<AG;j++){b+=D.F[o+j]*w[j];const m=D.M[o+j],f=D.F[o+j],a=m*sm[j],c=f*sf[j];d+=m-a+f-c;D.M[o+j]=a;D.F[o+j]=c}
- b*=(X.f[g]+add)*mul/12;const k=S().t%12?0:1;D.M[o+k]+=b*.512;D.F[o+k]+=b*.488;D.all=true;move(i,b-d);return[b,d]}
+// 1か月に生まれる人数。b:もとの出生率で生まれる数 d:自然死亡 p:人口 lv:住宅の回数 mul:国の事情による倍率
+// 住宅が1回でもあれば、まず亡くなる人の分まで出生が増え、そのうえで人口に対する割合で増える。出産年齢の女性の数だけで決めると、高齢化で死亡が増え女性が減るうちに効き目が消え、住宅をいくら重ねても人口が減っていくため
+const born=(b,d,p,lv,mul)=>(b+Math.min(1,lv)*Math.max(0,d-b)+p*C.home*Math.sqrt(lv)/12)*mul;
+// 地域 i の1か月分の自然死亡と出生。lv:住宅の回数。[出生,死亡] を返す
+function live(i,mul,lv){check(i);const D=dm(),o=i*AG,X=month(),g=RG[i].g,[sm,sf]=X.s[g],w=at('b',FERT);let d=0,b=0;for(let j=0;j<AG;j++){b+=D.F[o+j]*w[j];const m=D.M[o+j],f=D.F[o+j],a=m*sm[j],c=f*sf[j];d+=m-a+f-c;D.M[o+j]=a;D.F[o+j]=c}
+ b=born(b*X.f[g]/12,d,D.tot[i],lv,mul);const k=S().t%12?0:1;D.M[o+k]+=b*.512;D.F[o+k]+=b*.488;D.all=true;move(i,b-d);return[b,d]}
 // 戦死者のうち、寿命を迎えていたはずの人を記録から外す。兵と戦死者の合計が何倍になったかを返す
 function fade(n){const D=dm(),A=D.dead[n],m=sum(D.mil[n]),t=sum(A);if(!(t>0))return 1;const s=month().s[n][0];for(let j=0;j<AG;j++)A[j]*=s[j];return(m+sum(A))/(m+t)}
 /* ---- 始まりと読み込み ---- */
@@ -120,5 +123,5 @@ function open(s,men){const d=s.dm;if(d instanceof Demo)return home.set(d,s);if(d
 function ahead(n,y,lo,hi,b=0){const a=vec(),D=dm(),L=lifeTable(WU.DEMO0[n].em);mix(a,total(n).M);mix(a,D.mil[n]);const f=frac();let t=0;
  for(let j=0;j<AG;j++){if(!a[j])continue;const x0=j-1+f+y,in1=Math.max(0,Math.min(hi+1,x0+1)-Math.max(lo,x0));if(in1)t+=a[j]*in1*L.l[clamp(Math.round(x0),0,101)]/Math.max(1e-9,L.l[clamp(Math.round(x0-y),0,101)])}
  const unborn=Math.max(0,Math.min(hi+1,y)-lo);return t+unborn*b*12*.512*L.l[lo]}
-WU.DM={AG,NR,lifeTable,FERT,EFF,TFR,shape,base65,cal,build,open,check,enlist,take,push,pull,leave,back,join,fall,merge,scaled,mix,sum,vec,total,one,five,between,fitMen,lawMen,served,eff,month,shift,live,fade,ahead,at,dot,byAge,frac,Demo};
+WU.DM={AG,NR,lifeTable,FERT,EFF,TFR,shape,base65,cal,build,open,check,enlist,take,push,pull,leave,back,join,fall,merge,scaled,mix,sum,vec,total,one,five,between,fitMen,lawMen,served,eff,month,shift,born,live,fade,ahead,at,dot,byAge,frac,Demo};
 })(globalThis);
