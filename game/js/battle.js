@@ -3,7 +3,7 @@
 WU.playBattle=(r,done)=>{const S=WU.S,meA=r.a===S.me,L=meA?r.a:r.d,Rn=meA?r.d:r.a,li=meA?0:1,ri=1-li,T=WU.M[r.t].t,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
  const col=n=>WU.NAT[n][2];
  const kits=[WU.kitOf(L),WU.kitOf(Rn)];
- const gen=r.gen||{},tac=r.tac,tv=tac?meA?tac.v:-tac.v:0,tag=k=>tac?`<span class="tg">${WU.glyph('k_'+(tac['s'+k]||tac[k]))}${tac['s'+k]?WU.TAC[tac['s'+k]].sp:WU.TAC[tac[k]].n}</span>`:'',lead=k=>gen[k]?`<span class="ld">${WU.face(gen[k].c,gen[k].x,'s')}<span>${gen[k].nm}${gen[k].k0>1?`<br><b>${gen[k].k0}連勝中</b>`:''}</span></span>`:'';
+ const gen=r.gen||{},tac=r.tac,tv=tac?meA?tac.v:-tac.v:0,tag=k=>tac?`<span class="tg">${WU.glyph('k_'+(tac['s'+k]||tac[k]))}${tac['s'+k]?WU.TAC[tac['s'+k]].sp:WU.TAC[tac[k]].n}</span>`:'',lead=k=>gen[k]?`<span class="ld">${WU.face(gen[k].c,gen[k].x,'s',r[k])}<span>${gen[k].nm}${gen[k].k0>1?`<br><b>${gen[k].k0}連勝中</b>`:''}</span></span>`:'';
  const withX=atk=>atk?r.co.length?'と連合軍':'':r.dco.length?'と援軍':'';
  el.hidden=false;el.innerHTML=`<div class="bt"><h2>${WU.M[r.t].n}の戦い</h2><div class="vs"><div>${WU.mark(L,1)}<span class="lab">${WU.nm(L)}${withX(meA)}</span><span class="big" id="bl"></span>${tag(meA?'a':'d')}${lead(meA?'a':'d')}</div><div>${WU.mark(Rn,1)}<span class="lab">${WU.nm(Rn)}${withX(!meA)}</span><span class="big" id="br"></span>${tag(meA?'d':'a')}${lead(meA?'d':'a')}</div></div>${tac?`<div class="tv ${tv>0?'g':tv<0?'b':''}">${tac.sa||tac.sd?(tv>0?`味方の必殺技が${tac.ba||tac.bd?'大成功':'決まった'}`:tv<0?`敵の必殺技が${tac.ba||tac.bd?'大成功':'決まった'}`:'必殺技どうしで互角'):tv>0?'味方の戦術が有利':tv<0?'敵の戦術が有利':'戦術は互角'}</div>`:''}<div class="tug" style="--c1:${col(L)};--c2:${col(Rn)}"><i id="tg"></i></div></div><canvas></canvas><div class="bb">${[1,2,4].map(s=>`<button class="btn sub" data-s="${s}">${s}倍速</button>`).join('')}<button class="btn sub" data-s="0">スキップ</button></div>`;
  const cv=el.querySelector('canvas'),c=cv.getContext('2d'),dp=Math.min(2,G.devicePixelRatio||1),q=cv.getBoundingClientRect(),W=q.width,H=q.height;cv.width=W*dp;cv.height=H*dp;c.scale(dp,dp);
@@ -11,7 +11,7 @@ WU.playBattle=(r,done)=>{const S=WU.S,meA=r.a===S.me,L=meA?r.a:r.d,Rn=meA?r.d:r.
  const mk=()=>bb.querySelectorAll('[data-s]').forEach(b=>b.classList.toggle('on',+b.dataset.s===sp));mk();
  // 必殺技の名乗り。1人ずつ流し、そのあいだ戦いは始めない
  const cuts=tac?['a','d'].filter(k=>tac['s'+k]&&gen[k]):[],CUT=1.7;let ct=0,ci=-1,cutE=null;
- const cutX=k=>{cutE&&cutE.remove();cutE=null;if(!k)return;const m=(k==='a')===meA;cutE=document.createElement('div');cutE.className='cut '+(m?'':'en ')+(tac['b'+k]?'big':'');cutE.innerHTML=`<div>${WU.face(gen[k].c,gen[k].x)}<p><small>${m?'':'敵将 '}${gen[k].nm}</small>${tac['b'+k]?'<em>大成功</em>':''}<strong>${WU.TAC[tac['s'+k]].sp}</strong></p></div>`;el.append(cutE);WU.snd.play('general')};
+ const cutX=k=>{cutE&&cutE.remove();cutE=null;if(!k)return;const m=(k==='a')===meA;cutE=document.createElement('div');cutE.className='cut '+(m?'':'en ')+(tac['b'+k]?'big':'');cutE.innerHTML=`<div>${WU.face(gen[k].c,gen[k].x,'',r[k])}<p><small>${m?'':'敵将 '}${gen[k].nm}</small>${tac['b'+k]?'<em>大成功</em>':''}<strong>${WU.TAC[tac['s'+k]].sp}</strong></p></div>`;el.append(cutE);WU.snd.play('general')};
  const N=r.rounds.length-1,D=Math.max(6.5,Math.min(11,N*.85));
  WU.snd.bgm('battle');WU.snd.play('charge');
  const view=WU.battleScene(cv,{t:T,seed:r.t,sea:r.sea,navy:r.sea&&!!WU.S.N[r.a].sk.sp9,atkL:meA,col:[col(L),col(Rn)],kit:kits,men:[r.rounds[0][li],r.rounds[0][ri]],took:r.took,calm});

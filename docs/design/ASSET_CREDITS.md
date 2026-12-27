@@ -8,10 +8,14 @@
 | 表紙の世界地図 | `game/assets/title/world.webp` | `node tools/buildtitle.js`。ゲームの地図データから描画 |
 | 表紙の兵器 | `game/assets/title/units.png` | 同上。ゲームのドット絵 `game/js/sprites.js` から描画 |
 | 紙の地・鉄の地 | `game/assets/textures/` | `python3 tools/buildtextures.py`。計算で作った模様 |
-| 将軍の肖像 | `game/js/art.js` の `WU.face` | 32×32の点の絵を、部品の組み合わせで描く。実在の人物はもとにしていない |
 | 略綬、階級章、印、額 | `game/css/style.css`、`game/js/ui.js` | CSSとSVG |
 
 上の素材は、すべてプログラムで描いた。今回の作業では画像を作る生成AIを使っていない。戦闘のドット絵は前の版からあるもので、作り方は README の「開発」にある。
+
+## 作者から受け取ったもの
+| 素材 | 場所 | 扱い |
+|---|---|---|
+| 将軍のポートレート480人(14地域、30シート) | `game/assets/generals/` | 受け取ったPNGを、1254×1254のままWebPに変えた(`python3 tools/buildportraits.py <PNGのフォルダ>`)。顔の加工、拡大、描き直しはしていない |
 
 ## 外から使っているもの(作り直す前から)
 | 素材 | 使用条件 |
