@@ -91,14 +91,14 @@ function fit(el){const A=el.querySelector('.np'),nn=A.querySelector('.npn').text
   fl=b=>b.matches(':has(>.col),:has(>.ads)'),mid=B.filter(b=>!fl(b)),at=split(mid.map(ht),H,HD),G=at.map((a,k)=>mid.slice(a,at[k+1])),left=G.map((L,k)=>H-(k?HD:0)-L.reduce((x,b)=>x+ht(b),0));
  for(const b of B.filter(fl)){const h=ht(b);let k=left.reduce((m,e,j)=>j&&e>=h&&(m<0||e>left[m])?j:m,-1);if(k<0){b.remove();continue}G[k].push(b);left[k]-=h}
  const n=G.length;
- for(const c of A.querySelectorAll('canvas'))c.dataset.h=c.clientHeight;
+ for(const c of A.querySelectorAll('canvas:not(.fc)'))c.dataset.h=c.clientHeight;
  const P=G.map((L,k)=>{const q=mk('pg',L);if(k){const t=mk('pgh');t.innerHTML=`<b>${k+1}面</b><span>${nn}</span><span>${date}</span>`;q.prepend(t)}
   let e=left[k];if(e<0){const z=(H-(k?HD:0))/(H-(k?HD:0)-e);L.forEach(b=>b.style.zoom=z)}
-  const C=L.map(b=>b.querySelector('canvas')).filter(Boolean);C.forEach((c,i)=>{const now=+c.dataset.h,add=Math.max(0,Math.min(e/(C.length-i),now*(c.className==='pic'?1.4:.9)));c.dataset.h=now+add;e-=add});
+  const C=L.map(b=>b.querySelector('canvas:not(.fc)')).filter(Boolean);C.forEach((c,i)=>{const now=+c.dataset.h,add=Math.max(0,Math.min(e/(C.length-i),now*(c.className==='pic'?1.4:.9)));c.dataset.h=now+add;e-=add});
   // まだ余るときは、表と年表の行の間を広げ、残りを記事の間に分ける
   const R=L.reduce((x,b)=>x+b.querySelectorAll('li,tr,.kv,.say').length,0),pad=R&&e>40?Math.min(9,Math.floor((e-40)/R/2)):0;q.style.setProperty('--row',pad+'px');e-=pad*2*R;q.style.setProperty('--gap',Math.max(0,Math.min(34,Math.floor(e/L.length)))+'px');
   q.dataset.e=Math.round(e);return q});
- A.append(...P);for(const c of A.querySelectorAll('canvas'))c.style.height=c.dataset.h+'px';A.setAttribute('aria-roledescription','めくれる紙面');return n}
+ A.append(...P);for(const c of A.querySelectorAll('canvas:not(.fc)'))c.style.height=c.dataset.h+'px';A.setAttribute('aria-roledescription','めくれる紙面');return n}
 /* 紙をめくる。縦書きの新聞は右とじなので、左の端を右へめくると次の面が出る。el:紙面の入れもの snd:音を鳴らす(つまむと 'lift'、めくれると 'page') now:開いておく面 */
 function book(el,snd,now=0){const A=el.querySelector('.np'),P=[...A.querySelectorAll('.pg')],n=P.length,W=()=>A.clientWidth,H=()=>A.clientHeight,calm=matchMedia('(prefers-reduced-motion:reduce)').matches,nav=el.querySelector('.pgn');let i=Math.min(now,n-1),T=null,raf=0;
  const next=nav&&nav.querySelector('[data-p="1"]'),prev=nav&&nav.querySelector('[data-p="-1"]'),no=nav&&nav.querySelector('.pgno');

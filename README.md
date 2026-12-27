@@ -90,6 +90,7 @@
 - 戦闘の絵:兵士・兵器・草木・爆発の点の並びは `game/js/sprites.js`、国や地形の色への塗り替えは `game/js/pixelart.js`、舞台と動きは `game/js/battlescene.js`。`sprites.js` は、背景がマゼンタの元の絵8枚から `node tools/buildsprites.js <元の絵のフォルダ>` で作る(`playwright` が必要)
 - スキル:名前・効果・費用・つながりは `game/js/data.js` の `SK`、計算は `game/js/engine.js` の「スキル」、画面は `game/js/ui.js` の `skill()`
 - 絵と記号:アイコンの元は `tools/icons.txt`(24マスの点の並び)で、`node tools/buildicons.js` が `game/js/icons.js` と `docs/design/icons.svg` を作る。題字は `tools/buildlogo.js`、紙と鉄の地は `tools/buildtextures.py`、表紙の世界地図と兵器は `tools/buildtitle.js` が `game/assets/` に作る。一覧は `tools/icons.html`
+- 将軍のポートレート:画像は `game/assets/generals/`(30シート、1枚に4列×4行で16人)。使える地域の判定、割り当て、表示は `game/js/portraits.js` だけで決める。使えるのは、その国がいま持っている領土の地域の画像だけ。領土の地域は、もとの国の表 `HOME` と、本国から離れた土地の表 `AWAY` で決める。国や領土を足したら、ここにも足す(抜けは `WU.areaGaps()` に出る)。保存データの `gp` に、将軍ごとの画像の識別子を持つ。試験は `node --test tools/portraits.test.js`
 - 新聞:記事の文は `game/js/news.js`、読み物(戦力分析、報告、検証、社説、陣営)は `game/js/newsdesk.js`、街の声の文は `game/js/newslines.js`、街の声の選び方は `game/js/newsvoice.js`、紙面の組み方と写真は `game/js/newspage.js`。写真は戦闘画面の舞台を白黒にした1枚、地図は `game/js/mapview.js` の print が描く
 - 音:BGMと効果音の楽譜は `game/js/score.js`、楽器の音作りは `game/js/synth.js`、鳴らし方と場面の切り替えは `game/js/sound.js`。音のファイルは使わず、起動後に計算で作る
 - バージョン:タイトル画面と「国勢」の「設定・遊び方」に表示する。公開する変更のたびに `game/js/version.js` の番号と更新日を書き換える(機能の追加は2つ目、直しだけなら3つ目の数字を上げる)

@@ -5,7 +5,7 @@ const {TRAIT}=WU;let genMv=0,sheet=null,panel=null,pick={n:'JPN',dif:1,q:''},bus
 const S=()=>WU.S,me=()=>WU.S.me,N=()=>WU.S.N[me()];
 // 保存は3つ。1つ目は、保存が1つだけだったころと同じ所に置く。slot:いま遊んでいる保存 mem:端末に書けなかった分
 const SLOTS=[0,1,2],skey=i=>i?`${KEY}-${i+1}`:KEY,mem=[];let slot=0,full=false;
-const save=()=>{if(!S())return;const s=JSON.stringify(S());try{localStorage.setItem(skey(slot),s);mem[slot]=null}catch{mem[slot]=s;if(!full){full=true;toast('端末に保存できない。「国勢」の「設定・遊び方」で保存コードを控えておこう',1,6000)}}},stored=i=>{if(mem[i])return mem[i];try{return localStorage.getItem(skey(i))}catch{return null}};
+const save=()=>{if(!S())return;WU.fixFaces();WU.reface();const s=JSON.stringify(S());try{localStorage.setItem(skey(slot),s);mem[slot]=null}catch{mem[slot]=s;if(!full){full=true;toast('端末に保存できない。「国勢」の「設定・遊び方」で保存コードを控えておこう',1,6000)}}},stored=i=>{if(mem[i])return mem[i];try{return localStorage.getItem(skey(i))}catch{return null}};
 // 保存の中身のあらまし。空きなら null、読めなければ {}
 const peek=i=>{const s=stored(i);if(!s)return null;try{const o=JSON.parse(s),t=o.t;if(!NAT[o.me])return{};const own=o.R.filter(r=>r.o===o.me);return{n:o.me,d:`${2027+Math.floor(t/12)}年${t%12+1}月`,l:own.length,p:own.reduce((a,r)=>a+(r.pop||0),0)*1e6,w:o.end?o.end==='win'?'世界統一':'敗北':Object.keys(o.war||{}).some(k=>k.split('|').includes(o.me))?'交戦中':'平時',x:`${2027+Math.floor(t/12)}年${t%12+1}月・${['やさしい','ふつう','むずかしい'][o.dif]}・${o.end?(o.end==='win'?'世界統一':'敗北'):`${o.R.filter(r=>r.o===o.me).length}地域`}`}}catch{return{}}};
 const slotText=p=>!p?'空き':p.n?`${nm(p.n)} ${p.x}`:'読めないデータ';

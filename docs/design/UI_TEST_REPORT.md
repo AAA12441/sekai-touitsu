@@ -59,3 +59,6 @@
 
 ## 画像
 [前後1](shots/before-after-1.webp) [前後2](shots/before-after-2.webp) [前後 PC](shots/before-after-pc.webp) [3案の比較](shots/directions.webp)
+
+## 1.97.0 将軍のポートレート
+点の絵の肖像を、受け取ったポートレート480人に替えた。`tools/portraits.test.js` の14件で、登録、地域の判定、割り当て、保存を確かめた。ブラウザでは、480人の切り出しがセルの内側に収まること、全30シートの四隅と中央4セルが正しい人物であること、領土の増減と読み込みの失敗で表示が変わること、幅390pxと1366pxの各画面での見え方を確かめた。Chromiumだけで確認し、Safariと実機では見ていない。
