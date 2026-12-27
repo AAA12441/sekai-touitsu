@@ -62,7 +62,9 @@ const value=i=>M[i].v+(S.R[i].dv||0);
 const lawPen=n=>{const x=S.N[n];let p=1-LAW[x.law].i;if(x.pol.women)p*=DEMOC.lab.women;return 1-p};
 // 収入への人口の補正。徴兵制度による減り(law)と労働力不足による減り(lab)は、どちらも働き手が兵になるためなので、重い方だけを数える。age:徴兵対象年齢の政策 old:高齢化の負担
 // 労働力の計算(x.lf)は月に1回、refresh で行う。x.lf={w:15〜64歳の民間人,a:15〜64歳の兵と戦死者,f:充足率,o:高齢化率,b:もとの国々の2027年の高齢化率}
-const labCut=n=>{const x=S.N[n],c=DEMOC.lab;return x.lf?Math.min(c.max,Math.max(0,1-x.lf.f-c.free)*c.k)*(x.pol.women?c.women:1)*(x.pol.elder?c.elder:1):0},oldCut=n=>{const x=S.N[n],c=DEMOC.old;return x.lf?Math.min(c.max,Math.max(0,x.lf.o-x.lf.b)*c.k)*(x.pol.elder?c.elder:1):0};
+// 始めから兵の割合が高い国(北朝鮮など)は、2027年の経済力にもうその分が入っているので、そこから増えた分だけを数える
+const lab0={},labFree=n=>lab0[n]??=(()=>{const D=WU.DEMO0[n],w=(a,b)=>DM.sum(D.M.slice(a,b))+DM.sum(D.F.slice(a,b)),m=NAT[n][5]*1000;return m/(m+NAT[n][6]*1e6*w(3,13)/w(0,18))*1.1})();
+const labCut=n=>{const x=S.N[n],c=DEMOC.lab;return x.lf?Math.min(c.max,Math.max(0,1-x.lf.f-Math.max(c.free,labFree(n)))*c.k)*(x.pol.women?c.women:1)*(x.pol.elder?c.elder:1):0},oldCut=n=>{const x=S.N[n],c=DEMOC.old;return x.lf?Math.min(c.max,Math.max(0,x.lf.o-x.lf.b-c.free)*c.k)*(x.pol.elder?c.elder:1):0};
 const popFx=n=>{const law=1-lawPen(n),lab=labCut(n),age=AGEL[lawAge(n)].i,old=oldCut(n);return{law,lab,age,old,k:Math.max(DEMOC.floor,(1-Math.max(law,lab))*(1-age)*(1-old))}};
 const UPM=.0015,upkeep=(n,c)=>c*UPM*(1-skf(n).uk)*(1+OVER.pay*over(n)); // UPM は兵1人あたりの、毎月の維持費。upkeep は国 n の兵 c 人分。占領地が多すぎると増える(over)
 // ゲームの始めの、国 n の毎月の収支と資金。国を選ぶ画面で使うので、S を見ない(newGame と income に合わせる)
