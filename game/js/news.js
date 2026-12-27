@@ -37,7 +37,10 @@ function warMap(foes,mk,z={}){const n=me(),s=S(),[A,B]=front(foes),W=Object.keys
 /* {b:横見出し,h:[縦見出しの列],s:小見出し,x:本文,p:写真の種類,c:写真の説明,k:号の種類,map:地図,mc:地図の説明,L:[下に続く記事]} */
 // q:S.nw の1件(engine.js の newsOpen)
 function open(q){if(q.y)return yearly(q);if(q.ww)return world(q);if(q.bf)return bulletin(q);const n=me(),a=q.by,b=q.to,E=q.E,foe=E.includes(a)?a:E.includes(b)?b:E[0],N=nm(n),F=nm(foe),mine=b===n||b&&S().N[b].vs===n;
- const [h,s,x]=a===n?[[F+'に','宣戦布告'],`${N}政府、開戦を決断`,`${N}政府は${ym(q.t)}、${F}に宣戦を布告し、両国は戦争に入った。`]
+ const [h,s,x]=a===n&&q.sn?[[F+'に','奇襲攻撃'],`${N}、準備期間を待たず`,`${N}政府は${ym(q.t)}、宣戦の準備期間を待たずに${F}へ奇襲をかけ、両国は戦争に入った。各国からは非難の声が上がっている。`]
+  :a===foe&&mine&&q.sn?[[F+'が','奇襲攻撃'],b===n?`${N}、戦争へ`:`属国${nm(b)}への攻撃で`,`${F}は${ym(q.t)}、宣戦の準備期間を待たずに${b===n?N:`${N}の属国である${nm(b)}`}へ奇襲をかけた。${b===n?'政府はただちに応戦すると発表した。':`${N}も戦争に入った。`}`]
+  :(a===n||a===foe&&mine)&&q.hd?[[F+'と','開戦'],`${N}、戦争へ`,`${nm(a)}が${nm(b)}に宣戦を布告してから${kan(WU.PREP.k)}か月。準備期間が終わり、${N}と${F}は${ym(q.t)}、戦争に入った。`]
+  :a===n?[[F+'に','宣戦布告'],`${N}政府、開戦を決断`,`${N}政府は${ym(q.t)}、${F}に宣戦を布告し、両国は戦争に入った。`]
   :a===foe&&mine?[[F+'が','宣戦布告'],b===n?`${N}、戦争へ`:`属国${nm(b)}への攻撃で`,b===n?`${F}は${ym(q.t)}、${N}に宣戦を布告した。政府はただちに応戦すると発表した。`:`${F}は${ym(q.t)}、${N}の属国である${nm(b)}に宣戦を布告し、${N}も戦争に入った。`]
   :q.ss?[['大戦に','参戦'],`${q.ss}の側に立つ`,`${N}は${ym(q.t)}、陣営どうしの大戦に${q.ss}の側で加わると発表し、${F}と交戦状態に入った。中立の時代は終わった。`]
   :q.sd?[[nm(q.sd)+'側で','参戦'],`${F}と交戦状態に`,`${N}は${ym(q.t)}、${q.bl?`同じ${q.bl}に加わる`:'同盟国'}${nm(q.sd)}の求めに応じて参戦し、${F}と交戦状態に入った。`]
@@ -47,7 +50,7 @@ function open(q){if(q.y)return yearly(q);if(q.ww)return world(q);if(q.bf)return 
  return{k:'号外',no:q.no,b:h.join(''),h,s,x:x+(E.length>1?`敵に回った国は合わせて${kan(E.length)}か国。`:'')+(q.sd||q.co||q.ss?'':side(E))+(q.add?'すでに続いている戦争は、さらに広がることになる。':pick(['駅前では号外を求める人の列ができた。','政府は国民に、落ち着いて行動するよう呼びかけている。','各地の基地では、部隊の出発が続いている。'],q.t)),p:'go',foe,c:`前線へ向かう${N}軍の部隊`,map:warMap(E,[]),...after(q,E,foe)}}
 const side=E=>{const n=me(),L=WU.alive().filter(c=>c!==n&&!E.includes(c)&&WU.friend(c,n));return L.length?`${nm(n)}の側には、${names(L.map(nm))}がつく。`:`${nm(n)}に同盟国はなく、一国での戦いとなる。`};
 function after(q,E,foe){const n=me(),N=nm(n),F=nm(foe),[A,B]=front(E),near=l=>l.slice().sort((a,b)=>M[b].v-M[a].v).map(i=>M[i].n),W=WU.wars().filter(w=>![...w.A,...w.B].includes(n)).length,rl=q.rl;
- const why=(rl===undefined?'':rl>30?`友好国だったはずの両国の関係は、一転して最悪のものとなった。`:rl<-20?`両国の関係はかねてから冷えこんでおり、衝突を心配する声が出ていた。`:`両国のあいだに目立った対立はなく、突然の開戦に驚きが広がっている。`)
+ const why=(rl===undefined?'':rl>30?`友好国だったはずの両国の関係は、一転して最悪のものとなった。`:rl<-20?`両国の関係はかねてから冷えこんでおり、衝突を心配する声が出ていた。`:q.hd?`両国は準備期間のあいだ、国境へ兵を集めてきた。`:`両国のあいだに目立った対立はなく、突然の開戦に驚きが広がっている。`)
   +(A.length?`国境で向き合うのは${N}の${kan(A.length)}地域と、敵の${kan(B.length)}地域。${names(near(A))}が最前線となる。`:`両国は隣り合っていない。軍の専門家は「戦うには、まず足がかりとなる土地が必要だ」と話す。`)+(W?`世界ではほかに${kan(W)}つの戦争が続いている。`:'いま世界で起きている戦争は、これだけだ。');
  const atk=q.by===n,seed=(q.no||0)*5+q.t*3+E[0].charCodeAt(1),spot=near(A).length?A.slice().sort((a,b)=>M[b].v-M[a].v)[0]:-1;
  const g=WU.gens(n).filter(g=>g.at>=0).sort((a,b)=>b.lv-a.lv||b.w-a.w)[0],e=WU.gens(foe).slice().sort((a,b)=>b.lv-a.lv)[0];

@@ -23,7 +23,7 @@ const S={
  dip:async p=>{await start(p);await a(p,'open','dip')},
  nat:async p=>{await S.dip(p);await a(p,'nat')},
  declare:async p=>{await S.nat(p);await a(p,'act','war')},
- paper:async p=>{await S.declare(p);await p.click('#modal .red');await w(p,1500)},
+ paper:async p=>{await S.declare(p);await p.click('#modal .sn');await w(p,1500)},
  atk:async p=>{await war(p);await tap(p,'慶尚南道');await a(p,'atk')},
  result:async p=>{await S.atk(p);await w(p,700);await a(p,'doatk');await w(p,2500);await p.click('#battle [data-s="0"]')},
  skill:async p=>{await start(p);await a(p,'open','skill')},
