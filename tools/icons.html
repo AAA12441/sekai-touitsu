@@ -11,7 +11,7 @@ const L={'下のタブ':{nation:'国勢',research:'研究',general:'将軍',dipl
 '上の表示と数値':{money:'資金',soldier:'兵士',tension:'世界の緊張',population:'人口',economy:'経済力',dead:'戦死',wounded:'負傷',captive:'捕虜'},
 '地域でできること':{draft:'徴兵',dismiss:'解散',produce:'生産',move:'移動',attack:'攻撃',develop:'開発',building:'建物'},
 '建物':{fort:'砦',def:'防衛施設',hosp:'病院',brk:'兵舎',fac:'工場',lab:'研究所'},
-'外交':{good:'親善使節',aid:'資金援助',trade:'貿易協定',nap:'不可侵条約',ally:'同盟',call:'参戦要請',buy:'技術の購入',give:'技術の提供',peace:'講和',vassal:'属国化の要求',annex:'併合',declare:'宣戦布告',break:'同盟を解消'},
+'外交':{good:'親善使節',aid:'資金援助',trade:'貿易協定',nap:'不可侵条約',ally:'同盟',call:'参戦要請',buy:'技術の購入',give:'技術の提供',peace:'講和',vassal:'属国化の要求',annex:'併合',cond:'非難',declare:'宣戦布告',break:'同盟を解消'},
 '将軍の得意分野':{t_assault:'猛攻',t_guard:'鉄壁',t_plain:'機動戦',t_wild:'山野戦',t_city:'攻城',t_sea:'上陸戦',t_supply:'兵站',t_people:'人望'},
 '地図と操作':{home:'自国へ戻る',layers:'地図の表示切り替え',capital:'首都',capture:'占領',front:'前線',coalition:'包囲網',endturn:'ターン終了',settings:'設定'}};
 const named=Object.values(L).flatMap(Object.keys),rest=Object.keys(WU.GLYPH).filter(k=>!named.includes(k));if(rest.length)L['名前のないもの']=Object.fromEntries(rest.map(k=>[k,k]));
