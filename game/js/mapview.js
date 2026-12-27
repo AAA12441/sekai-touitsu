@@ -66,7 +66,7 @@ function drawBase(){sm=WU.S&&V.mode===5?WU.sideMap():null;const w=W*1.5,h=H*1.5;
  // 一周した先も見えるように、360度ずらした同じ地図を並べる
  for(const o of[-360,0,360]){const vx=[V.x-w/2/z-o,V.y-h/2/z,V.x+w/2/z-o,V.y+h/2/z];if(vx[2]<Math.min(xl,-180)||vx[0]>Math.max(xr,180))continue;c.save();c.translate(o,0);const inv=b=>b[0]<vx[2]&&b[2]>vx[0]&&b[1]<vx[3]&&b[3]>vx[1];
  seaGrid(c,z,vx);
- const own=i=>S?S.R[i].rb&&rebOn()?'反'+M[i].g:S.R[i].o:M[i].o,coast=new Path2D(),inner=new Path2D(),nat=new Path2D(),mine=new Path2D(),hos=new Path2D(),foeC={},isFoe=o=>S&&(foeC[o]??=S.N[o]?!!WU.war(o,S.me):false),put=(q,p)=>{q.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)q.lineTo(p[i][0],p[i][1])};
+ const own=i=>S?S.R[i].rb&&rebOn()?'反'+WU.rebG(i):S.R[i].o:M[i].o,coast=new Path2D(),inner=new Path2D(),nat=new Path2D(),mine=new Path2D(),hos=new Path2D(),foeC={},isFoe=o=>S&&(foeC[o]??=S.N[o]?!!WU.war(o,S.me):false),put=(q,p)=>{q.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)q.lineTo(p[i][0],p[i][1])};
  D.arcs.forEach(([a,b],k)=>{if(!inv(abox[k]))return;if(b<0)return put(coast,A[k]);const p=own(a),q=own(b);put(p===q?inner:S&&(p===S.me||q===S.me)?isFoe(p)||isFoe(q)?hos:mine:nat,A[k])});
  const st=(p,col,lw)=>{c.strokeStyle=col;c.lineWidth=lw*px;c.stroke(p)};
  // 岸に沿って、海図の浅瀬のように3段の線を重ねる
