@@ -150,7 +150,7 @@ const fortCost=i=>Math.round(600*(S.R[i].f+1)*(1-skf(S.R[i].o).fc));
 // c は1回目の費用。地域ごと、種類ごとに、重ねるほど回数に比例して高くなるので、伸び続けるが、急には伸びない。ai はコンピューターの国が1か月に使う、手持ちの資金の割合(平和なとき、戦争中)
 const DEV={ind:{f:'dv',c:2100,ai:[.35,.1]},home:{f:'hd',c:1000,ai:[.15,.05]}},devLv=(i,k)=>S.R[i][DEV[k].f]||0,devCost=(n,i,k)=>Math.round(DEV[k].c*(1+devLv(i,k))*(1-skf(n).dv));
 // 人口が1か月に増える割合。base+up×√(住宅の回数) で、限りなく速くなるが、上がり方はだんだんゆるやかになる。more は、あと何回か開発したとき
-const POPR={base:.0004,up:.0002},popRate=(i,more=0)=>POPR.base+POPR.up*Math.sqrt(devLv(i,'home')+more);
+const POPR={base:.0008,up:.005/12},popRate=(i,more=0)=>POPR.base+POPR.up*Math.sqrt(devLv(i,'home')+more);
 function fort(n,i){const r=S.R[i],c=fortCost(i);if(r.o!==n||r.f>=3||S.N[n].mo<c)return false;S.N[n].mo-=c;spent(n,'f',c);r.f++;return true}
 function develop(n,i,k){const c=devCost(n,i,k);if(S.R[i].o!==n||S.N[n].mo<c)return false;S.N[n].mo-=c;S.R[i][DEV[k].f]=devLv(i,k)+1;return true}
 // コンピューターの国(と、任せた自国)の開発。b までの資金で、費用の安い地域から1回ずつ。産業は、収入の少ない、もとは他国の領土だった地域を後回しにする
