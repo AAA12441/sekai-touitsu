@@ -16,9 +16,9 @@ const V={x:10,y:-40,z:3,mode:0,sel:-1,tg:null,src:null,pk:null,to:null,fo:null,n
 // 地図は360度で一周する。turn:横の差を、近いほうの向き(-180〜180)に直す
 const turn=d=>d-Math.round(d/360)*360,xl=Math.min(...abox.map(b=>b[0])),xr=Math.max(...abox.map(b=>b[2]));
 const MODES=['国別','友好','人口','視界','陣営','大戦'],SCOL=['#b03a2a','#2f6ea8'],BCOL=['#3f6f9b','#a8442e','#5d8442','#7d5a94','#c08a2e']; // BCOL:陣営の色 SCOL:大戦の枢軸国と同盟国の色
-const COL={me:'#d9b24a',foe:'#a93222',fr:'#4d7a99',mid:'#b9b292',good:'#5b8a55',bad:'#b06a3a',few:'#c6bf9f',many:'#2f4a3a',see:'#9aa67c',hid:'#41463d',lone:'#e8d48a',other:'#8d7a9c'};
+const COL={me:'#c79a45',foe:'#a93222',fr:'#4d7a99',mid:'#b9b292',good:'#5b8a55',bad:'#b06a3a',few:'#c6bf9f',many:'#2f4a3a',see:'#9aa67c',hid:'#41463d',lone:'#e8d48a',other:'#8d7a9c'};
 // 反乱軍のいる地域は、反乱軍の色に塗り替える。人口と視界の表示では、もとの意味が分からなくなるので塗り替えない
-const REBC='#8a35b8',rebOn=()=>V.mode!==2&&V.mode!==3;
+const REBC='#6f4585',rebOn=()=>V.mode!==2&&V.mode!==3;
 // 表示ごとの凡例。[名前,色]
 // 大戦の表示。sm:WU.sideMap() の結果(地図を描くたびに調べ直す) sideC:X の i 番目の側の色
 let sm=null;const sideC=(m,i)=>SCOL[m.ax[i]<0?i:m.ax[i]];
@@ -26,7 +26,9 @@ const sideL=S=>{const m=WU.sideMap();if(!m)return[['いま大戦は起きてい�
 const legend=()=>[...legend0(),...(WU.S&&rebOn()&&WU.S.R.some(r=>r.rb)?[['反乱軍',REBC]]:[])];
 const legend0=()=>{const S=WU.S;return!S||!V.mode?[]:V.mode===5?sideL(S):V.mode===1?[['自国',COL.me],['味方',COL.fr],['交戦中',COL.foe],['仲がよい',COL.good],['ふつう',COL.mid],['仲が悪い',COL.bad]]:V.mode===2?[['人口が多い',COL.many],['中くらい',mix(COL.few,COL.many,.5)],['人口が少ない',COL.few]]:V.mode===3?[['自国',COL.me],['味方',COL.fr],['兵力が見える',COL.see],['見えない',COL.hid]]:[...S.bl.flatMap(b=>[[b.n,BCOL[b.c]],...(WU.joiners(b).length?[['その側の参戦国',mix(BCOL[b.c],'#ffffff',.42)]]:[])]),...(WU.sideOf(S.me)?[]:[['自国',COL.lone]]),['陣営に入っていない',COL.mid]]};
 const mix=(a,b,t)=>{const h=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),p=h(a),q=h(b);return`rgb(${p.map((v,i)=>Math.round(v+(q[i]-v)*t))})`};
-function color(i){const S=WU.S,r=S?S.R[i]:{o:M[i].o,pop:1},o=r.o;if(S&&r.rb&&rebOn())return REBC;if(!S||V.mode===0)return WU.NAT[o][2];
+// 国の色は、印刷した地図の調子にそろえるため、少しだけ土色を混ぜて使う
+const natC={},natOf=o=>natC[o]||(natC[o]=mix(WU.NAT[o][2],'#77735c',.2));
+function color(i){const S=WU.S,r=S?S.R[i]:{o:M[i].o,pop:1},o=r.o;if(S&&r.rb&&rebOn())return REBC;if(!S||V.mode===0)return natOf(o);
  if(V.mode===1){if(o===S.me)return COL.me;if(WU.war(o,S.me))return COL.foe;if(WU.friend(o,S.me))return COL.fr;const v=WU.rel(o,S.me);return v>=0?mix(COL.mid,COL.good,Math.min(1,v/70)):mix(COL.mid,COL.bad,Math.min(1,-v/60))}
  if(V.mode===5){const k=sm?sm.of[o]:undefined;return k===undefined?o===S.me?COL.lone:COL.mid:k===2?COL.other:sideC(sm,k)}
  if(V.mode===4){const b=WU.blocOf(o),w=WU.sideOf(o);return w&&w!==b?mix(BCOL[w.c],'#ffffff',.42):b?BCOL[b.c]:o===S.me?COL.lone:COL.mid}
@@ -42,7 +44,7 @@ function route(i,to,g){const o=new Set();for(const j of to){const dx=turn(M[j].x
 const openC={},open=(g,x,y)=>openC[g+','+x+','+y]??(openC[g+','+x+','+y]=![[0,0],[-.2,-.15],[.2,-.15],[-.2,.15],[.2,.15]].some(([a,b])=>WU.onLand(x+a*g,y+b*g)));
 // vx:見えている範囲 [左,上,右,下]
 function seaGrid(c,z,vx){const g=gridOf(z),px=1/z,x0=Math.max(-180,Math.floor(vx[0]/g)*g),x1=Math.min(180,vx[2]),y0=Math.max(TOP,Math.floor(vx[1]/g)*g),y1=Math.min(LOW,vx[3]),i=moveSrc();
- const line=()=>{c.beginPath();for(let x=x0;x<=x1;x+=g){c.moveTo(x,y0);c.lineTo(x,y1)}for(let y=y0;y<=y1;y+=g){c.moveTo(x0,y);c.lineTo(x1,y)}c.strokeStyle='#ffffff2e';c.lineWidth=px;c.stroke()};
+ const line=()=>{c.beginPath();for(let x=x0;x<=x1;x+=g){c.moveTo(x,y0);c.lineTo(x,y1)}for(let y=y0;y<=y1;y+=g){c.moveTo(x0,y);c.lineTo(x1,y)}c.strokeStyle='#c9d6c42b';c.lineWidth=px;c.stroke()};
  // 部隊のいるマス。敵は赤、自国と味方は黄色
  const here=()=>{for(const{f,at:[x,y]}of fl){const X=x-360*Math.floor((x+180)/360);c.fillStyle=WU.war(f.n,WU.S.me)?'#e2331d70':'#e8b53c59';c.fillRect(Math.floor((X+180)/g)*g-180,Math.floor((y-TOP)/g)*g+TOP,g,g)}};
  if(i<0){here();return line()}
@@ -55,43 +57,52 @@ function seaGrid(c,z,vx){const g=gridOf(z),px=1/z,x0=Math.max(-180,Math.floor(vx
  c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';c.strokeStyle='#142425';c.lineJoin='round';
  for(const[x,y,k]of txt){c.save();c.translate(x,y);c.scale(px,px);c.font='600 14px Oswald,"Zen Kaku Gothic New",sans-serif';const s=g*z>=64?k+'ターン':k;c.lineWidth=3;c.strokeText(s,0,1);c.fillText(s,0,1);c.restore()}}
 const shape=i=>{if(dot[i]&&span[i]*V.z<14){const q=new Path2D();q.arc(M[i].x,M[i].y,dotR/V.z,0,7);return q}return cells[V.z>=9?1:0](i)};
-function drawBase(){sm=WU.S&&V.mode===5?WU.sideMap():null;const w=W*1.5,h=H*1.5;off.width=w*dp;off.height=h*dp;base={x:V.x,y:V.y,z:V.z,w,h};const c=ox,z=V.z;fl=WU.S?WU.fleets(WU.S.me):[];c.setTransform(dp,0,0,dp,0,0);const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#1d3341');g.addColorStop(1,'#16262f');c.fillStyle=g;c.fillRect(0,0,w,h);
+function drawBase(){sm=WU.S&&V.mode===5?WU.sideMap():null;const w=W*1.5,h=H*1.5;off.width=w*dp;off.height=h*dp;base={x:V.x,y:V.y,z:V.z,w,h};const c=ox,z=V.z;fl=WU.S?WU.fleets(WU.S.me):[];c.setTransform(dp,0,0,dp,0,0);const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#1e2f31');g.addColorStop(1,'#182629');c.fillStyle=g;c.fillRect(0,0,w,h);
  c.translate(w/2,h/2);c.scale(z,z);c.translate(-V.x,-V.y);c.lineJoin='round';const px=1/z,S=WU.S,A=z>=9?full:thin,cell=cells[z>=9?1:0];
  // 一周した先も見えるように、360度ずらした同じ地図を並べる
  for(const o of[-360,0,360]){const vx=[V.x-w/2/z-o,V.y-h/2/z,V.x+w/2/z-o,V.y+h/2/z];if(vx[2]<Math.min(xl,-180)||vx[0]>Math.max(xr,180))continue;c.save();c.translate(o,0);const inv=b=>b[0]<vx[2]&&b[2]>vx[0]&&b[1]<vx[3]&&b[3]>vx[1];
  seaGrid(c,z,vx);
  const own=i=>S?S.R[i].rb&&rebOn()?'反'+M[i].g:S.R[i].o:M[i].o,coast=new Path2D(),inner=new Path2D(),nat=new Path2D(),mine=new Path2D(),hos=new Path2D(),foeC={},isFoe=o=>S&&(foeC[o]??=S.N[o]?!!WU.war(o,S.me):false),put=(q,p)=>{q.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)q.lineTo(p[i][0],p[i][1])};
  D.arcs.forEach(([a,b],k)=>{if(!inv(abox[k]))return;if(b<0)return put(coast,A[k]);const p=own(a),q=own(b);put(p===q?inner:S&&(p===S.me||q===S.me)?isFoe(p)||isFoe(q)?hos:mine:nat,A[k])});
- const st=(p,col,lw)=>{c.strokeStyle=col;c.lineWidth=lw*px;c.stroke(p)};st(coast,'#0c171e',4);
+ const st=(p,col,lw)=>{c.strokeStyle=col;c.lineWidth=lw*px;c.stroke(p)};
+ // 岸に沿って、海図の浅瀬のように3段の線を重ねる
+ for(const[k,l]of z>=9?[['#26393a',17],['#2f4545',10],['#3b5352',4.6]]:[['#26393a',8],['#324847',3.6]])st(coast,k,l);st(coast,'#0f1615',2.4);
  for(const[i,L]of decor){c.fillStyle=color(i);for(const p of L)c.fill(p)}
  M.forEach((r,i)=>{if(!inv(box[i]))return;const p=cell(i);c.fillStyle=color(i);c.fill(p);st(p,c.fillStyle,.7)});
- st(inner,z>=6?'#0005':'#0002',z>=6?.8:.5);st(nat,'#191c15',z>=6?1.8:1.1);st(mine,'#fff3c4',z>=6?2.6:1.8);st(hos,'#2a0b09',z>=6?5:3.4);st(hos,'#ff6a5c',z>=6?2.8:1.9); // 交戦中の国との境は赤
+ st(inner,z>=6?'#0f12104d':'#0f121026',z>=6?.8:.5);if(z>=6)st(nat,'#0f121038',6);st(nat,'#12150f',z>=6?2:1.1);if(z>=6)st(mine,'#12150f',4.4);st(mine,'#ece0b8',z>=6?2.2:1.7);st(hos,'#2a0b09',z>=6?5:3.4);st(hos,'#ff6a5c',z>=6?2.8:1.9); // 交戦中の国との境は赤
 
- c.fillStyle='#1b303c';for(const l of lakes){c.fill(l);st(l,'#20251d',.8)}st(coast,'#20251d',z>=6?1.1:.7);
- if(z>=6)M.forEach((r,i)=>{if(!dot[i]||span[i]*z>14)return;c.beginPath();c.arc(r.x,r.y,dotR*px,0,7);c.fillStyle=color(i);c.fill();c.strokeStyle=S&&S.R[i].o===S.me?'#fff3c4':'#10140f';c.lineWidth=1.4*px;c.stroke()});
+ c.fillStyle='#20302f';for(const l of lakes){c.fill(l);st(l,'#131812',.8)}st(coast,'#131812',z>=6?1.3:.8);
+ if(z>=6)M.forEach((r,i)=>{if(!dot[i]||span[i]*z>14)return;c.beginPath();c.arc(r.x,r.y,dotR*px,0,7);c.fillStyle=color(i);c.fill();c.strokeStyle=S&&S.R[i].o===S.me?'#ece0b8':'#10140f';c.lineWidth=1.4*px;c.stroke()});
  // 移動先(選んだ所 pk は赤)。攻められる敵の地域 fo は、薄い赤で赤い枠。数が多いので、動かすたびに描かず下絵に入れる
  if(V.tg)for(const i of V.tg.keys()){const p=shape(i),foe=V.fo&&V.fo.has(i),on=V.pk&&V.pk.has(i);c.fillStyle=on?'#e2331dc0':foe?'#e2331d59':'#fff6';c.fill(p);if(!foe||on)st(p,'#fff',z>=6?2.4:1)}if(V.tg&&V.fo)for(const i of V.fo.keys())if(!V.pk||!V.pk.has(i))st(shape(i),'#ff8d78',z>=6?2:1);c.restore()}dirty=false}
 const sx=x=>turn(x-V.x)*V.z+W/2,sy=y=>(y-V.y)*V.z+H/2;
 // 指で動かして下絵の端が見えたら、指を離す前でも描き直す
 const bare=()=>P.size===1&&(Math.abs(turn(V.x-base.x))*V.z+W/2>base.w*V.z/base.z/2||Math.abs(V.y-base.y)*V.z+H/2>base.h*V.z/base.z/2);
-function draw(){raf=0;if(!W)return;if(!base||(dirty&&!moving)||bare())drawBase();cx.setTransform(dp,0,0,dp,0,0);cx.fillStyle='#182a35';cx.fillRect(0,0,W,H);const k=V.z/base.z;cx.drawImage(off,W/2+turn(base.x-V.x)*V.z-base.w*k/2,H/2+(base.y-V.y)*V.z-base.h*k/2,base.w*k,base.h*k);
+function draw(){raf=0;if(!W)return;if(!base||(dirty&&!moving)||bare())drawBase();cx.setTransform(dp,0,0,dp,0,0);cx.fillStyle='#1b2a2d';cx.fillRect(0,0,W,H);const k=V.z/base.z;cx.drawImage(off,W/2+turn(base.x-V.x)*V.z-base.w*k/2,H/2+(base.y-V.y)*V.z-base.h*k/2,base.w*k,base.h*k);
  const S=WU.S;if(!S)return;
  // 攻める相手につける、四隅のかぎ
- const cross=i=>{const x=sx(M[i].x),y=sy(M[i].y),b=box[i],w=Math.min(90,Math.max(26,(b[2]-b[0])*V.z/2+8)),h=Math.min(90,Math.max(26,(b[3]-b[1])*V.z/2+8)),l=11;for(const[c,k]of[['#0b141a',6],['#ff4a3a',3]]){cx.strokeStyle=c;cx.lineWidth=k;cx.lineCap='square';cx.lineJoin='miter';cx.beginPath();for(const u of[-1,1])for(const v of[-1,1]){cx.moveTo(x+u*w,y+v*(h-l));cx.lineTo(x+u*w,y+v*h);cx.lineTo(x+u*(w-l),y+v*h)}cx.stroke()}};
+ const cross=i=>{const x=sx(M[i].x),y=sy(M[i].y),b=box[i],w=Math.min(90,Math.max(26,(b[2]-b[0])*V.z/2+8)),h=Math.min(90,Math.max(26,(b[3]-b[1])*V.z/2+8)),l=11;for(const[c,k]of[['#0b141a',6],['#f0573f',3]]){cx.strokeStyle=c;cx.lineWidth=k;cx.lineCap='square';cx.lineJoin='miter';cx.beginPath();for(const u of[-1,1])for(const v of[-1,1]){cx.moveTo(x+u*w,y+v*(h-l));cx.lineTo(x+u*w,y+v*h);cx.lineTo(x+u*(w-l),y+v*h)}cx.stroke()}};
  const ring=(i,col,lw)=>{cx.save();cx.translate(W/2,H/2);cx.scale(V.z,V.z);cx.translate(turn(M[i].x-V.x)-M[i].x,-V.y);cx.strokeStyle=col;cx.lineWidth=lw*2/V.z;cx.stroke(shape(i));cx.restore()};
- const aim=V.sel>=0&&V.src&&!V.to&&S.R[V.sel].o!==S.me;if(V.sel>=0){ring(V.sel,'#0b141a',3.6);ring(V.sel,'#fff',2.6);ring(V.sel,aim?'#ff4a3a':'#3fa2ec',1.4);if(aim)cross(V.sel)}if(V.at)ring(V.at[2],'#ffe59a',2.6); // V.at:選んだ船団の [x,y,行き先の地域]
+ const aim=V.sel>=0&&V.src&&!V.to&&S.R[V.sel].o!==S.me;if(V.sel>=0){ring(V.sel,'#0f1210',4);ring(V.sel,aim?'#f0573f':'#e6cb86',2.8);ring(V.sel,'#fff',.9);if(aim)cross(V.sel)}if(V.at)ring(V.at[2],'#ffe59a',2.6); // V.at:選んだ船団の [x,y,行き先の地域]
  // 矢印。to:行き先が複数のとき。なければ、選んだ地域へ向かう
- const arrow=(x,y,u,v,col,lw=5)=>{const a=Math.atan2(v-y,u-x),L=Math.hypot(u-x,v-y),e=Math.max(10,L-14);cx.strokeStyle=cx.fillStyle=col;cx.lineWidth=lw;cx.lineCap='round';cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+Math.cos(a)*(e-8),y+Math.sin(a)*(e-8));cx.stroke();cx.beginPath();cx.moveTo(x+Math.cos(a)*(e+4),y+Math.sin(a)*(e+4));for(const s of[2.5,-2.5])cx.lineTo(x+Math.cos(a)*(e+4)+Math.cos(a+s)*17,y+Math.sin(a)*(e+4)+Math.sin(a+s)*17);cx.fill()};
- if(V.src&&V.sel>=0)for(const[i,t]of V.src.flatMap(i=>(V.to||[V.sel]).map(t=>[i,t]))){const u=sx(M[t].x),v=sy(M[t].y),x=u+turn(M[i].x-M[t].x)*V.z,y=sy(M[i].y);arrow(x,y,u,v,S.R[i].o===S.me||WU.troop(i,S.me).m?'#e2331d':'#2f6f9a')}
- if(V.to&&V.nx){const[i,t]=V.nx,u=sx(M[t].x),v=sy(M[t].y);cx.save();arrow(u+turn(M[i].x-M[t].x)*V.z,sy(M[i].y),u,v,'#e8b53c',4);cx.restore()} // 進軍:手前の地域から、着いたあとに攻める地域へ
- if(V.at){const u=sx(V.at[0]),v=sy(V.at[1]);for(const i of V.src||[])arrow(u+turn(M[i].x-V.at[0])*V.z,sy(M[i].y),u,v,'#e2331d',2)} // 迎撃:出す地域から船団へ
+ const arrow=(x,y,u,v,col,lw=5)=>{const L=Math.hypot(u-x,v-y);if(L<16)return;const c=(u-x)/L,n=(v-y)/L,B=Math.min(26,L*.12),e=L-9,h=Math.min(20,L*.45),q=(d,w)=>{const k=d/L,m=4*k*(1-k)*B;return[x+c*d-n*(w-m),y+n*d+c*(w-m)]},up=[],lo=[];
+  for(let j=0;j<=8;j++){const d=(e-h)*j/8,w=lw*(.35+.75*j/8);up.push(q(d,-w));lo.unshift(q(d,w))}cx.beginPath();[...up,q(e-h-4,-lw*2.5),q(e,0),q(e-h-4,lw*2.5),...lo].forEach((p,j)=>j?cx.lineTo(...p):cx.moveTo(...p));cx.closePath();cx.lineJoin='miter';cx.strokeStyle='#12150f';cx.lineWidth=3;cx.stroke();cx.fillStyle=col;cx.fill();cx.strokeStyle='#ece3cb99';cx.lineWidth=.8;cx.stroke()};
+ if(V.src&&V.sel>=0)for(const[i,t]of V.src.flatMap(i=>(V.to||[V.sel]).map(t=>[i,t]))){const u=sx(M[t].x),v=sy(M[t].y),x=u+turn(M[i].x-M[t].x)*V.z,y=sy(M[i].y);arrow(x,y,u,v,V.to&&!WU.war(S.R[t].o,S.me)?'#7c9458':S.R[i].o===S.me||WU.troop(i,S.me).m?'#c2412c':'#4f7f9c')}
+ if(V.to&&V.nx){const[i,t]=V.nx,u=sx(M[t].x),v=sy(M[t].y);cx.save();arrow(u+turn(M[i].x-M[t].x)*V.z,sy(M[i].y),u,v,'#d3b263',4);cx.restore()} // 進軍:手前の地域から、着いたあとに攻める地域へ
+ if(V.at){const u=sx(V.at[0]),v=sy(V.at[1]);for(const i of V.src||[])arrow(u+turn(M[i].x-V.at[0])*V.z,sy(M[i].y),u,v,'#c2412c',3)} // 迎撃:出す地域から船団へ
  for(const o of S.jo)if(o.i!==V.sel)ring(o.i,'#e8b53c',2.2); // 共同作戦の目標
  labels(S);
  // キーで動かしているときの、真ん中の印
  if(V.cr){const[x,y]=V.cr;for(const[c,k]of[['#0b141a',5],['#fff',2]]){cx.strokeStyle=c;cx.lineWidth=k;cx.beginPath();for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1]]){cx.moveTo(x+u*5,y+v*5);cx.lineTo(x+u*15,y+v*15)}cx.stroke()}}}
 // 砦と建物と海外基地の小さな印。段階は下の点の数。基地の色は、置いた国に合わせる
 const chipG={},chipP=k=>chipG[k]||(chipG[k]=new Path2D(WU.GLYPH[k]));
-const tone=(o,S)=>o===S.me?['#fff3c4','#1c1d16']:WU.war(o,S.me)?['#a82b1a','#fff']:WU.friend(o,S.me)?['#2f566e','#fff']:['#2a2c23','#fff'];
+// 部隊の札の色 [地,文字,上の帯]。自国=生成り 味方=青 敵=赤 ほか=墨
+const tone=(o,S)=>o===S.me?['#ece3cb','#1b1d18','#6d7d55']:WU.war(o,S.me)?['#9c2f20','#fff','#e08a76']:WU.friend(o,S.me)?['#31566b','#fff','#8db4cb']:['#2b2f2a','#ecebe3','#79806f'];
+// 札の上の印。兵の数で変わる(II=大隊 III=連隊 X=旅団 XX=師団 XXX=軍団 XXXX=軍)
+const ECH=[[4e4,'XXXX'],[2e4,'XXX'],[8e3,'XX'],[3e3,'X'],[1e3,'III'],[300,'II']],ech=m=>(ECH.find(e=>m>=e[0])||[0,''])[1];
+function mark(x,y,t,col){const w=5.4,g=t[0]==='X'?6.6:3.6,x0=x-(t.length-1)*g/2;cx.beginPath();for(let j=0;j<t.length;j++){const u=x0+j*g;if(t[j]==='X'){cx.moveTo(u-w/2,y-2.7);cx.lineTo(u+w/2,y+2.7);cx.moveTo(u+w/2,y-2.7);cx.lineTo(u-w/2,y+2.7)}else{cx.moveTo(u,y-2.8);cx.lineTo(u,y+2.8)}}cx.lineCap='butt';cx.strokeStyle='#0f1210';cx.lineWidth=3.6;cx.stroke();cx.strokeStyle=col;cx.lineWidth=1.5;cx.stroke()}
+// 角を落とした札
+const plate=(x,t,w,h,bg,line,k=3)=>{cx.beginPath();cx.moveTo(x-w/2+k,t);cx.lineTo(x+w/2-k,t);cx.lineTo(x+w/2,t+k);cx.lineTo(x+w/2,t+h-k);cx.lineTo(x+w/2-k,t+h);cx.lineTo(x-w/2+k,t+h);cx.lineTo(x-w/2,t+h-k);cx.lineTo(x-w/2,t+k);cx.closePath();cx.fillStyle=bg;cx.fill();cx.strokeStyle=line;cx.lineWidth=1.2;cx.stroke()};
 function chip(x,y,k,l,s,[bg,ink]){cx.fillStyle=bg;cx.strokeStyle='#0c0e0a';cx.lineWidth=1;cx.beginPath();cx.rect(x,y,s,s+3);cx.fill();cx.stroke();cx.fillStyle=ink;cx.save();cx.translate(x+1.5,y+1);cx.scale((s-3)/24,(s-3)/24);cx.fill(chipP(k),'evenodd');cx.restore();
  for(let j=0;j<l;j++)cx.fillRect(x+s/2-l*2+.5+j*4,y+s-.5,3,2)}
 // 兵数の札を置いたあとに、空いている所へ置く。1列で入らなければ2列、それも無理なら、まとめて1つの印にする。at:札を置いた地域の [上端,下端]
@@ -105,7 +116,7 @@ const flagI={},flagOf=n=>{let f=flagI[n];if(!f){f=flagI[n]=new Image();f.onload=
 function armies(S,hit,box,at){if(V.z<9)return;const by=new Map();for(const g of S.gs)if(g.m&&WU.seenG(S.me,g))by.set(g.i,[...(by.get(g.i)||[]),g]);
  for(const[i,L]of by){const x=sx(M[i].x),y=sy(M[i].y);if(x<-30||y<40||x>W+30||y>H-40)continue;const a=at.get(i);let t=a?a[1]+2:y-9;L.sort((a,b)=>(b.n===S.me)-(a.n===S.me)||b.m-a.m);
   for(const g of L){const s=WU.man(g.m);cx.font='600 12px Oswald,sans-serif';const w=cx.measureText(s).width+30,b=[x-w/2-2,t-1,x+w/2+2,t+18];if(hit(b))break;box.push(b);const[bg,ink]=tone(g.n,S);
-   cx.fillStyle=bg;cx.strokeStyle='#e8b53c';cx.lineWidth=1.5;cx.beginPath();cx.roundRect(x-w/2,t,w,17,8.5);cx.fill();cx.stroke();const f=flagOf(g.n);if(f.complete&&f.naturalWidth)cx.drawImage(f,x-w/2+7,t+4,12,9);cx.strokeStyle='#0008';cx.lineWidth=.7;cx.strokeRect(x-w/2+7,t+4,12,9);cx.fillStyle=ink;cx.fillText(s,x+9,t+9.5);t+=19}
+   plate(x,t,w,17,bg,'#d3b263');const f=flagOf(g.n);if(f.complete&&f.naturalWidth)cx.drawImage(f,x-w/2+7,t+4,12,9);cx.strokeStyle='#0008';cx.lineWidth=.7;cx.strokeRect(x-w/2+7,t+4,12,9);cx.fillStyle=ink;cx.fillText(s,x+9,t+9.5);t+=19}
   if(a)at.set(i,[a[0],t])}}
 let vis=[];
 // 海の上の船団。国旗と人数の札と、行き先の向きを指す三角。行き先そのものは、札を押したときに囲む。重なるときは下へずらす。marks:押せる札の [船団,x,y]
@@ -113,22 +124,27 @@ let marks=[];
 function convoys(S,box){marks=[];const hit=a=>box.some(b=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1]);
  for(const{f,at}of fl.slice().sort((a,b)=>WU.war(b.f.n,S.me)-WU.war(a.f.n,S.me)||b.f.m-a.f.m)){if(!S.mv.includes(f))continue;const x=sx(at[0]),y=sy(at[1]);if(x<-30||y<40||x>W+30||y>H-40)continue;
   const s=WU.man(f.m),[bg,ink]=tone(f.n,S);cx.font='600 13px Oswald,"Zen Kaku Gothic New",sans-serif';const w=cx.measureText(s).width+34;let t=y-10;for(let k=0;k<6&&hit([x-w/2,t,x+w/2,t+21]);k++)t+=23;
-  {const a=Math.atan2(M[f.j].y-at[1],turn(M[f.j].x-at[0])),c=Math.cos(a),n=Math.sin(a),r=Math.min((w/2+4)/Math.max(Math.abs(c),.01),12/Math.max(Math.abs(n),.01)),p=(d,e)=>[x+c*d-n*e,t+10.5+n*d+c*e];cx.fillStyle=WU.war(f.n,S.me)?'#ff8a70':'#ffe59a';cx.strokeStyle='#0c0e0a';cx.lineWidth=1;cx.beginPath();cx.moveTo(...p(r+13,0));cx.lineTo(...p(r+2,7));cx.lineTo(...p(r+2,-7));cx.closePath();cx.fill();cx.stroke()}
-  box.push([x-w/2-2,t-2,x+w/2+2,t+24]);marks.push([f,x,t+10]);cx.fillStyle=bg;cx.strokeStyle='#fff';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(x-w/2-5,t);cx.lineTo(x+w/2+5,t);cx.lineTo(x+w/2-3,t+21);cx.lineTo(x-w/2+3,t+21);cx.closePath();cx.fill();cx.stroke();
+  {const a=Math.atan2(M[f.j].y-at[1],turn(M[f.j].x-at[0])),c=Math.cos(a),n=Math.sin(a),r=Math.min((w/2+4)/Math.max(Math.abs(c),.01),12/Math.max(Math.abs(n),.01)),p=(d,e)=>[x+c*d-n*e,t+10.5+n*d+c*e];cx.fillStyle=WU.war(f.n,S.me)?'#e5806b':'#ecd58f';cx.strokeStyle='#0c0e0a';cx.lineWidth=1;cx.beginPath();cx.moveTo(...p(r+13,0));cx.lineTo(...p(r+2,7));cx.lineTo(...p(r+2,-7));cx.closePath();cx.fill();cx.stroke()}
+  box.push([x-w/2-2,t-2,x+w/2+2,t+24]);marks.push([f,x,t+10]);cx.fillStyle=bg;cx.strokeStyle='#ece3cb';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(x-w/2-5,t);cx.lineTo(x+w/2+5,t);cx.lineTo(x+w/2-3,t+21);cx.lineTo(x-w/2+3,t+21);cx.closePath();cx.fill();cx.stroke();
   const g=flagOf(f.n);if(g.complete&&g.naturalWidth)cx.drawImage(g,x-w/2+6,t+5,14,10.5);cx.fillStyle=ink;cx.fillText(s,x+9,t+11)}}
 const fleetHit=(px,py)=>{let b=null,d=24;for(const[f,x,y]of marks){const q=Math.max(Math.abs(px-x)-14,0)+Math.abs(py-y);if(q<d){d=q;b=f}}return b};
 function labels(S){const gm=new Set();for(const n in S.G)if(n===S.me||WU.war(n,S.me))for(const g of S.G[n])if(g.at>=0&&WU.seen(S.me,g.at))gm.add(g.at);const box=V.ui.slice(),at=new Map();vis=[];const hit=(a)=>box.some(b=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1]);cx.textAlign='center';cx.textBaseline='middle';convoys(S,box);const q=[],big=i=>V.z>=9&&(span[i]*V.z>30||V.z>90||(dot[i]&&V.z>=36));
  M.forEach((r,i)=>{const x=sx(r.x),y=sy(r.y);if(x<-30||y<40||x>W+30||y>H-40)return;const o=S.R[i].o,cap=S.N[o].cap===i;const p=(i===V.sel?1e4:0)+(cap?S.N[o].v+30:0)+(o===S.me?(cap?999:25):WU.war(o,S.me)?12:0)+M[i].v*2;if(big(i)||cap||i===V.sel)q.push([p,i,x,y,cap,o])});
- q.sort((a,b)=>b[0]-a[0]);for(const[,i,x,y,cap,o]of q){const r=S.R[i],near=V.z>=9&&(big(i)||i===V.sel);if(!near){const t=WU.nm(o);cx.font=`900 ${S.N[o].v>30?15:13}px "Zen Kaku Gothic New",sans-serif`;const w=cx.measureText(t).width/2+3,b=[x-w,y-10,x+w,y+10];if(hit(b))continue;box.push(b);at.set(i,[y-10,y+10]);cx.strokeStyle='#14181599';cx.lineWidth=4;cx.lineJoin='round';cx.strokeText(t,x,y);cx.fillStyle=o===S.me?'#ffe59a':'#fff';cx.fillText(t,x,y);continue}
-  const t=V.tg&&V.tg.has(i)?V.fo&&V.fo.has(i)&&!V.tg.get(i)?'攻撃':V.tg.get(i)+'ターン':WU.seen(S.me,i)?WU.man(r.m):'?';cx.font='600 13px Oswald,sans-serif';const w=cx.measureText(t).width/2+6,named=i===V.sel||span[i]*V.z>(cap?22:46),nw=named?Math.max(w,M[i].n.length*6.8):w,b=[x-nw-2,y-11,x+nw+2,y+(named?28:12)];if(hit(b))continue;box.push(b);const[bg,ink]=tone(o,S);at.set(i,[gm.has(i)||cap?y-17:y-11,b[3]]);
-  cx.fillStyle=bg;cx.fillRect(x-w,y-9,w*2,18);cx.strokeStyle='#0c0e0a';cx.lineWidth=1;cx.strokeRect(x-w,y-9,w*2,18);cx.fillStyle=ink;cx.fillText(t,x,y+1);
-  if(cap){cx.beginPath();for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,R=k%2?3:7;cx.lineTo(x-w+Math.cos(a)*R,y-9+Math.sin(a)*R)}cx.fillStyle='#e8b53c';cx.fill();cx.stroke()}
-  if(gm.has(i)){cx.beginPath();cx.moveTo(x+w-6,y-16);cx.lineTo(x+w+6,y-16);cx.lineTo(x+w+6,y-7);cx.lineTo(x+w,y-2);cx.lineTo(x+w-6,y-7);cx.closePath();cx.fillStyle=o===S.me||S.G[S.me].some(g=>g.at===i)?'#e8b53c':'#e2331d';cx.fill();cx.strokeStyle='#0c0e0a';cx.stroke()} // 将軍のいる地域
-  if(named){cx.font='700 13px "Zen Kaku Gothic New",sans-serif';cx.strokeStyle='#141815aa';cx.lineWidth=3.5;cx.strokeText(M[i].n,x,y+19);cx.fillStyle='#fff';cx.fillText(M[i].n,x,y+19)}}
- if(V.z>=9)for(const o of S.jo){const i=o.i,x=sx(M[i].x),y=sy(M[i].y),a=at.get(i);if(x<-30||y<40||x>W+30||y>H-40)continue;const s=`共同作戦 ${o.t%12+1}月`;cx.font='700 12px "Zen Kaku Gothic New",sans-serif';const w=cx.measureText(s).width+14,t=(a?a[0]:y)-20;box.push([x-w/2,t,x+w/2,t+18]);if(a)at.set(i,[t,a[1]]);cx.fillStyle='#e8b53c';cx.strokeStyle='#0c0e0a';cx.lineWidth=1;cx.beginPath();cx.roundRect(x-w/2,t,w,18,4);cx.fill();cx.stroke();cx.fillStyle='#1c1d16';cx.fillText(s,x,t+9.5)}
- if(V.z>=9)for(const w of WU.alarms())for(const i of w.at){const x=sx(M[i].x),y=sy(M[i].y),a=at.get(i);if(x<-30||y<40||x>W+30||y>H-40)continue;cx.font='700 13px "Zen Kaku Gothic New",sans-serif';const k=cx.measureText('集結').width+14,t=(a?a[0]:y)-20;box.push([x-k/2,t,x+k/2,t+18]);if(a)at.set(i,[t,a[1]]);cx.fillStyle='#a93222';cx.strokeStyle='#fff3c4';cx.lineWidth=1.5;cx.beginPath();cx.roundRect(x-k/2,t,k,18,4);cx.fill();cx.stroke();cx.fillStyle='#fff';cx.fillText('集結',x,t+9.5)} // 国境に軍を集めている国
- if(V.z>=9)M.forEach((_,i)=>{if(!S.R[i].rb)return;const x=sx(M[i].x),y=sy(M[i].y),a=at.get(i);if(x<-30||y<40||x>W+30||y>H-40)return;cx.font='700 13px "Zen Kaku Gothic New",sans-serif';const k=cx.measureText('反乱').width+14,t=(a?a[0]:y)-20;box.push([x-k/2,t,x+k/2,t+18]);if(a)at.set(i,[t,a[1]]);cx.fillStyle='#1c1d16';cx.strokeStyle='#e8b53c';cx.lineWidth=1.5;cx.beginPath();cx.roundRect(x-k/2,t,k,18,4);cx.fill();cx.stroke();cx.fillStyle='#ffe59a';cx.fillText('反乱',x,t+9.5)}); // 反乱軍のいる地域
- armies(S,hit,box,at);chips(S,hit,box,at)}
+ q.sort((a,b)=>b[0]-a[0]);for(const[,i,x,y,cap,o]of q){const r=S.R[i],near=V.z>=9&&(big(i)||i===V.sel);if(!near){const t=WU.nm(o);cx.font=`400 ${S.N[o].v>30?17:14}px "Zen Antique","Zen Kaku Gothic New",serif`;const w=cx.measureText(t).width/2+3,b=[x-w,y-10,x+w,y+10];if(hit(b))continue;box.push(b);at.set(i,[y-10,y+10]);cx.strokeStyle='#12150fb0';cx.lineWidth=4;cx.lineJoin='round';cx.strokeText(t,x,y);cx.fillStyle=o===S.me?'#f0d68c':'#f3efe1';cx.fillText(t,x,y);continue}
+  const t=V.tg&&V.tg.has(i)?V.fo&&V.fo.has(i)&&!V.tg.get(i)?'攻撃':V.tg.get(i)+'ターン':WU.seen(S.me,i)?WU.man(r.m):'?';cx.font='600 13px Oswald,sans-serif';const w=cx.measureText(t).width/2+6,named=i===V.sel||span[i]*V.z>(cap?22:46),nw=named?Math.max(w,M[i].n.length*6.8):w,b=[x-nw-2,y-11,x+nw+2,y+(named?28:12)];if(hit(b))continue;box.push(b);const[bg,ink,band]=tone(o,S);at.set(i,[gm.has(i)||cap||V.z>=22?y-18:y-11,b[3]]);
+  cx.fillStyle='#0f121066';cx.fillRect(x-w+1.5,y-7,w*2+1,18);cx.fillStyle=bg;cx.fillRect(x-w,y-9,w*2,18);cx.fillStyle=band;cx.fillRect(x-w,y-9,w*2,3);cx.strokeStyle='#0f1210';cx.lineWidth=1;cx.strokeRect(x-w,y-9,w*2,18);cx.fillStyle=ink;cx.fillText(t,x,y+2);if(V.z>=22&&!gm.has(i)&&!cap&&!V.tg&&WU.seen(S.me,i)){const e=ech(r.m);if(e)mark(x,y-14,e,'#f3efe1')}
+  if(cap){cx.beginPath();for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,R=k%2?3:7;cx.lineTo(x-w+Math.cos(a)*R,y-9+Math.sin(a)*R)}cx.fillStyle='#d3b263';cx.fill();cx.strokeStyle='#0f1210';cx.lineWidth=1.2;cx.stroke()}
+  if(gm.has(i)){cx.beginPath();cx.moveTo(x+w-6,y-16);cx.lineTo(x+w+6,y-16);cx.lineTo(x+w+6,y-7);cx.lineTo(x+w,y-2);cx.lineTo(x+w-6,y-7);cx.closePath();cx.fillStyle=o===S.me||S.G[S.me].some(g=>g.at===i)?'#d3b263':'#d9432c';cx.fill();cx.strokeStyle='#0c0e0a';cx.stroke()} // 将軍のいる地域
+  if(named){cx.font='700 13px "Zen Kaku Gothic New",sans-serif';cx.strokeStyle='#12150fc0';cx.lineWidth=3.5;cx.strokeText(M[i].n,x,y+19);cx.fillStyle='#fff';cx.fillText(M[i].n,x,y+19)}}
+ if(V.z>=9)for(const o of S.jo){const i=o.i,x=sx(M[i].x),y=sy(M[i].y),a=at.get(i);if(x<-30||y<40||x>W+30||y>H-40)continue;const s=`共同作戦 ${o.t%12+1}月`;cx.font='700 12px "Zen Kaku Gothic New",sans-serif';const w=cx.measureText(s).width+14,t=(a?a[0]:y)-20;box.push([x-w/2,t,x+w/2,t+18]);if(a)at.set(i,[t,a[1]]);plate(x,t,w,18,'#d3b263','#0f1210');cx.fillStyle='#1b1a12';cx.fillText(s,x,t+9.5)}
+ if(V.z>=9)for(const w of WU.alarms())for(const i of w.at){const x=sx(M[i].x),y=sy(M[i].y),a=at.get(i);if(x<-30||y<40||x>W+30||y>H-40)continue;cx.font='700 13px "Zen Kaku Gothic New",sans-serif';const k=cx.measureText('集結').width+14,t=(a?a[0]:y)-20;box.push([x-k/2,t,x+k/2,t+18]);if(a)at.set(i,[t,a[1]]);plate(x,t,k,18,'#9c2f20','#ece3cb');cx.fillStyle='#fff';cx.fillText('集結',x,t+9.5)} // 国境に軍を集めている国
+ if(V.z>=9)M.forEach((_,i)=>{if(!S.R[i].rb)return;const x=sx(M[i].x),y=sy(M[i].y),a=at.get(i);if(x<-30||y<40||x>W+30||y>H-40)return;cx.font='700 13px "Zen Kaku Gothic New",sans-serif';const k=cx.measureText('反乱').width+14,t=(a?a[0]:y)-20;box.push([x-k/2,t,x+k/2,t+18]);if(a)at.set(i,[t,a[1]]);plate(x,t,k,18,'#1b1d18','#d3b263');cx.fillStyle='#ecd58f';cx.fillText('反乱',x,t+9.5)}); // 反乱軍のいる地域
+ armies(S,hit,box,at);chips(S,hit,box,at);ticks(hit)}
+// 地図の縁の目盛り。経度は上、緯度は左。線は海のマス目と同じもの。V.fr:[左,上] 画面の部品を除いた地図の角
+const LATI=y=>2.5*(Math.atan(Math.exp(-.8*y*Math.PI/180))-Math.PI/4)*180/Math.PI;
+function ticks(hit){const g=gridOf(V.z),[l,t]=V.fr||[0,54],out=(s,x,y)=>{const w=cx.measureText(s).width/2+3;if(hit([x-w,y-7,x+w,y+7]))return;cx.strokeStyle='#12150fb0';cx.lineWidth=3;cx.strokeText(s,x,y);cx.fillStyle='#c9d1bf';cx.fillText(s,x,y)},n=v=>+Math.abs(v).toFixed(1);cx.font='500 12px Oswald,sans-serif';cx.lineJoin='round';let k=Math.ceil(64/(g*V.z));
+ for(let a=Math.ceil(((-W/2)/V.z+V.x)/g/k)*g*k;(a-V.x)*V.z<W/2;a+=g*k){const x=(a-V.x)*V.z+W/2,v=turn(a);if(x>l+44&&x<W-12)out(n(v)+'°'+(v%180?v>0?'E':'W':''),x,t+11)}
+ for(let a=Math.ceil(((t-H/2)/V.z+V.y)/g/k)*g*k;(a-V.y)*V.z<H/2;a+=g*k){const y=(a-V.y)*V.z+H/2,v=LATI(a);if(y>t+30&&y<H-70)out(n(v)+'°'+(n(v)?v>0?'N':'S':''),l+22,y)}}
 const req=()=>{if(!raf)raf=requestAnimationFrame(draw)};
 const refresh=()=>{dirty=true;req()};
 function lim(){V.z=Math.max(2.4,Math.min(260,V.z));V.x=turn(V.x);V.y=Math.max(-150,Math.min(62,V.y))}

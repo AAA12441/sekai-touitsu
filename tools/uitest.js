@@ -1,7 +1,7 @@
 // 画面の自動テスト。使い方: node tools/uitest.js [幅x高さ,…]
 // Playwright と Chromium が要る(ゲーム本体は使わない)。毎回まっさらなブラウザで開くので、ふだんのセーブには触れない。
 const http=require('http'),fs=require('fs'),path=require('path'),{chromium}=require('playwright');
-const ROOT=path.join(__dirname,'..'),MIME={html:'text/html',css:'text/css',js:'text/javascript'};
+const ROOT=path.join(__dirname,'..'),MIME={html:'text/html',css:'text/css',js:'text/javascript',svg:'image/svg+xml',png:'image/png',webp:'image/webp'};
 const SIZES=(process.argv[2]||'320x568,360x800,375x667,390x844,393x852,412x915,430x932,844x390,768x1024,1366x768,1920x1080').split(',');
 const bad=[],ng=(w,t)=>{bad.push(`${w}: ${t}`)};
 const serve=()=>new Promise(r=>{const s=http.createServer((q,a)=>fs.readFile(path.join(ROOT,decodeURIComponent(q.url.split('?')[0])),(e,d)=>{a.writeHead(e?404:200,{'content-type':MIME[q.url.split('?')[0].split('.').pop()]||'application/octet-stream'});a.end(e?'':d)})).listen(0,'127.0.0.1',()=>r(s))});
@@ -13,13 +13,15 @@ function audit(){
  const root=['#title','#battle','#modal','#panel','#sheet'].map(s=>document.querySelector(s)).find(e=>!e.hidden)||document.querySelector('#nav'),paper=!!document.querySelector('#modal:not([hidden]) .np');
  for(const c of document.querySelectorAll('#panel,#sheet,#modal>div,#title,.bb'))if(vis(c)&&c.scrollWidth>c.clientWidth+1)out.push(`横スクロール ${c.id||c.className} ${c.scrollWidth}>${c.clientWidth}`);
  const px=s=>{const m=s.match(/[\d.]+/g).map(Number);return s.startsWith('color(')?[m[0]*255,m[1]*255,m[2]*255,m[3]??1]:[m[0],m[1],m[2],m[3]??1]},lum=c=>{const f=c.slice(0,3).map(v=>(v/=255)<=.03928?v/12.92:((v+.055)/1.055)**2.4);return f[0]*.2126+f[1]*.7152+f[2]*.0722};
- const bg=e=>{let s=[];for(;e;e=e.parentElement){const c=getComputedStyle(e);if(c.backgroundImage!=='none'&&!c.backgroundImage.startsWith('none'))return null;const k=px(c.backgroundColor);if(k[3]>0)s.push(k);if(k[3]===1)break}let o=[16,23,29];for(const k of s.reverse())o=o.map((v,i)=>v*(1-k[3])+k[i]*k[3]);return o};
+ // 文字の下の地の色。質感の画像は薄いので無視し、不透明なグラデーションは、端の色をすべて候補にして一番読みにくい色で測る
+ const bgs=e=>{let s=[],E=null;for(;e;e=e.parentElement){const c=getComputedStyle(e),g=(c.backgroundImage.match(/rgba?\([^)]+\)/g)||[]).map(px).filter(k=>k[3]===1);if(g.length&&/linear-gradient/.test(c.backgroundImage)){E=g;break}const k=px(c.backgroundColor);if(k[3]>0)s.push(k);if(k[3]===1)break}return(E||[[23,26,25]]).map(o=>{for(const k of s.slice().reverse())o=[0,1,2].map(i=>o[i]*(1-k[3])+k[i]*k[3]);return o})};
+ const ratio=(f,b)=>{const L=[lum(f.map((v,i)=>i<3?v*f[3]+b[i]*(1-f[3]):v)),lum(b)].sort((x,y)=>y-x);return(L[0]+.05)/(L[1]+.05)};
  for(const b of document.querySelectorAll('button,input,select,summary')){
   const box=['#nav','#tools','#hint'].some(s=>b.closest(s));if(!vis(b)||!(root.contains(b)||box&&root.id==='nav'))continue;const r=b.getBoundingClientRect();
   if(b.type!=='range'&&(r.width<43.5||r.height<43.5)&&!b.closest('.pyr,svg,.grip'))out.push(`小さい ${Math.round(r.width)}×${Math.round(r.height)} ${name(b)}`);
   if(b.tagName==='BUTTON'&&b.scrollWidth>b.clientWidth+2)out.push(`文字切れ ${name(b)}`);
   if(!(b.getAttribute('aria-label')||b.textContent.trim()||b.labels&&b.labels.length||b.getAttribute('aria-labelledby')||b.placeholder))out.push(`名前がない ${b.outerHTML.slice(0,80)}`)}
- if(!paper)for(const e of root.querySelectorAll('*')){if(e.closest('svg,canvas,:disabled,.off')||!vis(e)||![...e.childNodes].some(n=>n.nodeType===3&&n.data.trim()))continue;const c=getComputedStyle(e),f=px(c.color),b=bg(e);if(!b)continue;const L=[lum(f.map((v,i)=>i<3?v*f[3]+b[i]*(1-f[3]):v)),lum(b)].sort((x,y)=>y-x),k=(L[0]+.05)/(L[1]+.05),big=parseFloat(c.fontSize)>=24||parseFloat(c.fontSize)>=18.6&&c.fontWeight>=700;if(k<(big?3:4.5))out.push(`薄い ${k.toFixed(2)} ${name(e)}`);if(parseFloat(c.fontSize)<12)out.push(`小さい字 ${c.fontSize} ${name(e)}`)}
+ if(!paper)for(const e of root.querySelectorAll('*')){if(e.closest('svg,canvas,:disabled,.off')||!vis(e)||![...e.childNodes].some(n=>n.nodeType===3&&n.data.trim()))continue;const c=getComputedStyle(e),f=px(c.color),k=Math.min(...bgs(e).map(b=>ratio(f,b))),big=parseFloat(c.fontSize)>=24||parseFloat(c.fontSize)>=18.6&&c.fontWeight>=700;if(k<(big?3:4.5))out.push(`薄い ${k.toFixed(2)} ${name(e)}`);if(parseFloat(c.fontSize)<12)out.push(`小さい字 ${c.fontSize} ${name(e)}`)}
  return[...new Set(out)]}
 
 async function run(b,url,size){
@@ -68,4 +70,4 @@ async function run(b,url,size){
   const sig=()=>ev(()=>{const S=WU.S;return JSON.stringify([S.t,S.me,Math.round(S.N.JPN.mo),S.R.map(r=>r.o+r.m).join()])}),s0=await sig();await p.reload();await p.waitForFunction(()=>document.querySelector('#title [data-a=cont],#title .row'));await look('続きのタイトル');await p.locator('#title .row:visible',{hasText:'続ける'}).first().tap();await w(700);await paper();ok(s0===await sig(),'再開すると中身が変わる');
  }catch(e){const f=path.join(require('os').tmpdir(),`uitest-${size}.png`);await p.screenshot({path:f}).catch(()=>{});say(`途中で止まった ${e.message.split('\n').slice(0,3).join(' ')} (${f})`)}
  await ctx.close();console.log(`${size} 済み`)}
-(async()=>{const s=await serve(),b=await chromium.launch({proxy:process.env.HTTPS_PROXY?{server:process.env.HTTPS_PROXY,bypass:'127.0.0.1'}:undefined}),q=SIZES.slice(),url=`http://127.0.0.1:${s.address().port}/game/index.html`;await Promise.all([1,2,3,4].map(async()=>{for(let z;z=q.shift();)await run(b,url,z)}));await b.close();s.close();console.log(bad.length?`NG ${bad.length}件\n`+bad.join('\n'):`OK ${SIZES.length}サイズ`);process.exitCode=bad.length?1:0})();
+(async()=>{const s=await serve(),b=await chromium.launch({proxy:process.env.HTTPS_PROXY?{server:process.env.HTTPS_PROXY,bypass:'127.0.0.1'}:undefined}),q=SIZES.slice(),url=`http://127.0.0.1:${s.address().port}/game/index.html`;await Promise.all([1,2,3].map(async()=>{for(let z;z=q.shift();)await run(b,url,z)}));await b.close();s.close();console.log(bad.length?`NG ${bad.length}件\n`+bad.join('\n'):`OK ${SIZES.length}サイズ`);process.exitCode=bad.length?1:0})();

@@ -89,12 +89,13 @@
 ## 開発
 - 戦闘の絵:兵士・兵器・草木・爆発の点の並びは `game/js/sprites.js`、国や地形の色への塗り替えは `game/js/pixelart.js`、舞台と動きは `game/js/battlescene.js`。`sprites.js` は、背景がマゼンタの元の絵8枚から `node tools/buildsprites.js <元の絵のフォルダ>` で作る(`playwright` が必要)
 - スキル:名前・効果・費用・つながりは `game/js/data.js` の `SK`、計算は `game/js/engine.js` の「スキル」、画面は `game/js/ui.js` の `skill()`
-- 表紙の影絵:`game/js/weapons.js`
+- 絵と記号:アイコンの元は `tools/icons.txt`(24マスの点の並び)で、`node tools/buildicons.js` が `game/js/icons.js` と `docs/design/icons.svg` を作る。題字は `tools/buildlogo.js`、紙と鉄の地は `tools/buildtextures.py`、表紙の世界地図と兵器は `tools/buildtitle.js` が `game/assets/` に作る。一覧は `tools/icons.html`
 - 新聞:記事の文は `game/js/news.js`、読み物(戦力分析、報告、検証、社説、陣営)は `game/js/newsdesk.js`、街の声の文は `game/js/newslines.js`、街の声の選び方は `game/js/newsvoice.js`、紙面の組み方と写真は `game/js/newspage.js`。写真は戦闘画面の舞台を白黒にした1枚、地図は `game/js/mapview.js` の print が描く
 - 音:BGMと効果音の楽譜は `game/js/score.js`、楽器の音作りは `game/js/synth.js`、鳴らし方と場面の切り替えは `game/js/sound.js`。音のファイルは使わず、起動後に計算で作る
 - バージョン:タイトル画面と「国勢」の「設定・遊び方」に表示する。公開する変更のたびに `game/js/version.js` の番号と更新日を書き換える(機能の追加は2つ目、直しだけなら3つ目の数字を上げる)
 - 画面だけの設定(案内を出したか、毎月の報告を必ず開くか)は、保存データとは別に、端末の `sekai2027ui` に置く。保存データは、1つ目が `sekai2027`、2つ目と3つ目が `sekai2027-2` と `sekai2027-3`
 - テスト:計算は `node --test tools/test.js`。画面は `node tools/uitest.js`(`playwright` が必要。11の画面サイズで、開始から徴兵・開発・移動・外交・攻撃・ターン終了・再開までを操作し、はみ出し・文字切れ・ボタンの大きさ・文字の濃さも調べる。`node tools/uitest.js 390x844` で1つだけ)
+- 画面のデザイン:「押すものは金属、読むものは紙」を決まりにしている。考え方は [ART_DIRECTION](docs/design/ART_DIRECTION.md)、色・文字・部品は [DESIGN_SYSTEM](docs/design/DESIGN_SYSTEM.md)、画面を足すときの決まりは [UI_GUIDELINES](docs/design/UI_GUIDELINES.md)、素材の出どころは [ASSET_CREDITS](docs/design/ASSET_CREDITS.md)
 - 画面の色・文字の大きさ・余白は `game/css/style.css` の先頭の変数にまとめてある。緑=良い、赤=危険・損害・敵、黄=注意、青=選択・味方、金=大事な操作と資金。幅760px以上では、左に縦のメニュー、右に画面とシートを置く
 - 人口の計算は `game/js/demography.js`(人数の出し入れ・出生・死亡・加齢・保存の圧縮)、画面のグラフは `game/js/demoview.js`、係数は `game/js/data.js` の `LAW`・`AGEL`・`AGEB`・`DEMOC` にまとめてある。兵や人口を増減させるときは、必ず `WU.DM` を通す
 - 年齢構成のデータの作り直し:`node tools/builddemo.js <demographics.csv と health.csv を置いたフォルダ>`
