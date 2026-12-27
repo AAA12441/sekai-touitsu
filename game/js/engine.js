@@ -56,6 +56,7 @@ function yearEnd(){const fell=/(滅亡した|に降伏した)$/;for(const l of S
 // 年始の特別号に載せる、人口の記事の材料。{k:種類,n:国,…}。人口の記録(x.hy)と人的資源から、あてはまるものを上から選ぶ。S.np={種類:載せた月}。同じ種類は3年あける
 function demoNews(){const me=S.me,x=S.N[me],np=S.np=S.np||{},H=(x.hy||[]).filter(r=>r[0]%12===0),a=H[H.length-1],b=H.length>2?H[H.length-2]:null,A=alive(),L=[];if(!a)return null;const at=x.gt!==undefined&&S.t-x.gt<=12&&lawAge(me)>1,yd=n=>{const v=DM.between(18,41),d=DM.dot(S.dm.dead[n],v);return d/(d+DM.dot(DM.total(n).M,v)+DM.dot(S.dm.mil[n],v)||1)};
  if(at)L.push({k:'age',n:me,l:lawAge(me)});if(x.mp&&x.mp[1]>0&&manRate(me)<DEMOC.low)L.push({k:'few',n:me,c:x.mp[0],q:Math.round(manRate(me)*100)});
+ if(x.wz!==undefined&&S.t-x.wz>=216)L.push({k:'post',n:me,y:2027+Math.floor(x.wz/12),c:DM.dot(DM.total(me).M,DM.between(18,19))});if((x.pol.natal||x.pol.care)&&a[4]<a[5])L.push({k:'pol',n:me,c:a[5]-a[4],w:x.pol.natal?x.pol.care?2:0:1});
  const mine=yd(me);if(mine>=.03)L.push({k:'lost',n:me,p:Math.round(mine*100),c:Math.round(x.kd)});
  if(b&&b[4]>0){const q=a[4]/a[1]/(b[4]/b[1])-1; // 領土が変わっても比べられるように、人口に対する割合で見る
   if(q<=-.04)L.push({k:'fewer',n:me,p:Math.round(-q*100),c:a[4],w:(x.wb??1)<.95});else if(q>=.04&&(x.wb??1)>.8)L.push({k:'baby',n:me,p:Math.round(q*100),c:a[4]})}
@@ -203,6 +204,7 @@ function demoMonth(n){const x=S.N[n],k=lawAge(n),A=S.dm.mil[n],a=DM.total(n),J=D
   if(q>0){let e=0,done=0;for(const i of R){const r=S.R[i];e+=q*r.m/M0;const d=Math.min(r.m,Math.floor(e+1e-9));if(d>0){r.m-=d;r.fm=Math.min(r.fm,r.m);e-=d;done+=d}}if(done){const w=DM.scaled(v,Math.min(done,t));DM.mix(A,w,-1);if(done>t)DM.mix(w,DM.take(n,done-t));S.dm.touch();discharge(n,done,w,'r')}}}
  // 戦争が長く続き、多くの人が兵になるほど、生まれる子が減る。終戦のあとはゆっくり戻る。20代と30代の男性が大きく欠けたときも減る
  const W=DEMOC.war,on=enemies(n).length>0,P=DM.sum(a.M)+DM.sum(a.F),wb=x.wb??1;x.wm=on?(x.wm||0)+1:Math.max(0,(x.wm||0)-2);const goal=1-W.base-Math.min(W.max,x.wm*W.m)-Math.min(W.mobMax,Math.max(0,mil/(P+mil||1)-.01)*W.mob);x.wb=round4(on?wb>goal?Math.max(goal,wb-(1-goal)/W.down):wb:Math.min(1,wb+.4/W.up));
+ if(x.wb<.85)x.wl=1;else if(!on&&x.wl&&x.wb>=.97){delete x.wl;x.wz=S.t} // x.wz:戦争で減った出生が戻った月
  const mid=DM.between(20,40),here=DM.dot(a.M,mid),gone=DM.dot(A,mid)+DM.dot(S.dm.dead[n],mid);x.bm=round4(1-DEMOC.men.k*Math.max(0,gone/(here+gone||1)-DEMOC.men.free));
  // 今月、対象年齢に入る人と過ぎる人
  const L=AGEL[k],edge=q=>DM.dot(a.M,DM.at('g'+q,y=>y===q?1:0))/12;tally(n,'e',edge(L.lo-1));tally(n,'o',edge(L.hi));
@@ -218,12 +220,13 @@ function demoSync(){const c=captive(),a={};for(const r of S.R)a[r.o]=(a[r.o]||0)
 function demoClose(roll){demoSync();const w=DM.between(15,65),o=DM.between(65,200);if(roll){const f={};for(const n of CODES)f[n]=DM.fade(n);S.R.forEach((r,i)=>{if(f[M[i].g]!==1)r.dr=+(r.dr*f[M[i].g]).toFixed(3);if(f[r.o]!==1&&r.od)r.od=+(r.od*f[r.o]).toFixed(3)})}
  for(const n of alive()){const x=S.N[n],a=DM.total(n),W=DM.dot(a.M,w)+DM.dot(a.F,w),aw=DM.dot(S.dm.mil[n],w)+DM.dot(S.dm.dead[n],w),P=DM.sum(a.M)+DM.sum(a.F);let b=0;for(const i of regs(n))b+=S.R[i].pop*DM.base65(M[i].g);b/=P/1e6||1;
   x.ef=round4(DM.eff(n));x.lf={w:Math.round(W),a:Math.round(aw),f:round4(W/(W+aw||1)),o:round4((DM.dot(a.M,o)+DM.dot(a.F,o))/(P||1)),b:round4(b)};const m=manpower(n);x.mp=[m.left,Math.round(m.max)];
-  if(roll){const f=x.fn||{},g=x.fa||{},z=x.fy=x.fy||{};x.fn={};x.fl={};x.fa={};for(const k of FLOW){const v=f[k]||0,u=(x.fa0?g[k]||0:v)*.75+v*.25;if(v)x.fl[k]=+v.toFixed(1);if(u>=.1)x.fa[k]=+u.toFixed(1);if('bdk'.includes(k)&&v)z[k]=+((z[k]||0)+v).toFixed(1)}x.fa0=1}}
+  if(roll){const f=x.fn||{},g=x.fa||{},z=x.fy=x.fy||{};x.fn={};x.fl={};x.fa={};for(const k of FLOW){const v=f[k]||0,u=(x.fa0?g[k]||0:v)*.75+v*.25;if(n===S.me){if(v)x.fl[k]=+v.toFixed(1);if(u>=.1)x.fa[k]=+u.toFixed(1)}else{if(v>=.5&&'bdk'.includes(k))x.fl[k]=Math.round(v);if(u>=1&&k==='k')x.fa[k]=Math.round(u)} // ほかの国は、使う分だけ残す
+   if('bdk'.includes(k)&&v)z[k]=+((z[k]||0)+v).toFixed(1)}x.fa0=1}}
  if(roll&&S.t%12===0)demoYear()}
 const FLOW=['b','d','k','c','r','x','e','o','q'];
 // 年ごとの記録 x.hy=[[月,総人口,男性,女性,出生,自然死亡,戦死,徴兵可能,高齢化率(%の10倍)]]。総人口は兵・負傷兵・捕虜を含む。自国は毎年、ほかの国は DEMOC.hist.every 年ごと
 function demoRow(n){const x=S.N[n],a=DM.total(n),m=DM.sum(S.dm.mil[n]),A=DM.sum(a.M)+m,B=DM.sum(a.F),z=x.fy||{},r=Math.round;return[S.t,r(A+B),r(A),r(B),r(z.b||0),r(z.d||0),r(z.k||0),(x.mp||[0])[0],r((x.lf?x.lf.o:0)*1000)]}
-function demoYear(){for(const n of alive()){const x=S.N[n];if(n===S.me||S.t/12%DEMOC.hist.every===0){(x.hy=x.hy||[]).push(demoRow(n));const cap=n===S.me?DEMOC.hist.max:24;if(x.hy.length>cap)x.hy.splice(1,1)}x.fy={}}}
+function demoYear(){for(const n of alive()){const x=S.N[n];if(n===S.me||S.t/12%DEMOC.hist.every===0){(x.hy=x.hy||[]).push(demoRow(n));const cap=n===S.me?DEMOC.hist.max:DEMOC.hist.other;if(x.hy.length>cap)x.hy.splice(1,1)}x.fy={}}}
 // いまの消耗が続くと、人的資源が何か月で尽きるか。直近の平均で、徴兵で減る分から、退役・除隊で戻る分と、新しく対象年齢に入る分を引く。減っていなければ null
 function manEnd(n){const x=S.N[n],f=x.fa;if(!f||!x.mp||!enemies(n).length)return null;const m=manpower(n);if(!(m.max>0))return null;const rate=m.max/Math.max(1,m.fit+m.had),use=(f.c||0)-(f.r||0)-(f.x||0)-((f.e||0)-(f.o||0))*rate;return use>0&&f.c>0?m.left/use:null}
 const lawReq=(n,l)=>Math.max(0,LAW[l].t-(enemies(n).length?40:0));
@@ -1594,7 +1597,8 @@ function* aiAttackG(n,cap=8){if(n!==S.me){yield* landing(n);if(!S.N[n].al)return
 function aiAttack(n,cap){for(const _ of aiAttackG(n,cap));}
 function aiDip(n){const x=S.N[n],E=enemies(n),ag=agg(n);x.dn={};if(readyStep(n))return;
  if(E.length&&!x.vs)for(const e of E){if(S.N[e].vs||!war(n,e)||wwHold(n,e))continue;const d=S.t-S.war[K(n,e)],gw=bigWar(sideOf(n),sideOf(e))&&!chiefs(n,e),lead=z=>member(z)&&member(z).h===z;if(gw&&(S.bj[n]!==undefined&&!lead(e)||S.bj[e]!==undefined&&!lead(n)))continue;if(bigWar(member(n),member(e))&&!(chiefs(n,e)&&e===S.me))continue; // 大戦の講和は、盟主どうしがまとめる(rivalry)
-  if(d>10&&rnd()<(e===S.me?.2:.12)*(gw?.25:1)*(manShort(n)?1.6:1)){
+  if(d>10&&rnd()<(e===S.me?.2:.12)*(gw?.25:1)*(manShort(n)?1.6:clear(n,e)&&manShort(e)?.6:1)){ // 兵が足りなければ講和を急ぎ、相手の兵が足りないと分かっていれば粘る
+  
   if(e===S.me){const want=Math.max(talkEdge(e,n),talkEdge(n,e,n)>60?50:0);if(rnd()*100<want&&!S.of.some(o=>o.f===n)){const T=aiTerms(n,e),v=ballot(n,e,T);if(v&&!passed(v))voteNo(v);else S.of.push({f:n,ty:'peace',T})}} // 勝っている国は、条件を突きつけてくる
   else if(rnd()*100<chance('peace',e,n)&&rnd()*100<chance('peace',n,e)){const w=warEdge(n,e,n)>=warEdge(e,n,n)?n:e,l=w===n?e:n;settleBy(w,l,askTerms(w,l,Math.min(45,talkEdge(w,l)-60)))}}}
  if(E.length&&manShort(n)&&rnd()<.15){const b=[...new Set([...allies(n),...mates(n)])].find(b=>b!==S.me&&!can('call',n,b));if(b)act('call',n,b)} // 補充が追いつかなければ、戦っていない同盟国に参戦を頼む
@@ -1602,7 +1606,7 @@ function aiDip(n){const x=S.N[n],E=enemies(n),ag=agg(n);x.dn={};if(readyStep(n))
  if(rnd()<.05){const c=alive().filter(b=>b!==n&&!war(n,b)&&!friend(n,b));if(c.length){const b=rnd()<.6?c.reduce((p,q)=>rel(n,q)>rel(n,p)?q:p):c[Math.floor(rnd()*c.length)];const ty=rel(n,b)>50?'ally':rel(n,b)>10?(rnd()<.5?'trade':'nap'):'good';if(b===S.me&&ty!=='good'){if(!S.of.length&&!(ty==='trade'?trade(n,b):ty==='nap'&&nap(n,b)))S.of.push({f:n,ty})}else act(ty,n,b)}}
  if(S.t<6||rnd()*100>ag*.022*(.5+S.ten/100))return;if(hitBusy(n)||manShort(n)||manSpent(n))return;
  const c=new Set(),mb=member(n);for(const i of regs(n))for(const j of nb(i)){const o=S.R[j].o,ob=mb&&blocOf(o);if(ob&&(heat(mb,ob)<BLOC.war||n!==mb.h&&rnd()<.7))continue;if(hitable(n,o))c.add(o)}
- let b=null,bs=0;for(const o of c){if(o===S.me&&S.t<8)continue;const r=hitOdds(n,o);if(r<1.7||rel(n,o)>35)continue;const s=Math.min(r,6)*(1-rel(n,o)/80)*(1+S.N[o].v/20)*(.5+rnd());if(s>bs){bs=s;b=o}}
+ let b=null,bs=0;for(const o of c){if(o===S.me&&S.t<8)continue;const r=hitOdds(n,o);if(r<1.7||rel(n,o)>35)continue;const s=Math.min(r,6)*(1-rel(n,o)/80)*(1+S.N[o].v/20)*(manSpent(o)?1.3:1)*(.5+rnd());if(s>bs){bs=s;b=o}}
  if(b===S.me){S.rd[n]={t:S.t+2+Math.floor(rnd()*2),mv:[]};muster(n)}else if(b)declare(n,b)}
 /* ---- 国境への集結と警告 ---- */
 // コンピューターの国は、自国(S.me)を攻めると決めると、すぐには宣戦せず、2〜3か月かけて国境へ部隊を集める。S.rd={国:{t:宣戦する月,mv:[[どこから,どこへ,人数]]}}
