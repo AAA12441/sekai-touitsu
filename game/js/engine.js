@@ -982,11 +982,14 @@ function carve(e,P){const E=enemies(e),back=new Map(),L=[];for(const i of regs(e
 // 地域の値打ち。経済力と人口で決まり、首都は高い
 const landW=(i,e)=>(value(i)+.1+S.R[i].pop*.01)*(i===CAP0[e]||i===S.N[e].cap?1.5:1);
 // 取り合いのようす q={n:降伏した国,t:月,P:[[国,割合,ポイント]] 多い順,all:取り合う地域,L:残りの地域,c:{地域:必要なポイント},left:{国:残りのポイント},to:[[地域,取った国]] 取った順,k:次の番,out:{もう取らないと決めた国:1}}
-// 必要なポイントは、地域の経済力(産業の開発を含む)・人口・住宅・建物・砦で決まり、戦った国のポイントには左右されない。足りなければ、残りは降伏した国に戻る
+// 必要なポイントは、地域の経済力(産業の開発を含む)・人口・住宅・建物・砦で決まる。どの国が戦っても同じ高さで、ポイントの合計が多いほど全体に高い(landUp)。足りなければ、残りは降伏した国に戻る
 // 奪ったときに入る landPt より高いので、少し占領しただけでは全部は取れない。eco:経済力1 pop:人口100万人 lv:住宅・建物・砦の1段階 cap:首都の倍率
-// 兵の多い国は、損害だけでポイントが大きくなる。その分だけ全部の地域を同じ倍率で高くし、軍をすべて倒して、ようやく全土に届くくらいにする(landUp)
+// 兵の多い国は、損害だけでポイントが大きくなる。その分だけ全部の地域を同じ倍率で高くする(landUp)
+// 損害は戦争のあいだの累計なので、徴兵で補いながら長く戦うと、軍が残っていても兵のピーク pk を超える。そのままだと数か所の占領で全土を取れるので、ポイントの合計が増えるほど値上がりさせる
+// 残っている地域の全部の代金を軍(pk)に合わせ、ポイントが軍の1倍なら残りの約6割、WORN 倍なら約9割、それを超えるとほぼ全部に届く。占領した地域は別に手に入る
+const WORN=2;
 const PRICE={base:1600,eco:4000,pop:500,lv:400,cap:1.5},landBase=(i,e)=>{const r=S.R[i],n=devLv(i,'home')+r.f+Object.values(r.b).reduce((a,b)=>a+b,0);return(PRICE.base+PRICE.eco*value(i)+PRICE.pop*r.pop+PRICE.lv*n)*(i===CAP0[e]||i===S.N[e].cap?PRICE.cap:1)},
- landUp=e=>{let t=0;for(let i=0;i<M.length;i++)if(S.own0[i]===e)t+=landBase(i,e);return Math.max(1,(S.N[e].pk||0)/Math.max(1,t))},landCost=(i,e=S.R[i].o,up=landUp(e))=>Math.round(landBase(i,e)*up);
+ landUp=e=>{const t=regs(e).reduce((a,i)=>a+landBase(i,e),0),A=Math.max(1,t,S.N[e].pk||0),r=Math.min(WORN,Object.values(S.cp[e]||{}).reduce((a,b)=>a+b,0)/A);return A*(r>0?r/(1-Math.exp(-r)):1)/Math.max(1,t)},landCost=(i,e=S.R[i].o,up=landUp(e))=>Math.round(landBase(i,e)*up);
 function draftNew(e,P,L){const up=landUp(e);return{n:e,t:S.t,P,all:L.slice(),L:L.slice(),c:Object.fromEntries(L.map(i=>[i,landCost(i,e,up)])),left:Object.fromEntries(P.map(x=>[x[0],Math.round(x[2])])),to:[],k:0,out:{}}}
 // いま e が降伏したら、国 z は何地域を取れるか。[おまかせで取れる数,取り合う地域の数,必要なポイントの合計,安い地域から選んだときの数]
 function draftGuess(e,z){const P=merits(e),L=P.length?carve(e,P).L:regs(e),q=draftNew(e,P,L);let p=q.left[z]||0,most=0;for(const c of L.map(i=>q.c[i]).sort((a,b)=>a-b)){if((p-=c)<0)break;most++}draftRun(q);const got=q.to.filter(x=>x[1]===z).length;return[got,L.length,L.reduce((a,i)=>a+q.c[i],0),Math.max(got,most)]}
