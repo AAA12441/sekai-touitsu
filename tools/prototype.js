@@ -3,7 +3,7 @@ const LINK=[
 ['title','#title [data-a=cont]','map'],['title','#title [data-a=tonew]','pick'],['pick','#title [data-a=start]','map'],
 ['demo','[data-a=pback]','nation'],['nat','[data-a=pback]','dip'],['gone','[data-a=pback]','gen'],
 ['nation','[data-a=demo]','demo'],['dip','[data-a=nat]','nat'],['far','[data-a=nat]','nat'],['gen','[data-a=gone]','gone'],
-['nat','[data-a=act][data-v=war]','declare'],['declare','#modal .red','paper'],['declare','#modal .btn:not(.red)','nat'],['paper','#modal [data-m]','atk'],
+['nat','[data-a=act][data-v=war]','declare'],['declare','#modal .sn','paper'],['declare','#modal .btn:not(.red)','nat'],['paper','#modal [data-m]','atk'],
 ['atk','[data-a=back]','far'],['atk','[data-a=doatk]','result'],['result','#battle [data-s]','map'],
 ['*','#panel [data-a=shut],#sheet [data-a=unsel]','map'],['map','#map','own'],['own','#map','far'],['far','#map','own'],
 ['*','#nav [data-v=nation]','nation'],['*','#nav [data-v=skill]','skill'],['*','#nav [data-v=gen]','gen'],['*','#nav [data-v=dip]','dip'],['*','#nav [data-v=wars]','wars'],['*','#nav [data-v=log]','log'],
