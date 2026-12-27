@@ -58,7 +58,7 @@ function talks(st, vs = true) {
     if ((tired || lose || stall) && !W.wwHold(me, e) && W.peaceP(me, e, W.noTerms(), me) >= 25) W.propose(e, W.noTerms());
   }
 }
-const calm = me => { const x = S().N[me]; return !W.enemies(me).length && x.we < 35; };
+const calm = me => { const x = S().N[me]; return !W.enemies(me).length && !W.preps(me).length && x.we < 35; };
 // 同盟を増やす。top:目標の数
 function befriend(st, top, pool) {
   const me = st.me, x = S().N[me]; if (W.allies(me).length >= top) return;
