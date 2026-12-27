@@ -721,7 +721,7 @@ test('広げすぎ:終戦から2年で負担が軽くなり、落ち着いた土
  const x=wide(60,true);x.S.t+=60;A.equal(W.burden('GER'),60);const y=wide(20);y.S.t+=60;A.ok(Math.abs(W.burden('GER')-20*W.OVER.low)<1e-9)});
 test('広げすぎ:もとからの領土と属国は数えない。自国が広げすぎると一度だけ知らせる',()=>{for(const n of['USA','RUS','CHN']){ng(n);A.equal(W.burden(n),0)}ng('GER');W.S.N.POL.vs='GER';A.equal(W.burden('GER'),0);const{S}=wide(40);S.of.length=0;W.endTurn();S.of.length=0;W.endTurn();A.equal(S.log.filter(l=>/治めきれず/.test(l.x)).length,1);inv()});
 test('広げすぎ:反乱が一度に何か所でも起こる。広げすぎたコンピューターの国は、自分からは宣戦しない',()=>{const{S,L}=wide(80);for(const i of L)S.R[i].m=0;let mx=0;for(let k=0;k<6;k++){const was=new Set(W.rebels('GER'));W.rebelStep();mx=Math.max(mx,W.rebels('GER').filter(i=>!was.has(i)).length)}A.ok(mx>1);A.ok(W.over('GER')>=W.OVER.stop);A.ok(W.hitBusy('GER'))});
-test('開発:産業は経済力だけ、住宅は人口の増え方だけを伸ばす。回数に限りがなく、費用は種類ごとに上がる',()=>{ng('JPN');const S=W.S,i=W.regs('JPN')[0],v0=W.value(i),p0=W.popRate(i),h0=W.devCost('JPN',i,'home');A.ok(Math.abs(p0-.0008)<1e-12);S.N.JPN.mo=1e9;
+test('開発:産業は経済力だけ、住宅は人口の増え方だけを伸ばす。回数に限りがなく、費用は種類ごとに上がる',()=>{ng('JPN');const S=W.S,i=W.regs('JPN')[0],v0=W.value(i),p0=W.popRate(i),h0=W.devCost('JPN',i,'home');A.ok(Math.abs(p0-.0004)<1e-12);S.N.JPN.mo=1e9;
  const run=(k,f)=>{let c=0;for(let j=0;j<200;j++){const q=W.devCost('JPN',i,k),mo=S.N.JPN.mo,b=f();A.ok(q>c);c=q;A.ok(W.develop('JPN',i,k));A.equal(S.N.JPN.mo,mo-q);A.ok(f()>b)}};
  run('ind',()=>W.value(i));A.equal(W.value(i),v0+200);A.equal(W.popRate(i),p0);A.equal(W.devCost('JPN',i,'home'),h0);const c1=W.devCost('JPN',i,'ind');
  run('home',()=>W.popRate(i));A.equal(W.value(i),v0+200);A.equal(W.devCost('JPN',i,'ind'),c1);A.ok(W.popRate(i)<.01);
