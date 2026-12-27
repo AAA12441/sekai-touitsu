@@ -75,3 +75,9 @@
 | 新聞 | 前の版のまま | めくれる |
 
 「視差効果を減らす」を選んだ端末では動かさない。動きを待たないと操作できない場面は作らない。
+
+## 画面の見本とFigma
+- [Figma](https://www.figma.com/design/QBBTNVghDMWI2OOQ6yjLY1):3案の比較、主要画面24枚、色と余白の変数、文字スタイル、アイコン部品
+- [prototype.html](prototype.html):18画面をつないだ、押して動く試作
+- `screens/`:主要8画面×5サイズ。文字と部品がそのまま残ったHTMLで、Figmaへ取り込める
+- 作り直すときは `node tools/buildscreens.js`

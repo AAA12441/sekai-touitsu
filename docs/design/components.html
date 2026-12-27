@@ -31,13 +31,18 @@ html,body{height:auto;overflow:auto}body{background:#171a19}.smp{max-width:1180p
 
 <h2>アイコン</h2><p class="smt">一覧は <a href="../../tools/icons.html" style="color:inherit">icons.html</a>。ここでは16・20・24・32pxの見え方だけを示す。</p><div class="box" id="ics"></div>
 
+<h2>将軍の肖像</h2><p class="smt">32×32の点の絵。帽子5、髪4、顔つき6、制服4、勲章3などの組み合わせで、同じ将軍はいつも同じ顔になる。</p><div class="box" id="fcs" style="display:flex;flex-wrap:wrap;gap:10px"></div>
+
+<h2>画面の一覧と試作</h2><p class="smt"><a href="prototype.html" style="color:inherit">押して動く試作</a>。主要8画面:<a href="screens/390x844.html" style="color:inherit">390x844</a>、<a href="screens/375x667.html" style="color:inherit">375x667</a>、<a href="screens/320x568.html" style="color:inherit">320x568</a>、<a href="screens/430x932.html" style="color:inherit">430x932</a>、<a href="screens/1440x900.html" style="color:inherit">1440x900</a></p>
+
 <h2>画面の移り変わり</h2><div class="box flow" id="flow"></div>
 </div>
-<script src="../../game/js/icons.js"></script><script>
+<script src="../../game/js/icons.js"></script><script src="../../game/js/map.js"></script><script src="../../game/js/data.js"></script><script src="../../game/js/flags.js"></script><script src="../../game/js/art.js"></script><script>
 const G=n=>WU.glyph(n);
 document.querySelectorAll('[data-sw]').forEach(b=>b.insertAdjacentHTML('beforeend','<div class="smw">'+['bg','panel','line','edge','ink','dim','good','warn','alert','bad','blue','onb'].map(k=>`<div><i style="background:var(--${k})"></i>--${k}</div>`).join('')+'</div>'));
 document.querySelector('#nav').innerHTML=[['nation','国勢'],['research','スキル'],['general','将軍'],['diplomacy','外交'],['war','戦況'],['log','記録']].map(([k,t],i)=>`<button class="${i?'':'on'}">${G(k)}${t}</button>`).join('')+'<button id="end"><span>ターン終了</span><small>2月へ</small></button>';
 document.querySelector('#ics').innerHTML=[16,20,24,32].map(z=>`<p style="margin:6px 0;display:flex;gap:14px;align-items:center"><span class="smt" style="width:40px;margin:0">${z}px</span>${['nation','research','general','diplomacy','war','money','soldier','fort','attack','move','develop','medal'].map(k=>G(k).replace('<svg',`<svg style="width:${z}px;height:${z}px;margin:0"`)).join('')}</p>`).join('');
+document.querySelector('#fcs').innerHTML=['JPN','USA','FRA','EGY'].flatMap(c=>[0,1,2,3,4].map(i=>WU.face(c,i))).join('')+['JPN','USA','FRA'].map(c=>WU.face(c,1,'s')).join('');
 // 画面の移り変わり [名前,x,y]
 const N={t:['タイトル',10,150],p:['国家選択',150,60],m:['世界地図',300,150],r:['地域詳細',450,20],a:['攻撃準備',600,20],b:['戦闘・結果',750,20],n:['国勢',450,110],d:['人口統計ほか',600,110],f:['外交',450,200],c:['国の画面',600,200],w:['宣戦の確認',750,200],e:['月の処理・新聞',450,290]};
 const E=[['t','p','はじめから'],['t','m','続きから'],['p','m','始める'],['m','r','地域を押す'],['r','a','攻撃'],['a','b','攻撃開始'],['m','n','国勢'],['n','d','目次'],['m','f','外交'],['f','c','国を押す'],['c','w','宣戦布告'],['m','e','ターン終了']];
