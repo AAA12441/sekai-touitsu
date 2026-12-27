@@ -912,6 +912,8 @@ $('#app').addEventListener('keydown',e=>{if(e.key!=='Escape'||busy||!$('#modal')
 {const m=$('#map'),aim=()=>{const h=hole();V.cr=[m.clientWidth/2+h.cx,m.clientHeight/2+h.cy];WU.map.req()};
  m.addEventListener('keydown',e=>{const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key],k={'+':1.6,';':1.6,'=':1.6,'-':.625}[e.key];if(d)WU.map.go(V.x+d[0]*90/V.z,V.y+d[1]*90/V.z);else if(k)zoomBy(k);else if(e.key==='Enter'||e.key===' '){aim();WU.onTap(WU.map.at(...V.cr),null)}else return;e.preventDefault();aim()});
  m.addEventListener('focus',()=>{if(m.matches(':focus-visible'))aim()});m.addEventListener('blur',()=>{V.cr=null;WU.map.req()})}
+// シートが伸びて、選んだ地域が下に隠れたら、見える所へ地図を動かす。自分で地図を遠くへ動かしたときは、何もしない
+if(G.ResizeObserver)new ResizeObserver(()=>{if(!sheet||panel||moveFrom>=0||!['region','draft','dev','dis','bld'].includes(sheet.t)||V.sel<0)return;const p=WU.map.toScreen(V.sel),c=$('#map'),h=hole();if(p[0]>0&&p[0]<c.clientWidth&&p[1]>0&&p[1]<c.clientHeight&&(p[1]>h.y1-30||wide()&&p[0]>h.x1-20))reveal(p,M[V.sel].x,M[V.sel].y)}).observe($('#sheet'));
 // 地図の札が、道具のボタンの下に隠れないようにする
 const uiRects=()=>{V.ui=[$('#tools'),$('#legend')].filter(e=>!e.hidden&&e.offsetWidth).map(e=>[e.offsetLeft-3,e.offsetTop-3,e.offsetLeft+e.offsetWidth+3,e.offsetTop+e.offsetHeight+3])};
 addEventListener('resize',()=>{uiRects();if(S()&&$('#title').hidden)top()});uiRects();
