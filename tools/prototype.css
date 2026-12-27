@@ -1,0 +1,7 @@
+
+body{display:block!important;margin:0;padding:0!important}main{display:flex;justify-content:center;padding:14px 0}.shot[hidden]{display:none}
+#bar{position:sticky;top:0;z-index:99;display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap;padding:6px 10px;background:#121513;color:#ecebe3;font:700 15px/1.4 "Zen Kaku Gothic New",sans-serif}
+#bar button{min-height:44px;padding:0 14px;background:#39453a;color:#f3f1e6;border:1px solid #0d0f0e;border-radius:2px;font:inherit;cursor:pointer}#bar button:disabled{opacity:.5}#bar label{display:flex;gap:6px;align-items:center;min-height:44px}#nm{min-width:8em;text-align:center}
+.shot *{cursor:default}.shot .pgo,.shot .pgo *{cursor:pointer}.hot .pgo{outline:3px solid #6fb3e0!important;outline-offset:-3px}
+@media(max-width:420px){main{padding:0;justify-content:flex-start}}
+.shot #sheet,.shot #sheet *{pointer-events:auto!important}
