@@ -198,3 +198,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red);margin:0;touch-
 .lny{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none;font-size:13px;line-height:1;color:var(--dim)}.lny span{width:max-content;background:#e2d9bdcc}.dt{position:absolute;width:10px;height:10px;margin:-5px;border-radius:50%;border:2px solid var(--paper);pointer-events:none}.dt.l0,.lk.l0{background:var(--olive)}.dt.l1,.lk.l1{background:var(--red)}.lk{display:inline-block;width:14px;height:4px;margin-right:6px;vertical-align:4px}.lnx{display:flex;justify-content:space-between;font-size:13px;color:var(--dim);margin-top:3px}
 [data-py]:focus-visible,[data-ln]:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .facts small{display:block;font-size:13px}
+/* 戦争疲労度。w0〜w5 は段階の色 */
+.wear{display:block;height:9px;background:#0002;border-radius:2px;overflow:hidden;margin:5px 0 2px}.wear i{display:block;height:100%;background:var(--wc)}
+.w0{--wc:#3c7a3a}.w1{--wc:#8a9a2c}.w2{--wc:#d0a51f}.w3{--wc:#cf6d1c}.w4{--wc:#b22d1c}.w5{--wc:#6e1010}
+.wtag{border:2px solid var(--wc);border-radius:3px;padding:0 8px;font-weight:900}.wn{font-size:26px}#modal .good{color:var(--good)}

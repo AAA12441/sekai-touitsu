@@ -16,6 +16,7 @@ function sit(kind,k,o){const n=me(),s=S(),en=WU.enemies(n),L=[],add=(c,q,v={})=>
  add(war&&s.wr.some(r=>s.t-r.t>=LONG),'long');add((o.dead??(war?s.wr.reduce((a,r)=>a+(r.k?r.k.me[0]:0),0):0))>=DEAD,'cost');
  if(gone.length)add(1,'lost',{L:nth(gone)});if(got.length)add(1,'gain',{G:nth(got)});
  add(s.N[n].vs,'vassal');add(!s.N[n].vs&&A.filter(c=>v(c)>v(n)).length<3,'top');add(mine.length<3&&WU.regs(n).length<3,'small');add(s.ten>=50&&!END.test(kind),'tense');add(s.co&&s.co.st&&s.co.h===n,'coal');
+ {const we=s.N[n].we,def=WU.invaded(n),fin=END.test(kind);add(war&&we>=40&&!def,'wearA');add(war&&we>=40&&def,'wearD');add(war&&we>=80,'wearX');add((fin&&we>=20||kind==='calmy'&&we>=10)&&!en.length,'wearE')} // 戦争疲労度。攻めた側か、攻めこまれた側かで分ける
  const h=s.hist[s.hist.length-13];if(/^(calmy|warry)$/.test(kind)&&h&&h[0]>0){add(v(n)<h[0]*.85,'fall');add(v(n)>h[0]*1.2,'rise')}
  return L}
 /* kind:場面 k:何回目の記事か o:{E:相手の国の一覧, at:戦いのあった地域, dead:自国の戦死者, base:[国,国] 自国が加わっていない戦争の当事国} 。[自国の街の声, 戦地の外国人の声] を返す。外国人の声が無いときは1つだけ */
