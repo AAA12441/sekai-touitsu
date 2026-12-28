@@ -100,7 +100,7 @@ function income(n){const x=S.N[n];let g=0;for(const i of regs(n))if(!S.R[i].rb)g
 // 奪った戦争が続いているあいだの占領地と、反乱で収入の止まっている地域にもかからない。保存データには何も足さず、いつもいまの地図から計算する
 const keepFree=(i,n)=>M[i].g===n,capKm=(n,i)=>{const c=S.N[n].cap;return c>=0?dist(c,i):0};
 const keepDist=km=>{const L=KEEP.km;for(let k=0;k<L.length;k++)if(km<=L[k][0])return k?L[k-1][1]+(L[k][1]-L[k-1][1])*(km-L[k-1][0])/(L[k][0]-L[k-1][0]):L[0][1];return L[L.length-1][1]};
-const keepBase=i=>{const r=S.R[i];let v=devLv(i,'home')+r.f;for(const k in r.b)v+=r.b[k];return KEEP.k*(KEEP.flat+KEEP.eco*value(i)*150+KEEP.pop*r.pop+KEEP.lv*v)};
+const keepBase=i=>{const r=S.R[i];let v=devLv(i,'home')+r.f;for(const k in r.b)v+=r.b[k];return KEEP.k*(KEEP.flat+KEEP.eco*(value(i)*150)**KEEP.pow+KEEP.pop*r.pop+KEEP.lv*v)};
 // 首都から、国 n の領土だけを通って陸路で行ける地域。1なら行ける。海の隣(M[i].s)・同盟国・属国・通行協定の国の領土は通れない。領土か首都が変わるまで覚えておく(ec)
 function linked(n){const c=S.N[n].cap,h=ec[n+'l'];if(h&&h.c===c)return h.v;const v=new Uint8Array(M.length);if(c>=0&&S.R[c].o===n){v[c]=1;const q=[c];while(q.length)for(const j of M[q.pop()].a)if(!v[j]&&S.R[j].o===n){v[j]=1;q.push(j)}}ec[n+'l']={c,v};return v}
 const keepEase=(n,v=over(n))=>1/(1+KEEP.ease*v);
@@ -116,7 +116,7 @@ const landInc=(i,n=S.R[i].o,k=popFx(n).k)=>S.R[i].rb?0:(value(i)*150*(M[i].g===n
 /* 領土を取ったときの見込み */
 // 国 n の領土に、地域を1つずつ足していくときの見込み。skip:まだ自国のものと数えない地域(戦争で占領していて、手放すかもしれない所) soon:いまは占領地でも、講和すると維持費がかかり始める地域
 // {n,has:領土の地域,on:首都と陸続きの地域,net:毎月の収支(足した分も含む),got:足した地域}。画面の見込みと、コンピューターの国の判断の両方に使う
-function realm(n,skip=[],soon=[]){const has=new Set(regs(n)),X=new Set(skip),k=popFx(n).k,q={n,has,on:new Set(),k,e:keepEase(n),bd:burden(n),up:men(n)*UPM*(1-skf(n).uk),got:[],net:flow(n)};
+function realm(n,skip=[],soon=[]){const has=new Set(regs(n)),X=new Set(skip),k=popFx(n).k,q={n,has,on:new Set(),k,e:keepEase(n),bd:burden(n),up:men(n)*UPM*(1-skf(n).uk),got:[],cut:{},net:flow(n)};
  for(const i of X)if(has.delete(i)){q.net-=landInc(i,n,k);if(alien(i))q.bd--}
  const v=soon.length&&linked(n);for(const i of soon)q.net-=keepBase(i)*keepMul(n,i,v[i])*q.e;realmLink(q,S.N[n].cap);return q}
 function realmLink(q,c){if(!q.has.has(c)||q.on.has(c))return;q.on.add(c);const L=[c];while(L.length)for(const j of M[L.pop()].a)if(q.has.has(j)&&!q.on.has(j)){q.on.add(j);L.push(j)}}
@@ -124,11 +124,14 @@ function realmLink(q,c){if(!q.has.has(c)||q.on.has(c))return;q.on.add(c);const L
 function landPlan(q,i){const n=q.n,home=keepFree(i,n),km=capKm(n,i),on=i===S.N[n].cap||M[i].a.some(j=>q.on.has(j)),inc=landInc(i,n,q.k),fee=home?0:keepBase(i)*keepDist(km)*(on?1:KEEP.off)*q.e;let save=0;
  if(on&&M[i].a.some(j=>q.has.has(j)&&!q.on.has(j))){const v=new Set([i]),L=[i];while(L.length)for(const j of M[L.pop()].a)if(q.has.has(j)&&!q.on.has(j)&&!v.has(j)){v.add(j);L.push(j);if(!keepFree(j,n)&&!S.R[j].rb)save+=keepBase(j)*keepDist(capKm(n,j))*(KEEP.off-1)*q.e}}
  const ov=b=>clamp((b-OVER.free)*OVER.up,0,OVER.max),army=home?0:q.up*OVER.pay*(ov(q.bd+1)-ov(q.bd));return{i,home,km,on,inc,fee,save,army,net:inc-fee+save-army}}
-function realmAdd(q,i,p=landPlan(q,i)){q.has.add(i);q.got.push(i);q.net+=p.net;if(!p.home)q.bd++;if(p.on)realmLink(q,i);return p}
+// 国 z の領土(最後の講和のときの)が、いくつのうちいくつ失われるか。[失う数,全体]。まだ手放すかもしれない占領地は、失ったものに数えない
+function cutOf(q,z){if(!q.cut[z]){const c=q.cut[z]=[0,0];for(let i=0;i<M.length;i++)if(S.own0[i]===z){c[1]++;if(q.has.has(i)||S.R[i].o!==z&&S.R[i].o!==q.n)c[0]++}}return q.cut[z]}
+const cutAdd=(q,i)=>{const c=q.cut[S.own0[i]];if(c)c[0]++};
+function realmAdd(q,i,p=landPlan(q,i)){cutAdd(q,i);q.has.add(i);q.got.push(i);q.net+=p.net;if(!p.home)q.bd++;if(p.on)realmLink(q,i);return p}
 // コンピューターの国にとっての値打ち。0以下なら、ポイントが余っていても取らない。もとの自国の領土は必ず取り返す
-// 反乱を抑える守備兵の維持費(の一部)を引いてもなお利益が残るかを見る。首都に近い土地、自国の領土に囲まれた土地には、国境を整える値打ちを足す
-function landWorth(q,i,p=landPlan(q,i)){if(p.home)return 1e6+p.inc;const A=KEEP.ai,N=nb(i),edge=N.filter(j=>q.has.has(j)).length/(N.length||1);if(p.net<0&&q.net+p.net<0)return-1;
- return p.net-p.inc*A.min-rebNeed(i)*UPM*A.guard+p.inc*(A.edge*edge+(p.on&&p.km<=A.near[0]?A.near[1]:0))}
+// 相手の国を半分より小さくする取り方では、利益の大きい土地だけを選ぶ(half)。反乱を抑える守備兵の維持費(の一部)を引いてもなお利益が残るかを見る。首都に近い土地、自国の領土に囲まれた土地には、国境を整える値打ちを足す
+function landWorth(q,i,p=landPlan(q,i)){if(p.home)return 1e6+p.inc;const A=KEEP.ai,z=S.own0[i],[c,all]=z===q.n?[0,1]:cutOf(q,z),N=nb(i),edge=N.filter(j=>q.has.has(j)).length/(N.length||1);if(p.net<0&&q.net+p.net<0)return-1;
+ return p.net-p.inc*(A.min+(c+1>all/2?A.half:0))-rebNeed(i)*UPM*A.guard+p.inc*(A.edge*edge+(p.on&&p.km<=A.near[0]?A.near[1]:0))}
 // L のうち、国 z が取りたい地域を、取りたい順に選ぶ。1つ取るたびに、収支と陸続きのようすを計算し直す
 const landPick=(q,L)=>{let b=null,bs=0;for(const i of L){const p=landPlan(q,i),w=landWorth(q,i,p);if(w<=0)continue;const s=p.home?w:(w+p.save)*(p.on?1:.5)/(1+p.km/KEEP.ai.far);if(s>bs){bs=s;b=i}}return b};
 function landWant(z,L,q=realm(z,L)){const out=[],R=new Set(L);for(let i;(i=landPick(q,R))!==null;){R.delete(i);realmAdd(q,i);out.push(i)}return out}
@@ -1089,7 +1092,7 @@ function draftRealm(q,z){let m=realmQ.get(q);if(!m)realmQ.set(q,m={});if(!m[z]){
 const draftAi=(q,z)=>landPick(draftRealm(q,z),draftCan(q,z));
 // z が取れる地域を、近くて値打ちのある順に並べる
 function draftBest(q,z){const d=draftNear(q,z),A=q.all.reduce((a,i)=>a+q.c[i],0)/q.all.length,p=i=>(q.c[i]/A+.5)/(1+d.get(i)/600);return draftCan(q,z).map(i=>[i,p(i)]).sort((a,b)=>b[1]-a[1]).map(x=>x[0])}
-function draftPut(q,i,z){q.L=q.L.filter(j=>j!==i);q.left[z]-=q.c[i];q.to.push([i,z]);const m=nearQ.get(q);if(m&&m[z])nearTo(q,m[z],i);const r=realmQ.get(q);if(r&&r[z])realmAdd(r[z],i)}
+function draftPut(q,i,z){q.L=q.L.filter(j=>j!==i);q.left[z]-=q.c[i];q.to.push([i,z]);const m=nearQ.get(q);if(m&&m[z])nearTo(q,m[z],i);const r=realmQ.get(q);for(const y in r)if(y===z)realmAdd(r[y],i);else cutAdd(r[y],i)}
 // いま番の国が地域 i を取る。取れないものなら何もしない
 function draftTake(q,i){const x=draftAt(q);if(x<0)return false;const z=q.P[x][0];if(!draftCan(q,z).includes(i))return false;draftPut(q,i,z);q.k=(x+1)%q.P.length;return true}
 // 国 z は、これ以上取らない
