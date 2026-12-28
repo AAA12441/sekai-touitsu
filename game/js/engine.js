@@ -129,9 +129,9 @@ function cutOf(q,z){if(!q.cut[z]){const c=q.cut[z]=[0,0];for(let i=0;i<M.length;
 const cutAdd=(q,i)=>{const c=q.cut[S.own0[i]];if(c)c[0]++};
 function realmAdd(q,i,p=landPlan(q,i)){cutAdd(q,i);q.has.add(i);q.got.push(i);q.net+=p.net;if(!p.home)q.bd++;if(p.on)realmLink(q,i);return p}
 // コンピューターの国にとっての値打ち。0以下なら、ポイントが余っていても取らない。もとの自国の領土は必ず取り返す
-// 相手の国を半分より小さくする取り方では、利益の大きい土地だけを選ぶ(half)。反乱を抑える守備兵の維持費(の一部)を引いてもなお利益が残るかを見る。首都に近い土地、自国の領土に囲まれた土地には、国境を整える値打ちを足す
+// 相手の国の領土を半分以上取るときは、利益の大きい土地だけを選ぶ(half)。反乱を抑える守備兵の維持費(の一部)を引いてもなお利益が残るかを見る。首都に近い土地、自国の領土に囲まれた土地には、国境を整える値打ちを足す
 function landWorth(q,i,p=landPlan(q,i)){if(p.home)return 1e6+p.inc;const A=KEEP.ai,z=S.own0[i],[c,all]=z===q.n?[0,1]:cutOf(q,z),N=nb(i),edge=N.filter(j=>q.has.has(j)).length/(N.length||1);if(p.net<0&&q.net+p.net<0)return-1;
- return p.net-p.inc*(A.min+(c+1>all/2?A.half:0))-rebNeed(i)*UPM*A.guard+p.inc*(A.edge*edge+(p.on&&p.km<=A.near[0]?A.near[1]:0))}
+ return p.net-p.inc*(A.min+(c+1>=all/2?A.half:0))-rebNeed(i)*UPM*A.guard+p.inc*(A.edge*edge+(p.on&&p.km<=A.near[0]?A.near[1]:0))}
 // L のうち、国 z が取りたい地域を、取りたい順に選ぶ。1つ取るたびに、収支と陸続きのようすを計算し直す
 const landPick=(q,L)=>{let b=null,bs=0;for(const i of L){const p=landPlan(q,i),w=landWorth(q,i,p);if(w<=0)continue;const s=p.home?w:(w+p.save)*(p.on?1:.5)/(1+p.km/KEEP.ai.far);if(s>bs){bs=s;b=i}}return b};
 function landWant(z,L,q=realm(z,L)){const out=[],R=new Set(L);for(let i;(i=landPick(q,R))!==null;){R.delete(i);realmAdd(q,i);out.push(i)}return out}
