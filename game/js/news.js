@@ -47,7 +47,9 @@ function open(q){if(q.y)return yearly(q);if(q.ww)return world(q);if(q.bf)return 
   :q.co&&b===n?[['包囲網が','宣戦布告'],`${N}、戦争へ`,`${N}への包囲網を結ぶ国々は${ym(q.t)}、${N}に宣戦を布告した。政府はただちに応戦すると発表した。`]
   :q.co?[[F+'と','開戦'],'包囲網の約束により',`包囲網に加わる${N}は${ym(q.t)}、${F}と交戦状態に入った。`]
   :[[F+'と','交戦状態に'],`${N}、戦争へ`,`${N}は${ym(q.t)}、${F}と交戦状態に入った。`];
- return{k:'号外',no:q.no,b:h.join(''),h,s,x:x+(E.length>1?`敵に回った国は合わせて${kan(E.length)}か国。`:'')+(q.sd||q.co||q.ss?'':side(E))+(q.add?'すでに続いている戦争は、さらに広がることになる。':pick(['駅前では号外を求める人の列ができた。','政府は国民に、落ち着いて行動するよう呼びかけている。','各地の基地では、部隊の出発が続いている。'],q.t)),p:'go',foe,c:`前線へ向かう${N}軍の部隊`,map:warMap(E,[]),...after(q,E,foe)}}
+ return{k:'号外',no:q.no,b:h.join(''),h,s,x:x+(E.length>1?`敵に回った国は合わせて${kan(E.length)}か国。`:'')+(q.sd||q.co||q.ss?'':side(E))+why0(q,n)+(q.add?'すでに続いている戦争は、さらに広がることになる。':pick(['駅前では号外を求める人の列ができた。','政府は国民に、落ち着いて行動するよう呼びかけている。','各地の基地では、部隊の出発が続いている。'],q.t)),p:'go',foe,c:`前線へ向かう${N}軍の部隊`,map:warMap(E,[]),...after(q,E,foe)}}
+// 宣戦した国の大義名分。cs のない号(前の版の保存データや、ほかのいきさつの開戦)には出さない
+const why0=(q,n)=>q.cs===undefined||q.by!==n&&q.to!==n&&!(S().N[q.to]&&S().N[q.to].vs===n)?'':q.cs?`${nm(q.by)}は「${q.cs}」を大義に掲げている。`:`${nm(q.by)}は攻める理由を示しておらず、各国から侵略だとの批判が出ている。`;
 const side=E=>{const n=me(),L=WU.alive().filter(c=>c!==n&&!E.includes(c)&&WU.friend(c,n));return L.length?`${nm(n)}の側には、${names(L.map(nm))}がつく。`:`${nm(n)}に同盟国はなく、一国での戦いとなる。`};
 function after(q,E,foe){const n=me(),N=nm(n),F=nm(foe),[A,B]=front(E),near=l=>l.slice().sort((a,b)=>M[b].v-M[a].v).map(i=>M[i].n),W=WU.wars().filter(w=>![...w.A,...w.B].includes(n)).length,rl=q.rl;
  const why=(rl===undefined?'':rl>30?`友好国だったはずの両国の関係は、一転して最悪のものとなった。`:rl<-20?`両国の関係はかねてから冷えこんでおり、衝突を心配する声が出ていた。`:q.hd?`両国は準備期間のあいだ、国境へ兵を集めてきた。`:`両国のあいだに目立った対立はなく、突然の開戦に驚きが広がっている。`)
