@@ -80,5 +80,7 @@ city:{n:'攻城',e:'城塞崩し',d:'都市と、砦のある地域で強い'},
 sea:{n:'上陸戦',e:'海を渡る者',d:'海を渡って攻めるときにとても強い'},
 supply:{n:'兵站',e:'兵を帰す将',d:'自軍の損害を減らす'},
 people:{n:'人望',e:'兵に慕われる将',d:'新しい将軍を見つけやすい。いる地域の負傷兵も早く復帰する'}};
-Object.assign(WU,{genName,genCap:c=>P[c].cap,TRAIT});
+// 国 c の x 人目と同じ姓を持つ、次の番号(王家の後継者に使う)
+const genKin=(c,x)=>{const p=P[c],S=p.s.length,q=(p.k+x*p.m)%S;for(let k=1;k<=p.cap;k++){const y=(x+k)%p.cap;if((p.k+y*p.m)%S===q)return y}return x};
+Object.assign(WU,{genName,genKin,genCap:c=>P[c].cap,TRAIT});
 })(globalThis);

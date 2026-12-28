@@ -258,6 +258,18 @@ input[type=range]::-moz-range-thumb{width:26px;height:34px;border:0;border-radiu
 .ln2{position:relative;height:150px;cursor:pointer;touch-action:pan-y;margin-top:4px;border-bottom:2px solid var(--ink)}.ln2 svg{display:block;width:100%;height:100%}.ln2 path{fill:none;vector-effect:non-scaling-stroke}.ln2 .g{stroke:var(--line);stroke-width:1}.ln2 .s{stroke:var(--dim);stroke-width:1;stroke-dasharray:3 3}.ln2 path.l0{stroke:var(--blue);stroke-width:2.5}.ln2 path.l1{stroke:var(--alert);stroke-width:2.5}
 .lny{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none;font-size:13px;line-height:1;color:var(--dim)}.lny span{width:max-content;background:var(--panel);padding-right:4px}.dt{position:absolute;width:10px;height:10px;margin:-5px;border:2px solid var(--panel);pointer-events:none}.dt.l0,.lk.l0{background:var(--blue)}.dt.l1,.lk.l1{background:var(--alert)}.lk{display:inline-block;width:14px;height:4px;margin-right:6px;vertical-align:4px}.lnx{display:flex;justify-content:space-between;font-size:13px;color:var(--dim);margin-top:3px}
 
+/* ---- 政治(js/politicsView.js) ---- 議席の半円図。色は思想の色で、与党は外側の弧、過半数は中央の線でも示す */
+.slg{font:400 19px/1.45 var(--ttl);text-align:center;margin:6px 0 2px;padding:4px 0;word-break:auto-phrase;text-wrap:balance}
+.facts.pf{grid-template-columns:repeat(3,1fr)}.facts.pf b{white-space:nowrap}
+.hemi{margin:6px 0 4px}.hemi svg{display:block;width:100%;max-width:460px;margin:0 auto}.hemi text{font:700 14px var(--body);fill:var(--ink)}.hemi .big{font:600 34px var(--num)}.hemi .sm{font:700 14px var(--body);fill:var(--dim)}.hemi .ga{fill:none;stroke:var(--ink);stroke-width:2.5}.hemi .mj{fill:none;stroke:var(--ink);stroke-width:1.2;stroke-dasharray:4 3}
+.hemi figcaption{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;font-size:14px;border-bottom:1px solid var(--line);padding:4px 0}.hemi figcaption b{font-size:17px}
+.hemi.play path[stroke]{animation:seat .5s both}@keyframes seat{from{opacity:0}}
+.pdot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;box-shadow:0 0 0 1px var(--edge);flex:none}.prow .pdot{width:18px;height:18px;margin:0 2px}.row small .tag{margin-right:6px}.row.gvr{align-items:start}.row.gvr .pdot{margin-top:4px}
+.pbar{display:block;position:relative;height:13px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--edge)}.pbar i{position:absolute;inset:0 auto 0 0;background:var(--blue)}.pbar i.to{background:var(--blue);opacity:.35}.pbar u{position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--ink)}
+.pbs>div{display:grid;grid-template-columns:74px 1fr 30px;gap:10px;align-items:center;padding:5px 0;font-size:14px}.pbs b{text-align:right}
+.mrow.pab{grid-template-columns:minmax(96px,1.3fr) 1fr auto}.mrow.pab>b small{font-family:var(--body)}.fcs{line-height:2}.gfd{width:100%;text-align:left}.gfd span{font-weight:500}
+.find:has(#gso){grid-template-columns:1fr auto}.find:has(#gso) select{max-width:none}
+
 /* ---- タイトル ---- 暗い作戦地図の上に題字と兵器、下に操作台と国の調書 */
 .pl .seal{--c:currentColor;font-size:17px;padding:1px 7px 0}#title{position:absolute;inset:0;background:var(--bg);overflow-y:auto;overscroll-behavior:contain;z-index:4}
 #title .hero{position:relative;height:clamp(236px,39vh,350px);overflow:hidden;background:#1a2627 url(../assets/title/world.webp) 31% 34%/auto 175%;border-bottom:3px solid var(--k);box-shadow:inset 0 -60px 50px -20px #0d0f0ecc}

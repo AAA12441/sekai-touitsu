@@ -1,0 +1,7 @@
+// run.js の出力を、変更前と変更後で並べる:node tools/polsim/report.js <変更前のフォルダ> <変更後のフォルダ>
+const fs=require('fs'),path=require('path'),[,,A,B]=process.argv,rd=d=>fs.readdirSync(d).filter(f=>/\.json$/.test(f)).map(f=>JSON.parse(fs.readFileSync(path.join(d,f)))),a=rd(A),b=rd(B),av=L=>L.length?L.reduce((x,y)=>x+y,0)/L.length:NaN,sd=L=>{const m=av(L);return Math.sqrt(av(L.map(x=>(x-m)**2)))};
+const ROW=[['alive','残った国'],['decl','宣戦(累計)'],['dur','戦争の長さ(月)'],['peace','講和(累計)'],['wars','続く戦争'],['dead','戦死者(万人)',1e4],['pop','世界人口(百万)'],['eco','経済の合計'],['mo','各国の資金の合計'],['men','兵(万人)',1e4],['al','同盟'],['vs','属国'],['blocs','陣営'],['we','平均の戦争疲労度'],['ms','1か月の計算(ミリ秒)'],['save','保存データ(千字)',1e3]];
+for(const t of[120,240,360,480,600]){const at=L=>L.map(r=>r.snaps.find(s=>s.t===t)).filter(Boolean),x=at(a),y=at(b);if(!y.length)continue;console.log(`\n== ${t/12}年  変更前${x.length}回 変更後${y.length}回`);
+ for(const[k,n,q=1]of ROW){const p=x.map(s=>s[k]/q),r=y.map(s=>s[k]/q);console.log(n.padEnd(14,' '),av(p).toFixed(1),'±'+sd(p).toFixed(1),'→',av(r).toFixed(1),'±'+sd(r).toFixed(1),`(${((av(r)/av(p)-1)*100).toFixed(0)}%)`)}
+ const add=k=>{const o={};for(const s of y)for(const i in s[k])o[i]=(o[i]||0)+s[k][i]/y.length;return Object.entries(o).map(([i,v])=>`${i}:${v.toFixed(1)}`).join(' ')};
+ console.log('思想ごとの政権',add('ty'));console.log('体制',add('sy'));console.log('出来事の累計',add('k'));console.log('支持率',av(y.map(s=>s.ap)).toFixed(1),'安定度',av(y.map(s=>s.st)).toFixed(1),'政治の記録',(av(y.map(s=>s.pol))/1e3).toFixed(0)+'千字')}
