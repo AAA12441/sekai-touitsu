@@ -54,6 +54,8 @@ async function run(b,url,size){
   // 国勢と、その中の画面。毎回「戻る」で元に戻れること
   await tap('open','nation');await w(200);await look('国勢');
   for(const[a,v,t]of[['sec','econ','経済'],['sec','army','軍事'],['sec','pol','政策'],['sec','auto','自動'],['sec','coal','警戒'],['sec','set','設定'],['demo',undefined,'人口'],['man',undefined,'人的資源']]){await p.locator('#panel .tiles '+q(a,v)).tap();await w(180);await look(t);if(t==='政策'){const f=await ev(()=>JSON.stringify(WU.S.N.JPN.pol));await p.locator('#panel button.row:visible').first().tap();await w(100);ok(f!==await ev(()=>JSON.stringify(WU.S.N.JPN.pol)),'政策が変わらない');ok((await p.textContent('#panel h2')).includes('政策'),'政策を変えると別の画面へ飛ぶ')}await tap('pback');await w(120);ok((await p.textContent('#panel h2'))==='国勢',t+'から国勢へ戻れない')}
+  // 遷都:一覧→確かめ→準備→取りやめ
+  await p.locator('#panel .tiles '+q('sec','econ')).tap();await w(150);await tap('reloc');await w(200);await look('遷都の一覧');await p.locator('#rk [data-k=eco]').tap();await w(150);await p.locator('#rl .row').first().tap();await w(150);await look('遷都の確かめ');await p.tap('#modal [data-m="0"]');await w(200);ok(await ev(()=>!!WU.S.N.JPN.rl),'遷都の準備が始まらない');await look('遷都の準備中');await tap('reloc');await w(150);await look('遷都の取りやめ');await p.tap('#modal [data-m="1"]');await w(150);ok(await ev(()=>!WU.S.N.JPN.rl),'遷都を取りやめられない');
   // スキルと将軍
   await tap('open','skill');await w(200);await look('スキル');await p.locator('#panel .sbar .btn:visible').first().tap();await w(200);ok(await ev(()=>!!WU.nowOn('JPN')),'スキルを取れない');await tap('skb','ci');await w(100);await look('国の技術');
   await tap('open','gen');await w(200);await look('将軍');await tap('gone');await w(200);await look('将軍の詳細');await tap('pback');
