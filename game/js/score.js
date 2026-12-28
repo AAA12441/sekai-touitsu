@@ -229,7 +229,7 @@ const U={u:1,mono:1},SFX={
 };
 const secs=o=>o.bars*(o.beats||4)*60/o.bpm,all={};for(const k in BGM)all[k]=song(BGM[k]);for(const k in JIN)all[k]=Object.assign(song(JIN[k]),{pr:3,dk:[.18,secs(JIN[k])+JIN[k].tail*.35]});Object.assign(all,SFX);
 /* 月の報告で鳴らす音を、出来事の重さで1つ選ぶ。自国に関わるものを先に見て、なければ世界の大きな動きを見る。rep:報告 me:自国 jan:1月か */
-const NEWS=[['epoch',/大戦に突入した|世界大戦が始まった|世界大戦が終わった/],['declare',/宣戦布告した|奇襲をかけ|戦争が始まった|交戦状態になった/],['alert',/国境近くに軍を集めている|戦いの準備を始めた/],['bad',/奪われた|の手に落ちた|戦死した|に捕らえられた|資金が尽き|反乱/],['broke',/同盟が破れた|脱退した|から抜けた|仲違い|亀裂が深まって|消滅した|を解散した/],['bad',/警戒を強めている|包囲網を結んだ/],['treaty',/講和した|戦争は、開戦の前に避けられた/],['yield',/に降伏した/],['ally',/同盟を結んだ|を結成した/],['pact',/に加わった|協定が結ばれた|属国になった/],['found',/スキル/]];
+const NEWS=[['epoch',/大戦に突入した|世界大戦が始まった|世界大戦が終わった/],['declare',/宣戦布告した|奇襲をかけ|戦争が始まった|交戦状態になった/],['alert',/国境近くに軍を集めている|戦いの準備を始めた|側で参戦した|参戦を求められる/],['bad',/奪われた|の手に落ちた|戦死した|に捕らえられた|資金が尽き|反乱/],['broke',/同盟が破れた|脱退した|から抜けた|仲違い|亀裂が深まって|消滅した|を解散した/],['bad',/警戒を強めている|包囲網を結んだ/],['treaty',/講和した|戦争は、開戦の前に避けられた/],['yield',/に降伏した/],['ally',/同盟を結んだ|を結成した/],['pact',/に加わった|協定が結ばれた|属国になった/],['found',/スキル/]];
 WU.newsSound=(rep,me,jan)=>{const M=rep.filter(l=>l.w.includes(me)).map(l=>l.x),has=(L,r)=>L.some(x=>r.test(x)),k=NEWS.find(q=>has(M,q[1]));return k?k[0]:has(rep.map(l=>l.x),NEWS[0][1])?'epoch':jan?'year':!rep.length?null:has(rep.map(l=>l.x),/滅亡した|に降伏した|クーデター|革命/)?'wire':'news'};
 WU.score={all,bgm:Object.keys(BGM),jin:Object.keys(JIN),sfx:Object.keys(SFX),defs:{...BGM,...JIN},midi,chord};
 })(globalThis);
