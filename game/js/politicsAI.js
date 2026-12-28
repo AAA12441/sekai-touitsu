@@ -17,9 +17,9 @@ const F={
  peace:(n,e)=>{const x=val(n,'exp');let k=mul(n,'pea',Q.peace);if(e&&x>0&&WU.warEdge(n,e,n)>WU.warEdge(e,n,n))k*=1+(Q.hold-1)*x/100;return k},
  yes:(n)=>val(n,'pea')*.1, // 講和の申し出への応じやすさ(%)
  dip:n=>mul(n,'dip',Q.dip),
- allyAt:n=>50-val(n,'ali')*.15, // 同盟を申し込む友好度
+ allyAt:n=>50-val(n,'ali')*.08, // 同盟を申し込む友好度
  // 協定と同盟の申し出を受ける見込みに足す点。相手が政治の動く国なら、考えの近さも少し効く。考えの違いは宣戦の理由にはしない
- pact:(a,b,ty)=>{const s=WU.S;if(!s.po||!s.po.c[b]||b===s.me)return 0;let v=val(b,ty==='ally'?'ali':'dip')*.09;const A=s.po.c[a],B=s.po.c[b];if(A&&a!==s.me)v+=(EL.near(A.d,B.d)-.5)*2*POLI.kin;return v},
+ pact:(a,b,ty)=>{const s=WU.S;if(!s.po||!s.po.c[b]||b===s.me)return 0;let v=val(b,ty==='ally'?'ali':'dip')*.06;const A=s.po.c[a],B=s.po.c[b];if(A&&a!==s.me)v+=(EL.near(A.d,B.d)-.5)*2*POLI.kin;return v},
  greed:n=>mul(n,'exp',Q.greed), // 講和で求める条件の大きさ
  save:n=>Math.min(1.1,mul(n,'fis',Q.save)),
  dev:(n,k)=>k==='home'?mul(n,'pop',Q.home):mul(n,'eco',Q.dev),

@@ -133,11 +133,11 @@ function leave(n,c,why){const N=nm(n),T=titleOf(n,c),o=nameOf(n,c.L.m),e=mode(n,
  tell(n,a,z.turn&&big1(z.ot,z.nt)?1:0,'lead');return z}
 // クーデター。軍が政権を取る。もとの政党は、民政に戻るときのために残す
 function coup(n,c){const N=nm(n),was=c.r;close(n,c,'cp');if(mode(n,c)&&!c.o)c.o=c.P.map(p=>({i:p.i,m:p.m,b:p.b0}));c.r='J';c.P=parties(n,3,1);const i=pick([0,1,2],i=>c.P[i].c*([1,2,6].includes(c.P[i].i)?1.8:1));
- c.g=[i];c.y='single';c.dv=0;c.L=boss(human(n,42,62),i);c.z=S().t;c.y0='cp';delete c.x;delete c.xp;delete c.w;delete c.ct;delete c.wp;heir(n,c);aim(n,c);cool(c);c.a=R(cl(c.a+8,35,55));c.s=R(cl(c.s+14,30,52));const k=po().k;k.coup++;k.ch++;k.ld++;tell(n,was==='J'?`${N}の軍の内部でクーデターが起き、${nameOf(n,c.L.m)}が実権を握った`:`${N}で軍事クーデターが起き、軍が政権を握った`,2,'coup')}
+ c.g=[i];c.y='single';c.dv=0;c.L=boss(human(n,42,62),i);c.z=S().t;c.y0='cp';delete c.E;delete c.x;delete c.xp;delete c.w;delete c.ct;delete c.wp;heir(n,c);aim(n,c);cool(c);c.a=R(cl(c.a+8,35,55));c.s=R(cl(c.s+14,30,52));const k=po().k;k.coup++;k.ch++;k.ld++;tell(n,was==='J'?`${N}の軍の内部でクーデターが起き、${nameOf(n,c.L.m)}が実権を握った`:`${N}で軍事クーデターが起き、軍が政権を握った`,2,'coup')}
 // 体制を変える。選挙のある体制に移るときは、半年ほど後に選挙を行う
 function change(n,c,r,why){const N=nm(n),t=S().t;close(n,c,why);const e=REG[r].v,b=base(n);c.r=r;if(e){const L=c.o;delete c.o;c.P=L?L.map(p=>({i:p.i,m:p.m,b:p.b,b0:p.b,c:0,s:0,z:0,l:human(n)})):parties(n,3+Math.floor(rnd()*4));const q=EL.permil(c.P.map(p=>p.b));c.P.forEach((p,i)=>p.c=q[i]);const s=EL.dhondt(q,b.n,POLI.bar);c.P.forEach((p,i)=>p.s=p.z=s[i]);c.x=t+5+Math.floor(rnd()*4);if(e==='R')c.xp=c.x;const i=q.indexOf(Math.max(...q));c.g=[i];c.y='care';c.dv=0;c.L=boss(c.P[i].l,i);delete c.H}
  else{c.P=parties(n,3,1);c.g=[0];c.y='single';c.dv=0;c.L=boss(human(n,46,66),0);delete c.x;delete c.xp;heir(n,c)}
- c.z=t;c.y0=why;delete c.w;delete c.ct;aim(n,c);cool(c);c.s=R(cl(c.s+12,34,60));c.a=48;const k=po().k;k.rg=(k.rg||0)+1;k.ch++;k.ld++;tell(n,why==='cv'?`${N}の軍事政権が民政への移管を発表し、総選挙の実施を決めた`:`${N}の政治体制が${REG[r].n}に変わった`,2,'reg')}
+ c.z=t;c.y0=why;delete c.E;delete c.w;delete c.ct;aim(n,c);cool(c);c.s=R(cl(c.s+12,34,60));c.a=48;const k=po().k;k.rg=(k.rg||0)+1;k.ch++;k.ld++;tell(n,why==='cv'?`${N}の軍事政権が民政への移管を発表し、総選挙の実施を決めた`:`${N}の政治体制が${REG[r].n}に変わった`,2,'reg')}
 // 選挙のある国の、内閣の危機。早い選挙、首相交代、連立の組み替え、与党の分裂
 function shake(n,c){const N=nm(n),t=S().t,k=po().k,L=['pm','pm'],par=REG[c.r].v==='L';if(par&&c.x-t>8&&!hold(n))L.push('snap','snap');if(par&&c.g.length>1)L.push('break','break');if(c.P[c.g[0]].s>=20&&c.P.length<8)L.push('split');if(!par)L.splice(0,2,'pm');cool(c);const w=L[Math.floor(rnd()*L.length)],why=c.q.l>=10||c.q.w<=-6?'ls':(c.q.g||0)<-3||c.q.b>=12?'ec':'un';
  if(w==='pm'){const o=c.y;leave(n,c,par?'rs':why);if(o)c.s=R(cl(c.s+7,0,100))}
