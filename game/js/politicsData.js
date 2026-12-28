@@ -83,6 +83,8 @@ const PNAME=['国民発展党/発展 経済改革党/経改 産業振興党/産�
 '中道市民党/中道 国民調和党/調和 良識の会/良識 穏健改革同盟/穏改 合意形成党/合意 円卓党/円卓 安定と前進の会/安進 共通の土台/土台'].map(l=>l.split(' ').map(s=>s.split('/')));
 // 議会のない国の、政権の中の派閥(思想の順)
 const FNAME=['開発派','進出派','国防派','民生派','国際派','穏健派','保守派','技術官僚派','財務派','調整派'];
+// ほかの党と合併しない実在の党。特定の民族・地方・宗派を代表する党で、全国の党と一緒になるのは不自然なため
+const SOLO=new Set('FIN:スウ IRE:SF UK:SNP UK:SF UK:DUP UK:PC CAN:BQ ESP:ERC ESP:ビル ESP:ジュ BEL:NVA BEL:MR BEL:LE BEL:フォ BEL:CDV BEL:VB BEL:PS BEL:アン BEL:緑フ BEL:エコ KOS:セル MNE:BS BUL:DPS BIH:SDA BIH:SNSD BIH:HDZ BIH:SDS BIH:PSS MKD:ヴレン MKD:BDI IRQ:KDP IRQ:PUK ISR:ラア ISR:統ア ISR:シャス ISR:トー LBN:ヒズ LBN:アマ LBN:LF LBN:社進 LKA:ITAK ROM:UDMR LIT:LLRA NZL:マオリ NIC:YATAMA IND:DMK IND:テルグ IND:シヴ TTO:TPP ATG:BPM RSA:IFP RSA:FFP RSA:MK MAS:PRS IRN:改革 IRN:原則 FRA:LIOT NGA:APGA'.split(' '));
 /* ---- 指導者 ---- */
 // 性格。v:方針への足し引き(項目:値)
 const CHAR=[['好戦的',{exp:22,pea:-22,mil:15}],['穏健派',{exp:-15,pea:12,dip:12}],['改革派',{eco:10,tec:12,pop:8}],['保守派',{def:12,dip:-6,fis:6}],['経済通',{eco:18,fis:8}],['外交家',{dip:20,ali:12,aid:10}],['軍事重視',{mil:20,def:12,con:10}],['慎重',{exp:-18,def:10,fis:8}],['野心家',{exp:18,sea:12,dip:-8}],['現実主義',{fis:8,pea:6,def:6}],['平和主義',{exp:-24,pea:22,mil:-12}],['孤立主義',{dip:-18,ali:-18,sea:-20,exp:-10,aid:-15}]];
@@ -109,6 +111,8 @@ near:.36,      // 連立を組める方針の近さの下限
 wait:3,late:3, // 延期した選挙を、危機が去ってから何か月後に行うか(3〜6か月)
 low:32,cool:24,// 政変が起こりうる安定度、政変のあとの休み
 up:.035,coup:.022,civ:.006,turnover:.0025, // 毎月の起こりやすさ:内閣の危機、クーデター、民政移管、体制の変更
-hist:8,feed:80};// 残す政権の数、残す政治の出来事の数
-Object.assign(WU,{REG,POLN,TITLE,RULE,PK,PN,IDEO,PNAME,FNAME,CHAR,ABIL,WHY,FAC,POLI});
+hist:8,feed:80,
+// 党の誕生と消滅。毎月の起こりやすさ:結党・分裂・合併・解散。gap:同じ国で次に起こるまでの月数、auth:選挙が制限された国での倍率、near:合併できる考えの近さ、small:合併する小さい方の支持の上限(‰)、weak:議席がなく支持がこれより低い党は解散しうる(‰)、boom:勢いのある新党の割合、max:党の数の上限、log:残す記録の数
+pty:{found:.009,split:.0025,join:.012,end:.05,gap:9,auth:.3,near:.6,small:160,weak:35,boom:.2,max:11,log:8}};// 残す政権の数、残す政治の出来事の数
+Object.assign(WU,{REG,POLN,TITLE,RULE,PK,PN,IDEO,PNAME,SOLO,FNAME,CHAR,ABIL,WHY,FAC,POLI});
 })(globalThis);

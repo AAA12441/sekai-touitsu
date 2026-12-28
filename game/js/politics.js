@@ -1,12 +1,12 @@
 // 各国の政治:体制・政党・指導者・政権・支持率・安定度と、毎月の動き(選挙、指導者の交代、政変)。選挙の計算は election.js、方針がAIの判断に効く部分は politicsAI.js
 // 自国(S.me)には政治の記録を作らないので、選挙も補正も起こらない。数はすべて S.po にあり、乱数もゲーム本体と同じ式で S.po.sd から作る
-(function(G){'use strict';const WU=G.WU=G.WU||{},{REG,POLN,TITLE,IDEO,PNAME,FNAME,CHAR,POLI,FAC,EL,PART,partyOf}=WU,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),R=Math.round;
+(function(G){'use strict';const WU=G.WU=G.WU||{},{REG,POLN,TITLE,IDEO,PNAME,SOLO,FNAME,CHAR,POLI,FAC,EL,PART,partyOf}=WU,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),R=Math.round;
 /* S.po={v:版, t:最後に動かした月, sd:乱数, id:人の通し番号, k:{出来事の数}, n:[{t,n:国,x:文,p:重み,k:種類}], c:{国:記録}}
  国の記録 c={r:体制, r0:もとの体制, a:支持率, s:安定度, P:[党], g:[与党の番号。先頭が指導者の党], y:政権のかたち(single/coal/mino/care), dv:ねじれ,
   L:指導者 {i:人の番号, m:名前の番号, b:生まれた月, q:就任した月, p:党の番号, n:任期の数}, H:後継者(L と同じ形。議会のない国), z:政権が始まった月,
   d:いまの方針, e:向かう先の方針, x:次の議会選挙の月, xp:次の大統領選挙の月, w:延期 {k:理由, t:始まった月}, ct:やり直し選挙の数, cd:政変の休みが明ける月, wp:講和を探る月まで,
-  q:{…世の中の記録}, E:前回の選挙, h:[過去の政権], o:軍事政権の前の政党}
- 党 {i:思想, m:「国:略称」(実在の党。partiesData.js)か、架空の名前の番号, b:地盤, c:支持率(‰), s:議席, z:前回の議席, l:党首 [人の番号, 名前の番号, 生まれた月]} */
+  q:{…世の中の記録}, E:前回の選挙(党の顔ぶれが変わったら、選挙のときの党を E.P に写す), pl:党の移り変わり, h:[過去の政権], o:軍事政権の前の政党}
+ 党 {i:思想, m:「国:略称」(実在の党。partiesData.js)か、架空の名前の番号, b:地盤, c:支持率(‰), s:議席, z:前回の議席, q:ゲームの中で結成された月, l:党首 [人の番号, 名前の番号, 生まれた月]} */
 const S=()=>WU.S,po=()=>WU.S.po,C=n=>{const p=WU.S&&WU.S.po;return p&&p.c[n]};
 const rnd=()=>{const p=po();return WU.seq(p.sd=(p.sd+0x6D2B79F5)|0)},hs=(n,k)=>WU.seq(ID(n)*7919+k*104729+13),pick=(L,w)=>{let t=0;const W=L.map(x=>{const v=Math.max(0,w(x));t+=v;return v});let z=rnd()*t;for(let i=0;i<L.length;i++)if((z-=W[i])<0)return L[i];return L[L.length-1]};
 let idx=null;const ID=n=>{idx=idx||Object.fromEntries(WU.CODES.map((c,i)=>[c,i]));return idx[n]??0};
@@ -22,6 +22,8 @@ const pinfo=(i,m)=>typeof m==='string'?partyOf(m):{n:PNAME[i][m][0],a:PNAME[i][m
 const pname=(c,p)=>p.f?FNAME[p.i]:pinfo(p.i,p.m).n,pabbr=(c,p)=>p.f?FNAME[p.i]:pinfo(p.i,p.m).a,pcol=p=>p.f?IDEO[p.i].c:pinfo(p.i,p.m).c;
 // 党首のいる党か。「無所属」「その他」のまとまりは、ほかに党があるうちは政権の中心や大統領の候補にならない
 const loose=p=>!p.f&&!!pinfo(p.i,p.m).o,heads=c=>{const L=c.P.map((_,i)=>i),H=L.filter(i=>!loose(c.P[i]));return H.length?H:L};
+// 政府寄りの議員や団体の代表など、党ではない集まりか
+const body=p=>typeof p.m==='string'&&/(議員|代表)$/.test(partyOf(p.m).n);
 /* ---- 人 ---- */
 // 能力と性格は人の番号から決まるので、保存しない。能力は 外交・経済・軍事・指導力(20〜95)
 const person=(n,i)=>{const h=k=>hs(n,i*17+k),v=[0,1,2,3].map(k=>R(20+(h(k)+h(k+4))/2*75)),a=Math.floor(h(9)*CHAR.length),b=Math.floor(h(10)*CHAR.length),t=[a];if(b!==a&&h(11)<.45)t.push(b);return{v,t:clash(t)?[a]:t}};
@@ -149,15 +151,47 @@ function change(n,c,r,why){const N=nm(n),t=S().t;close(n,c,why);const e=REG[r].v
  else{c.P=parties(n,3,1);c.g=[0];c.y='single';c.dv=0;c.L=boss(human(n,46,66),0);delete c.x;delete c.xp;heir(n,c)}
  c.z=t;c.y0=why;delete c.E;delete c.w;delete c.ct;aim(n,c);cool(c);c.s=R(cl(c.s+12,34,60));c.a=48;const k=po().k;k.rg=(k.rg||0)+1;k.ch++;k.ld++;tell(n,why==='cv'?`${N}の軍事政権が民政への移管を発表し、総選挙の実施を決めた`:`${N}の政治体制が${REG[r].n}に変わった`,2,'reg')}
 // 選挙のある国の、内閣の危機。早い選挙、首相交代、連立の組み替え、与党の分裂
-function shake(n,c){const N=nm(n),t=S().t,k=po().k,L=['pm','pm'],par=REG[c.r].v==='L';if(par&&c.x-t>8&&!hold(n))L.push('snap','snap');if(par&&c.g.length>1)L.push('break','break');if(c.P[c.g[0]].s>=20&&c.P.length<12&&!loose(c.P[c.g[0]]))L.push('split');if(!par)L.splice(0,2,'pm');cool(c);const w=L[Math.floor(rnd()*L.length)],why=c.q.l>=10||c.q.w<=-6?'ls':(c.q.g||0)<-3||c.q.b>=12?'ec':'un';
+function shake(n,c){const N=nm(n),t=S().t,k=po().k,L=['pm','pm'],par=REG[c.r].v==='L';if(par&&c.x-t>8&&!hold(n))L.push('snap','snap');if(par&&c.g.length>1)L.push('break','break');if(c.P[c.g[0]].s>=20&&c.P.length<12&&!loose(c.P[c.g[0]])&&!body(c.P[c.g[0]]))L.push('split');if(!par)L.splice(0,2,'pm');cool(c);const w=L[Math.floor(rnd()*L.length)],why=c.q.l>=10||c.q.w<=-6?'ls':(c.q.g||0)<-3||c.q.b>=12?'ec':'un';
  if(w==='pm'){const o=c.y;leave(n,c,par?'rs':why);if(o)c.s=R(cl(c.s+7,0,100))}
  else if(w==='snap'){c.x=t+2;k.sn=(k.sn||0)+1;tell(n,`${N}の政府が議会を解散し、前倒しの総選挙を決めた`,0,'snap')}
  else if(w==='break'){const o=c.g.pop(),s=EL.sum(c.P.map(p=>p.s)),q=EL.sum(c.g.map(i=>c.P[i].s));c.y=q*2>s?(c.g.length>1?'coal':'single'):'mino';if(c.y==='mino'&&q<s*.36&&!hold(n)){c.x=Math.min(c.x,t+3);k.sn=(k.sn||0)+1}aim(n,c);tell(n,`${N}で${pname(c,c.P[o])}が政権を離れ、連立が崩れた`,0,'break')}
- else{const p=c.P[c.g[0]],T=IDEO.map((_,i)=>i).filter(i=>!c.P.some(q=>q.i===i)),i=T.sort((a,b)=>EL.near(IDEO[p.i].v,IDEO[b].v)-EL.near(IDEO[p.i].v,IDEO[a].v))[0],s=Math.floor(p.s*(.25+rnd()*.2)),v=Math.floor(p.c*.35);const m0=typeof p.m==='string'&&p.m.replace(/\++$/,'');let m=m0?m0+'+':Math.floor(rnd()*PNAME[i].length);while(m0&&c.P.some(q=>q.m===m))m+='+';const z={i,m,b:+(p.b*.4).toFixed(1),b0:+(p.b0*.4).toFixed(1),c:v,s,z:0,l:human(n)};p.s-=s;p.c-=v;p.b0=+(p.b0*.75).toFixed(1);p.b=Math.min(p.b,p.b0);c.P.push(z);const S2=EL.sum(c.P.map(p=>p.s)),q=EL.sum(c.g.map(i=>c.P[i].s));if(par)c.y=q*2>S2?c.y:'mino';else c.dv=q*2>S2?0:1;aim(n,c);tell(n,`${N}の与党${pname(c,p)}が分裂し、${pname(c,z)}が生まれた`,0,'split')}}
+ else splitP(n,c,c.g[0])}
+/* ---- 党の誕生と消滅 ---- */
+// ゲームの中で生まれる党は、架空の名前(PNAME)を使う。党の出来事は c.pl に残す:[月, 種類, 党の思想, 党の名前, 相手の思想, 相手の名前]
+// 種類:n 結党 / s 相手の党から分かれた / a 相手の党に合流してなくなった / j 2つの党が合併して生まれた(相手を2つ残す) / d 解散した
+const named=(c,i)=>{const F=PNAME[i].map((_,m)=>m).filter(m=>!c.P.some(p=>p.i===i&&p.m===m)),G=F.filter(m=>!(c.pl||[]).some(l=>l[2]===i&&l[3]===m||l[4]===i&&l[5]===m||l[6]===i&&l[7]===m)),L=G.length?G:F;return L.length?L[Math.floor(rnd()*L.length)]:-1};
+const mark=(c,k,p,...Q)=>{(c.pl=c.pl||[]).push([S().t,k,p.i,p.m,...Q.flatMap(q=>[q.i,q.m])]);if(c.pl.length>POLI.pty.log)c.pl.shift();const K=po().k;K['p'+k]=(K['p'+k]||0)+1};
+// 前の選挙の記録は党を番号で指すので、党の並びや名前が変わる前に、選挙のときの党の一覧を選挙の記録へ写しておく
+const keepE=c=>{if(c.E&&!c.E.P)c.E.P=c.P.map(p=>({i:p.i,m:p.m}))};
+// 議席が動いたあと、政権が過半数を保っているかを見直す
+function tally(n,c){const v=mode(n,c),q=EL.sum(c.g.map(i=>c.P[i].s))*2>EL.sum(c.P.map(p=>p.s));if(c.y!=='care'){if(v==='L')c.y=q?c.g.length>1?'coal':'single':'mino';else{c.y=c.g.length>1?'coal':'single';c.dv=q||v==='A'?0:1}}aim(n,c)}
+const even=c=>{const w=EL.permil(c.P.map(p=>p.c));c.P.forEach((p,i)=>p.c=w[i])},f1=v=>+v.toFixed(1);
+// 党をなくす。後ろの番号がつまるので、与党と指導者の党の番号も直す。首相や大統領の党には使わない
+function drop(c,i){const m=j=>j>i?j-1:j;c.P.splice(i,1);c.g=c.g.filter(j=>j!==i).map(m);c.L.p=m(c.L.p);if(c.H)c.H.p=m(c.H.p)}
+// 党が割れる。出ていくのは、考えの近い、まだその国にない思想の人たち
+function splitP(n,c,k){const p=c.P[k],T=IDEO.map((_,i)=>i).filter(i=>!c.P.some(q=>q.i===i)),i=(T.length?T:IDEO.map((_,i)=>i).filter(i=>i!==p.i)).sort((a,b)=>EL.near(IDEO[p.i].v,IDEO[b].v)-EL.near(IDEO[p.i].v,IDEO[a].v))[0],m=named(c,i);if(m<0)return false;
+ const s=Math.floor(p.s*(.25+rnd()*.2)),v=Math.floor(p.c*.35),z={i,m,b:f1(p.b*.4),b0:f1(p.b0*.4),c:v,s,z:0,l:human(n),q:S().t};p.s-=s;p.c-=v;p.b0=f1(p.b0*.75);p.b=Math.min(p.b,p.b0);c.P.push(z);mark(c,'s',z,p);tally(n,c);tell(n,`${nm(n)}の${c.g.includes(k)?'与党':'野党'}${pname(c,p)}が分裂し、${pname(c,z)}が生まれた`,0,'split');return true}
+// 新しい党ができる。世の中の様子に合う思想、とくにその国にまだない思想から生まれやすい。無所属の議員が加わることもある
+function foundP(n,c){const W=wind(n,c),i=pick(IDEO.map((_,i)=>i),i=>W[i]**2*IW(n,i)*(c.P.some(p=>p.i===i&&!loose(p))?.35:1)),m=named(c,i),Q=POLI.pty;if(m<0)return false;const big=rnd()<Q.boom,b=f1(big?12+rnd()*12:3+rnd()*6),o=c.P.filter(p=>loose(p)&&p.s>=4).sort((a,b)=>b.s-a.s)[0],s=o?Math.floor(Math.min(o.s*.4,seatsN(n,c)*.04)*rnd()):0,z={i,m,b,b0:b,c:R(big?50+rnd()*60:15+rnd()*30),s,z:0,l:human(n,40,62),q:S().t};if(s)o.s-=s;
+ c.P.push(z);even(c);mark(c,'n',z);tally(n,c);tell(n,`${nm(n)}で新しい党「${pname(c,z)}」が結成された。${IDEO[i].g}`,0,'found');return true}
+// 2つの党がひとつになる。大きさが近ければ新しい名前の党になり、差があれば小さい方が大きい方へ合流する
+function mergeP(n,c,a,b){let[k,j]=c.P[a].s*10+c.P[a].c>=c.P[b].s*10+c.P[b].c?[a,b]:[b,a];if(j===c.g[0]||j===c.L.p)[k,j]=[j,k];if(j===c.g[0]||j===c.L.p)return false;const p=c.P[k],q=c.P[j],eq=k!==c.g[0]&&q.c>p.c*.55?named(c,p.i):-1,pn=pname(c,p),qn=pname(c,q);keepE(c);
+ const add=x=>{p.s+=x.s;p.z+=x.z;p.c+=x.c;p.b=f1(p.b+x.b*.8);p.b0=f1(p.b0+x.b0*.8)};add(q);
+ if(eq>=0){const o={i:p.i,m:p.m};p.m=eq;p.q=S().t;mark(c,'j',p,o,q)}else mark(c,'a',q,p);
+ drop(c,j);tally(n,c);tell(n,eq>=0?`${nm(n)}の${pn}と${qn}が合併し、${pname(c,p)}になった`:`${nm(n)}の${qn}が${pn}に合流した`,0,'merge');return true}
+// 支持をなくした党が解散する。支持者は考えの近い党へ、残った議員は無所属か近い党へ移る
+function endP(n,c,i){const q=c.P[i],L=c.P.map((p,j)=>[p,j===i?0:EL.near(IDEO[q.i].v,IDEO[p.i].v)+.05]),T=EL.sum(L.map(x=>x[1])),t=c.P.find(p=>p!==q&&loose(p))||L.slice().sort((a,b)=>b[1]-a[1])[0][0];keepE(c);const N=pname(c,q);for(const[p,w]of L)if(p!==q)p.c+=q.c*w/T;t.s+=q.s;drop(c,i);even(c);mark(c,'d',q);tally(n,c);tell(n,`${nm(n)}の${N}が、支持を失って解散した`,0,'end');return true}
+// 毎月、まれに党の顔ぶれが変わる。1つの国では、続けて起こらないように間をあける
+function parts(n,c){const t=S().t,Q=POLI.pty,l=c.pl&&c.pl[c.pl.length-1];if(c.w||c.y==='care'||l&&t-l[0]<Q.gap)return;const a=mode(n,c)==='A'?Q.auth:1,T=seatsN(n,c)||1,H=heads(c).filter(i=>!loose(c.P[i])),out=i=>i!==c.g[0]&&i!==c.L.p,left=(c.x||t+99)-t;
+ if(H.length>2){const D=H.filter(i=>out(i)&&!body(c.P[i])&&!c.g.includes(i)&&t-(c.P[i].q??-99)>=24&&(c.P[i].s===0&&c.P[i].c<Q.weak||c.P[i].s<T*.01&&c.P[i].c<Q.weak/2));if(D.length&&rnd()<Q.end)return void endP(n,c,D[Math.floor(rnd()*D.length)])}
+ if(H.length>2&&rnd()<Q.join*a*(left<=12?2:1)*(H.length>7?1.8:1)){const L=[];const F=H.filter(i=>!SOLO.has(c.P[i].m)&&!body(c.P[i]));for(const i of F)for(const j of F)if(i<j){const w=EL.near(IDEO[c.P[i].i].v,IDEO[c.P[j].i].v),lo=Math.min(c.P[i].c,c.P[j].c);if(w>=Q.near&&lo<Q.small&&c.g.includes(i)===c.g.includes(j))L.push([i,j,w*(1+(Q.small-lo)/Q.small)])}if(L.length){const x=pick(L,x=>x[2]);return void mergeP(n,c,x[0],x[1])}}
+ if(c.P.length>=Q.max)return;
+ if(rnd()<Q.split*a*(c.a<38?1.8:1)){const L=H.filter(i=>!body(c.P[i])&&c.P[i].s>=Math.max(4,T*.08));if(L.length)return void splitP(n,c,pick(L,i=>c.P[i].s*(c.g[0]===i?c.a<40?1.5:.5:1)))}
+ if(rnd()<Q.found*a*(left<=12?2.2:1)*(1+cl((50-c.a)/40,0,.8))*(H.length>7?.5:1))foundP(n,c)}
 /* ---- 毎月 ---- */
 function month(n,c){const s=S(),t=s.t,x=s.N[n],e=mode(n,c),K=po().k;look(n,c);const L=mood(n,c),A=POLI.ap;
  c.a=+cl(c.a+cl((goal(L)-c.a)*A.k+(rnd()-.5)*A.rnd,-A.step,A.step),3,97).toFixed(1);c.s=+cl(c.s+cl((steady(n,c)-c.s)*.08+(rnd()-.5)*1.4,-3,3),0,100).toFixed(1);
- if((t+ID(n))%3===0)sway(n,c);shift(c);if(c.wp<=t)delete c.wp;
+ if((t+ID(n))%3===0)sway(n,c);if(e)parts(n,c);shift(c);if(c.wp<=t)delete c.wp;
  // 指導者の寿命と引退
  const g=age(c.L.b),die=g<55?.0002:.0004*Math.exp((g-55)*.085);if(rnd()<die)return void leave(n,c,rnd()<.7?'dd':'hl');if(c.r!=='M'&&g>=76&&rnd()<(e?.03:.01)||c.r==='M'&&g>=84&&rnd()<.006)return void leave(n,c,'re');
  // 選挙
@@ -173,7 +207,7 @@ function month(n,c){const s=S(),t=s.t,x=s.N[n],e=mode(n,c),K=po().k;look(n,c);co
 // 1か月に1回だけ。同じ月に2度呼んでも何もしない
 function step(){const s=S(),p=s.po;if(!p)return;if(p.t>=s.t)return;p.t=s.t;for(const n of WU.CODES){if(n===s.me){if(p.c[n])delete p.c[n];continue}if(!s.N[n].al){if(p.c[n])delete p.c[n];continue}if(!p.c[n]){start(n,0).y0='nw';continue}month(n,p.c[n])}}
 // 保存するときだけ、名前のない並びに詰めて短くする(JSON にするときに自動で行われ、遊んでいるあいだの記録は変わらない)
-const PF=['i','m','b','b0','c','s','z','f'],LF=['i','m','b','q','p','n'],QF=['g','e','p','l','b','h','d','j','w','c','n','v','o','r','t'],arr=(o,F)=>{const L=F.map(k=>o[k]??null);while(L.length&&L[L.length-1]===null)L.pop();return L},obj=(L,F)=>{const o={};F.forEach((k,i)=>{if(L[i]!==null&&L[i]!==undefined)o[k]=L[i]});return o};
+const PF=['i','m','b','b0','c','s','z','f','q'],LF=['i','m','b','q','p','n'],QF=['g','e','p','l','b','h','d','j','w','c','n','v','o','r','t'],arr=(o,F)=>{const L=F.map(k=>o[k]??null);while(L.length&&L[L.length-1]===null)L.pop();return L},obj=(L,F)=>{const o={};F.forEach((k,i)=>{if(L[i]!==null&&L[i]!==undefined)o[k]=L[i]});return o};
 const packC=c=>({...c,P:c.P.map(p=>[p.l,...arr(p,PF)]),L:arr(c.L,LF),...(c.H?{H:arr(c.H,LF)}:{}),q:arr(c.q,QF),e:c.e.join()===c.d.join()?0:c.e}),openC=c=>{c.P=c.P.map(a=>({...obj(a.slice(1),PF),l:a[0]}));c.L=obj(c.L,LF);if(c.H)c.H=obj(c.H,LF);c.q=obj(c.q,QF);if(!c.e)c.e=c.d.slice()};
 const wrap=p=>Object.defineProperty(p,'toJSON',{enumerable:false,configurable:true,value(){return{...p,pk:1,c:Object.fromEntries(Object.entries(p.c).map(([n,c])=>[n,packC(c)]))}}});
 function unpack(p){if(p.pk){delete p.pk;for(const n in p.c)openC(p.c[n])}if(!p.toJSON)wrap(p)}
@@ -184,5 +218,5 @@ function init(){const s=S();if(s.po&&s.po.v){unpack(s.po);if(s.po.v<2)renew();re
 // 画面とテストに渡す、国の政治のまとめ
 const gov=n=>{const c=C(n);if(!c)return null;return{ty:typeOf(c),sy:c.r,ap:c.a,st:c.s,c}};
 const nextOf=(n,c=C(n))=>{if(!mode(n,c))return null;const L=[];if(c.x)L.push([c.x,'総選挙']);if(c.xp)L.push([c.xp,'大統領選挙']);L.sort((a,b)=>a[0]-b[0]);if(L.length>1&&L[0][0]===L[1][0])L.splice(0,2,[L[0][0],'大統領選挙と総選挙']);const f=L[0];if(!f)return null;return{t:f[0],n:mode(n,c)==='A'?'制限選挙':f[1],left:Math.max(0,f[0]-S().t),w:c.w?{k:HOLD[c.w.k],t:c.w.t,u:c.w.u}:null,L}};
-WU.pol={on,gov,C,init,step,month,vote,start,coup,change,leave,shake,hold,crisis,person,nameOf,age,titleOf,pname,pabbr,pcol,pinfo,loose,isReal,mode,about,seatsN,nextOf,mood,reasons,look,aim,typeOf,support,split,rnd,base,REL,near0,HOLD,cyc,cycP,limitN};
+WU.pol={on,gov,C,init,step,month,vote,start,coup,change,leave,shake,hold,crisis,person,nameOf,age,titleOf,pname,pabbr,pcol,pinfo,loose,isReal,splitP,foundP,mergeP,endP,mode,about,seatsN,nextOf,mood,reasons,look,aim,typeOf,support,split,rnd,base,REL,near0,HOLD,cyc,cycP,limitN};
 })(globalThis);
