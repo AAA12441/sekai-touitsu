@@ -1,6 +1,6 @@
 // ゲームの計算(画面に依存しない)。状態 S はそのままJSONで保存できる
 (function(G){'use strict';
-const WU=G.WU,{NAT,SK,SKB,SKE,SKM,skillsAt,CIV,TERR,LAW,AGEL,DEMOC,WEAR,DM,POL,BLD,TAC,TRAIT,genName,genCap}=WU,M=WU.MAP.reg;
+const WU=G.WU,{NAT,SK,SKB,SKE,SKM,skillsAt,CIV,TERR,LAW,AGEL,DEMOC,WEAR,KEEP,DM,POL,BLD,TAC,TRAIT,genName,genCap}=WU,M=WU.MAP.reg;
 const SKS=Object.keys(SK),CIVS=Object.keys(CIV),CODES=Object.keys(NAT);
 const ID=Object.fromEntries(M.map((r,i)=>[r.n,i])),POPX={};
 for(const w of WU.POPS.split(/\s+/)){const q=w.match(/^(.*?)([\d.]+)$/);POPX[q[1]]=+q[2]}
@@ -92,7 +92,40 @@ function income(n){const x=S.N[n];let g=0;for(const i of regs(n))if(!S.R[i].rb)g
  let pc=0;for(const p in x.pol)if(x.pol[p])pc+=base*POL[p].c;
  let rep=0;for(const d of S.due)rep+=d.to===n?d.c:d.f===n?-d.c:0;
  let bas=0;for(const b of S.bs)bas+=b.h===n?b.c:b.n===n?-b.c:0; // 海外基地の維持費
- return{base,wear:g1*(pf.k0-pf.k),trade:tr,trib:tb,up,pol:pc,rep,bas,net:base+tr+tb-up-pc+rep+bas}} // wear:戦争疲労度で減った分。base はもう引いたあとの額
+ const land=keepSum(n);
+ return{base,wear:g1*(pf.k0-pf.k),trade:tr,trib:tb,up,land,pol:pc,rep,bas,net:base+tr+tb-up-land-pc+rep+bas}} // land:領土維持費 wear:戦争疲労度で減った分。base はもう引いたあとの額
+/* ---- 領土維持費 ---- */
+// 数値は data.js の KEEP。軍の維持費(upkeep)とは別に、もとは他国の領土だった地域を治めるのに余分にかかる。自国もコンピューターの国も同じ式
+// 始めから持っていた領土(M[i].g)は、奪われて取り返したときも含めて、ずっとかからない。S.own0 は講和で書きかわるので使わない
+// ほかの地域も、手に入れてから KEEP.end か月(30年)たつとかからなくなる。月数は、持ち主が変わった月(S.R[i].tk)から数え、奪われて取り返すと数え直す
+// 奪った戦争が続いているあいだの占領地と、反乱で収入の止まっている地域にもかからない。保存データには何も足さず、いつもいまの地図から計算する
+const native0=(i,n)=>M[i].g===n,keepLeft=(i,n=S.R[i].o)=>native0(i,n)?0:S.R[i].o===n?Math.max(0,KEEP.end-(S.t-(S.R[i].tk||0))):KEEP.end,keepFree=(i,n=S.R[i].o)=>!keepLeft(i,n),capKm=(n,i)=>{const c=S.N[n].cap;return c>=0?dist(c,i):0};
+const keepDist=km=>{const L=KEEP.km;for(let k=0;k<L.length;k++)if(km<=L[k][0])return k?L[k-1][1]+(L[k][1]-L[k-1][1])*(km-L[k-1][0])/(L[k][0]-L[k-1][0]):L[0][1];return L[L.length-1][1]};
+const keepBase=i=>{const r=S.R[i];let v=devLv(i,'home')+r.f;for(const k in r.b)v+=r.b[k];return KEEP.k*(KEEP.flat+KEEP.eco*(value(i)*150)**KEEP.pow+KEEP.pop*r.pop+KEEP.lv*v)};
+const keepEase=(n,v=over(n))=>1/(1+KEEP.ease*v),keepMul=(n,i)=>keepDist(capKm(n,i));
+// いまの毎月の維持費。かからない地域は0
+const keepNo=(i,n=S.R[i].o)=>native0(i,n)?'始めからの領土':keepFree(i,n)?`手に入れてから${KEEP.end/12}年たった領土`:rebWar(i)?'戦争中の占領地':S.R[i].rb?'反乱で収入なし':'';
+const keepCost=(i,n=S.R[i].o,e=keepEase(n))=>keepNo(i,n)?0:keepBase(i)*keepMul(n,i)*e;
+// 国 n の合計。倍率は、領土か首都が変わるまで覚えておく
+function keepSum(n){const c=S.N[n].cap;let h=ec[n+'k'];if(!h||h.c!==c)h=ec[n+'k']={c,L:regs(n).filter(i=>!native0(i,n)).map(i=>[i,keepMul(n,i)])};if(!h.L.length)return 0;let t=0;for(const[i,k]of h.L)if(!S.R[i].rb&&!keepFree(i,n)&&!rebWar(i))t+=keepBase(i)*k;return t&&t*keepEase(n)}
+// 地域 i が国 n の領土のとき、毎月の収入に入る額(維持費を引く前)。始めからの領土でなければ占領統治の技術で変わる
+const landInc=(i,n=S.R[i].o,k=popFx(n).k)=>S.R[i].rb?0:(value(i)*150*(M[i].g===n?1:.8+.04*S.N[n].rs.gov)+50*lvl(i,'fac'))*(1+.08*S.N[n].rs.ind)*k;
+/* 領土を取ったときの見込み */
+// 国 n の領土に、地域を1つずつ足していくときの見込み。skip:まだ自国のものと数えない地域(戦争で占領していて、手放すかもしれない所) soon:いまは占領地でも、講和すると維持費がかかり始める地域
+// {n,has:領土の地域,net:毎月の収支(足した分も含む),got:足した地域}。画面の見込みと、コンピューターの国の判断の両方に使う
+function realm(n,skip=[],soon=[]){const has=new Set(regs(n)),k=popFx(n).k,q={n,has,k,e:keepEase(n),bd:burden(n),up:men(n)*UPM*(1-skf(n).uk),got:[],net:flow(n)};
+ for(const i of new Set(skip))if(has.delete(i)){q.net-=landInc(i,n,k);if(alien(i))q.bd--}
+ for(const i of soon)q.net-=keepBase(i)*keepMul(n,i)*q.e;return q}
+// i を足したときの見込み。km:首都からの距離 inc:収入 fee:維持費 army:広げすぎで増える軍の維持費 net:収支の変化
+function landPlan(q,i){const n=q.n,home=native0(i,n),km=capKm(n,i),inc=landInc(i,n,q.k),fee=home?0:keepBase(i)*keepDist(km)*q.e,ov=b=>clamp((b-OVER.free)*OVER.up,0,OVER.max),army=home?0:q.up*OVER.pay*(ov(q.bd+1)-ov(q.bd));return{i,home,km,inc,fee,army,net:inc-fee-army}}
+function realmAdd(q,i,p=landPlan(q,i)){q.has.add(i);q.got.push(i);q.net+=p.net;if(!p.home)q.bd++;return p}
+// コンピューターの国にとっての値打ち。0以下なら、ポイントが余っていても取らない。もとの自国の領土は必ず取り返す
+// 反乱を抑える守備兵の維持費(の一部)を引いてもなお利益が残るかを見る。首都に近い土地、自国の領土に囲まれた土地には、国境を整える値打ちを足す
+function landWorth(q,i,p=landPlan(q,i)){if(p.home)return 1e6+p.inc;const A=KEEP.ai,N=nb(i),edge=N.filter(j=>q.has.has(j)).length/(N.length||1);if(p.net<0&&q.net+p.net<0)return-1;
+ return p.net-p.inc*A.min-rebNeed(i)*UPM*A.guard+p.inc*(A.edge*edge+(p.km<=A.near[0]?A.near[1]:0))}
+// L のうち、国 z が取りたい地域を、取りたい順に選ぶ。1つ取るたびに、収支を計算し直す
+const landPick=(q,L)=>{let b=null,bs=0;for(const i of L){const p=landPlan(q,i),w=landWorth(q,i,p);if(w<=0)continue;const s=p.home?w:w*(nb(i).some(j=>q.has.has(j))?1:.5)/(1+p.km/KEEP.ai.far);if(s>bs){bs=s;b=i}}return b};
+function landWant(z,L,q=realm(z,L)){const out=[],R=new Set(L);for(let i;(i=landPick(q,R))!==null;){R.delete(i);realmAdd(q,i);out.push(i)}return out}
 /* ---- スキル ---- */
 // S.N[n].sk={取ったスキル:1}。国の技術(工業・占領統治・衛星)は S.N[n].rs の段階
 // どちらも資金だけで取る。開始時の経済力(V0)が大きい国ほど高い。領土が増えたり減ったりしても変わらない
@@ -451,7 +484,7 @@ function capture(t,n){const r=S.R[t],o=r.o,g=M[t].g;if(r.w)toll(o,n,[0,0,r.w],1)
  r.m=0;r.fm=0;const x=S.N[o];
  if(x.cap===t){if(t===CAP0[o])tension(1);const rest=regs(o);x.cl=1;x.cap=newCap(o,rest);log(`${nm(o)}の首都${M[t].n}が${nm(n)}の手に落ちた`,1,[o,n])}
  evac(o,t);const y=S.N[n];if(t===CAP0[n]){y.cl=0;y.cap=t}
- if(!regs(o).length)destroy(o,n)}
+ if(!regs(o).length&&!standLast(o,n))destroy(o,n)}
 /* ---- 自国の戦争の記録 ---- */
 // S.wr=[{t:始まった月,E:{敵国:null か、その国との戦いの終わり方},c:使った資金{d:徴兵,e:生産,f:砦と軍の施設,a:出兵の謝礼,s:攻撃,h:援軍,v:移動,p:通行協定,b:海外基地,u:軍の維持費},k:{me,al,en:自国・味方・敵の[戦死,負傷,捕虜]},m:ほかの戦争と資金を分けた,p:途中からの記録}]
 // 味方どうしの敵国は1つの戦争にまとめる。すべての敵国との戦いが終わると、終わった月 e をつけて S.wd に移し、画面が見せたら消す
@@ -621,7 +654,7 @@ function attack(n,src,t,land,gid,{tac,sp,dtac,dsp,help,paid,stay}={}){const g=ga
  else{for(const z in tot)home(z);const r=R[t];r.m=s.d.m;clean(r);r.w+=cd[1];toll(o,n,cd);if(s.win)r.f=Math.max(0,r.f-1)}
  for(const[i,f,p]of g.parts){hurt(i,p,Math.round(cas[p][1]*f.m/tot[p].m));clean(box(i,p))}clean(R[t]);
  const kept=stayFight(t,n,took,D,s,stay?dco:[]);
- if(GA){gr.a=fate(GA,n,t,s.win,lossA/g.tm,real,!!GD);if(took&&(w===n||back)&&gr.a.st!=='dead')GA.at=t} // 占領できたときだけ、その地域へ進む
+ if(GA){gr.a=fate(GA,n,t,s.win,lossA/g.tm,real,!!GD);if(took&&(w===n&&S.R[t].o===n||back)&&gr.a.st!=='dead')GA.at=t} // 占領できたときだけ、その地域へ進む
  if(!s.win&&real&&(n===S.me||o===S.me))nab(GA,gr.a,n,o,t,CATCH[0]);
  if(real){scout(n,t,s.win);if(S.N[o].al)scout(o,t,!s.win)}
  const wa=(x,l)=>{S.N[x].ls+=l};for(const z in lost)wa(z,lost[z]);if(S.N[o].al)wa(o,lossD);for(const z of dco){if(S.N[z.n].al)wa(z.n,z.loss);if(z!==mine)addRel(o,z.n,s.win?-3:4)}
@@ -1043,15 +1076,28 @@ const draftAt=q=>{for(let j=0;j<q.P.length;j++){const x=(q.k+j)%q.P.length;if(dr
 // 国 z の領土(この取り合いで取った分も)から各地域への近さ。隣り合う地域は近いものとして、飛び地を減らす
 const nearQ=new WeakMap(),nearTo=(q,d,j)=>{const N=nb(j);for(const i of q.all){const k=dist(i,j)*(N.includes(i)?.3:1);if(!(d.get(i)<=k))d.set(i,k)}};
 function draftNear(q,z){let m=nearQ.get(q);if(!m)nearQ.set(q,m={});if(!m[z]){const d=m[z]=new Map(),A=new Set(q.all);for(const j of regs(z))if(!A.has(j))nearTo(q,d,j);for(const[i,y]of q.to)if(y===z)nearTo(q,d,i)}return m[z]}
+// 取り合いの途中の、国 z の見込み(realm)。取った分を足しながら使い回す
+const realmQ=new WeakMap();
+function draftRealm(q,z){let m=realmQ.get(q);if(!m)realmQ.set(q,m={});if(!m[z]){const r=m[z]=realm(z);for(const[i,y]of q.to)if(y===z)realmAdd(r,i)}return m[z]}
+// コンピューターの国 z が次に取る地域。取る値打ちのある所がなければ null
+const draftAi=(q,z)=>landPick(draftRealm(q,z),draftCan(q,z));
 // z が取れる地域を、近くて値打ちのある順に並べる
 function draftBest(q,z){const d=draftNear(q,z),A=q.all.reduce((a,i)=>a+q.c[i],0)/q.all.length,p=i=>(q.c[i]/A+.5)/(1+d.get(i)/600);return draftCan(q,z).map(i=>[i,p(i)]).sort((a,b)=>b[1]-a[1]).map(x=>x[0])}
-function draftPut(q,i,z){q.L=q.L.filter(j=>j!==i);q.left[z]-=q.c[i];q.to.push([i,z]);const m=nearQ.get(q);if(m&&m[z])nearTo(q,m[z],i)}
+function draftPut(q,i,z){q.L=q.L.filter(j=>j!==i);q.left[z]-=q.c[i];q.to.push([i,z]);const m=nearQ.get(q);if(m&&m[z])nearTo(q,m[z],i);const r=realmQ.get(q);if(r&&r[z])realmAdd(r[z],i)}
 // いま番の国が地域 i を取る。取れないものなら何もしない
 function draftTake(q,i){const x=draftAt(q);if(x<0)return false;const z=q.P[x][0];if(!draftCan(q,z).includes(i))return false;draftPut(q,i,z);q.k=(x+1)%q.P.length;return true}
 // 国 z は、これ以上取らない
 const draftStop=(q,z)=>{q.out[z]=1};
-// 残りをすべて自動で進める。me を渡すと、その国の番で止まる
-function draftRun(q,me){for(let z;z=draftTurn(q);){if(z===me)return;draftTake(q,draftBest(q,z)[0])}}
+// 残りをすべて自動で進める。me を渡すと、その国の番で止まる。取る値打ちのある地域がなくなった国は、ポイントが余っていても終える
+function draftRun(q,me){for(let z;z=draftTurn(q);){if(z===me)return;const i=draftAi(q,z);if(i===null)draftStop(q,z);else draftTake(q,i)}}
+/* 占領した土地を手放す */
+// 戦争が終わるとき、コンピューターの国が占領地のうち治める値打ちのない所を選ぶ。[[地域,返す国]]。自国(S.me)の占領地には口を出さない
+// W:占領している国々 L:占領された国々。戻す先は、最後に講和で決まった持ち主(own0)
+const landDrop=(W,L)=>{const X=new Set(L),out=[];for(const w of new Set(W)){if(w===S.me||!S.N[w].al)continue;const C=regs(w).filter(i=>{const z=S.own0[i];return X.has(z)&&z!==w&&M[i].g!==w&&S.N[z].al&&!war(w,z)});if(!C.length)continue;const K=new Set(landWant(w,C));for(const i of C)if(!K.has(i))out.push([i,S.own0[i]])}return out};
+// 全土を占領された国 o。占領した国々が値打ちのない土地を手放せば、降伏したものとして、その土地で国が続く。続くなら true
+function standLast(o,n){if(o===S.me||n===S.me||!war(n,o))return false;const E=enemies(o),keep=[];for(const w of E){if(w===S.me)continue;const C=regs(w).filter(i=>S.own0[i]===o&&M[i].g!==w);if(!C.length)continue;const K=new Set(landWant(w,C));for(const i of C)if(!K.has(i))keep.push([i,o])}
+ const rest=keep.filter(([i])=>regs(S.R[i].o).length>1);if(!rest.length)return false;const x=S.N[o];wearWin(n,o,WEAR.end.fall);log(`${nm(o)}が${nm(n)}に降伏した`,1,[o,n]);giveBack(keep);const L=regs(o);x.cap=newCap(o,L.slice());
+ x.vs=null;x.su=S.t;warOver(o,`${nm(n)}に降伏`);unlink(o,`${nm(o)}の降伏により`);for(const z of E)S.nap[K(o,z)]=S.t+SUR.nap;tension(.4);settle(o);x.pk=1;x.v=L.reduce((a,i)=>a+value(i),0);log(`${nm(o)}は、${L.length}地域を領土として、国を保った`,1,[o,n]);vc={};return true}
 function capitulate(n){const P=merits(n);if(P.length)return carveUp(n,P);const sc={};for(let i=0;i<M.length;i++)if(S.own0[i]===n&&S.R[i].o!==n&&war(S.R[i].o,n))sc[S.R[i].o]=(sc[S.R[i].o]||0)+value(i);
  for(const e of enemies(n))sc[e]=(sc[e]||0)+S.N[e].v*.12;let w=Object.keys(sc).sort((a,b)=>sc[b]-sc[a])[0]||enemies(n).sort((a,b)=>S.N[b].v-S.N[a].v)[0];if(!w)return;if(S.N[w].vs&&S.N[S.N[w].vs].al)w=S.N[w].vs;
  log(`${nm(n)}が${nm(w)}に降伏した`,1,[n,w]);
@@ -1070,6 +1116,7 @@ function carveUp(n,P){const w=P[0][0],x=S.N[n],E=enemies(n),{L,back}=carve(n,P),
  log(`${nm(n)}が${nm(w)}に降伏した`,1,[n,w]);for(const z in bc)log(`${nm(n)}に占領されていた${bc[z]}地域が、もとの国の${nm(z)}に戻った`,1,[n,w,z]);
  for(const i of regs(n))disarm(i);x.vs=null;x.su=S.t;warOver(n,`${nm(w)}に降伏`);unlink(n,`${nm(n)}の降伏により`);for(const z of E)S.nap[K(n,z)]=S.t+SUR.nap;tension(Math.min(2,.4+(V0[n]||0)/4));
  for(const[i,z]of back){disarm(i);own(S.R[i],z);if(i===CAP0[z]){S.N[z].cl=0;S.N[z].cap=i}}
+ giveBack(landDrop(E,[n])); // コンピューターの国は、戦争中に占領した土地も、治める値打ちのない所は手放す
  if(ask)S.dq.push(q);else draftEnd(q)}
 // 取り合いの結果を記録する。rest:降伏した国に残った地域の数。自国も戦っていて、貢献した国が2つ以上あるか地域が残れば、結果を S.dv=[{n,t,L:[[国,割合,ポイント,地域の数,経済力,残りのポイント]],b:[[国,戻った地域の数]],rest}] に入れ、画面が見せたら消す
 function carveDone(q,rest){const n=q.n,w=q.P[0][0],cnt={},V={};for(const[i,z]of q.to){cnt[z]=(cnt[z]||0)+1;V[z]=(V[z]||0)+value(i)}
@@ -1634,12 +1681,13 @@ function peace(a,b,T){const{W,mine,A,B}=sides(a,b);wearPeace(a,b,A,B,T);const bk
  freeAll(p=>A.includes(p.by)&&B.includes(p.o)||B.includes(p.by)&&A.includes(p.o),`${nm(a)}と${nm(b)}の講和により`);
  if(T){for(const i of T.take)cede(i,a);for(const i of T.give)cede(i,b);for(const[z,c]of due)S.due.push({f:los,to:z,c:c/DUEN,k:DUEN})}
  const bt=giveBack(bk);if(my&&bt.length)(my.x=my.x||[]).push(...bt);
+ bt.push(...giveBack([...landDrop(A,B),...landDrop(B,A)]));
  for(const n of[...A,...B])if(!enemies(n).length)settle(n);tension(-3);log(`${nm(a)}と${nm(b)}が講和した。${x.map(l=>l+'。').join('')}${bt.length?'ほかの':''}占領した地域はそのまま領土になる`,1,[a,b]);
  if(!W)return void sideTrim();const k=BK(...W),L=mine&&sideN(W.find(w=>w!==mine));if(k in S.bw){delete S.bw[k];S.bh[k]=20;if(!S.ww||S.ww.k!==k)log(`${W[0].n}と${W[1].n}の大戦が終わった`,1,[...W[0].m,...W[1].m])}
  sideTrim();if(mine&&L.flatMap(camp).some(e=>war(e,S.me)))S.of.push({f:mine.h,ty:'bpeace',L})}
 // 加盟せずに参戦した自国が、投票で決まった大戦の講和に加わる。L:相手の側の国
 function followPeace(L,f){const A=camp(S.me),B=L.flatMap(camp).filter(e=>S.N[e].al),bk=[...owedBy(A,B),...owedBy(B,A)];let c=0;for(const p of A)for(const q of B){const k=K(p,q);if(!(k in S.war))continue;c++;endWar(k,'大戦の講和により');S.nap[k]=S.t+12;addRel(p,q,10);if(p===S.me)warOver(q,'講和')}
- if(!c)return;freeAll(p=>A.includes(p.by)&&B.includes(p.o)||B.includes(p.by)&&A.includes(p.o),'大戦の講和により');giveBack(bk);for(const n of[...A,...B])if(!enemies(n).length)settle(n);log(`${nm(S.me)}も${nm(f)}のまとめた講和に加わった`,1,[S.me,f])}
+ if(!c)return;freeAll(p=>A.includes(p.by)&&B.includes(p.o)||B.includes(p.by)&&A.includes(p.o),'大戦の講和により');giveBack(bk);giveBack([...landDrop(A,B),...landDrop(B,A)]);for(const n of[...A,...B])if(!enemies(n).length)settle(n);log(`${nm(S.me)}も${nm(f)}のまとめた講和に加わった`,1,[S.me,f])}
 // 講和後は今の領土を基準にする
 function settle(n){for(let i=0;i<M.length;i++)if(S.own0[i]===n&&S.R[i].o!==n&&!war(S.R[i].o,n))S.own0[i]=S.R[i].o;for(const i of regs(n))S.own0[i]=n;S.N[n].cl=0}
 function act(ty,a,b,cls){const z=act0(ty,a,b,cls);recall();return z}
@@ -1657,7 +1705,7 @@ function agree(ty,a,b,cls){const k=K(a,b);if(ty==='trade'){S.tr[k]=1;addRel(a,b,
  if(ty==='call')for(const e of enemies(a))if(!war(b,e)&&!friend(b,e)){setWar(b,e);for(const v of vassals(b))setWar(v,e);log(`${nm(b)}が${nm(a)}側で参戦した`,1,[a,b])}
  if(ty==='buy')gain(a,cls);if(ty==='peace')peace(a,b);
  if(ty==='vassal'){wearWin(a,b,WEAR.end.fall);blocOut(b,member(b)?`${nm(b)}が${member(b).n}から外れた`:'',true);delete S.bj[b];const y=S.N[b],V=[b,...vassals(b)];for(const v of vassals(b))S.N[v].vs=a;for(const T of[S.al,S.nap])for(const q in T)if(other(q,b))delete T[q];const E=V.flatMap(v=>enemies(v).map(e=>[v,e])),F=[...new Set(E.map(x=>x[1]))],bk=[...owedBy(V,F),...owedBy(F,V)]; // b の属国も、b と一緒に a の属国になる
-  for(const[v,e]of E)endWar(K(v,e),`${nm(b)}が属国になり`);for(const v of V)warOver(v,`${nm(a)}の属国に`);y.vs=a;y.vt=S.t;giveBack(bk);for(const v of V)if(!enemies(v).length)settle(v);
+  for(const[v,e]of E)endWar(K(v,e),`${nm(b)}が属国になり`);for(const v of V)warOver(v,`${nm(a)}の属国に`);y.vs=a;y.vt=S.t;giveBack(bk);giveBack([...landDrop(V,F),...landDrop(F,V)]);for(const v of V)if(!enemies(v).length)settle(v);
   freeAll(p=>p.by===a&&p.o===b||p.by===b&&p.o===a||E.some(([v,e])=>p.by===v&&p.o===e||p.by===e&&p.o===v),`${nm(b)}が属国になり`);addRel(a,b,20);for(const e of enemies(a))setWar(b,e);log(`${nm(b)}が${nm(a)}の属国になった`,1,[a,b])}
  if(ty==='annex'){DM.merge(a,b);for(const i of regs(b)){const r=S.R[i],w=r.w;if(native(i))r.od=r.dr; // 兵ごと引き継ぐので、集め済みの人数も引き継ぐ
   own(r,a);r.w=w;r.fm=r.m}for(const f of S.mv)if(f.n===b)f.n=a;for(const g of S.gs.filter(g=>g.n===b)){S.gs=S.gs.filter(q=>q!==g);add(box(g.i,a),g,true)}for(const g of gens(b).sort((p,q)=>q.lv-p.lv))if(used(a)<slots(a))S.G[a].push(g);S.N[b].al=0;S.N[b].vs=null;warOver(b,`${nm(a)}に併合`);unlink(b);log(`${nm(a)}が${nm(b)}を併合した`,1,[a,b])}}
@@ -1705,7 +1753,8 @@ function fitTerms(a,b,T){const t=cedable(a,b),g=cedable(b,a),take=T.take.filter(
 const vsNo=(a,b,v)=>{const[l,w]=v>0?[b,a]:[a,b];return S.N[l].vs?'すでに他国の属国':S.N[w].vs?`${nm(w)}が他国の属国`:''};
 const r10d=x=>Math.max(0,Math.floor(x/10)*10);
 // a が b に求める条件を、b にとっての重さが sum 点に収まるように組む。もとは a の領土だった地域と価値の高い地域から L のうち max か所まで選び、残りを賠償金にする
-function askTerms(a,b,sum,{L=cedable(a,b),max=2,g=Infinity}={}){const T=noTerms(),all=Math.max(0,sum);let left=all;for(const i of L.slice().sort((x,y)=>claim(a,y)-claim(a,x)||value(y)-value(x))){if(T.take.length>=max)break;const c=takePts(a,b,[...T.take,i]);if(c<=all){T.take.push(i);left=all-c}}
+// コンピューターの国 a は、治める値打ちのない地域を求めず、その分を賠償金に回す
+function askTerms(a,b,sum,{L=a===S.me?cedable(a,b):landWant(a,cedable(a,b)),max=2,g=Infinity}={}){const T=noTerms(),all=Math.max(0,sum);let left=all;for(const i of L.slice().sort((x,y)=>claim(a,y)-claim(a,x)||value(y)-value(x))){if(T.take.length>=max)break;const c=takePts(a,b,[...T.take,i]);if(c<=all){T.take.push(i);left=all-c}}
  T.g=r10d(Math.min(g,dueMax(b),left/110*DUEN*income(b).base));return T}
 // a が b に need 点以上を差し出す条件を組む。b のもとの領土、賠償金、ほかの地域の順に使う。足りなければ null
 function yieldTerms(a,b,need){const T=noTerms();let left=need;const L=cedable(b,a),put=f=>{for(const i of L)if(left>0&&T.give.length<4&&f(i)&&!T.give.includes(i)){T.give.push(i);left-=giftPts(a,b,i)}};
@@ -1964,5 +2013,5 @@ const load=o=>{if(o&&o.v===2&&Array.isArray(o.R)&&o.R.length===OLDN&&OLDN<M.leng
  bigFold();return S};
 Object.defineProperty(WU,'S',{get:()=>S});
 Object.assign(WU,{PREP,prepOf,preps,proclaim,callOff,prepStep,shame});
-Object.assign(WU,{firstBig,stakes,wwWhy,follow,STAKE,foesL,bigWay,bigFold,takeSide,netPt,MARCH,rebG,march,marchTo,marchOk,marchFrom,marchHold,wearFx,wearLv,wearStep,wearNow,wearLeft,wearWant,wearHit,wearWin,wearFill,wearNews,lawLeft,demoStat,demoType,aheadMen,manRate,manShort,manSpent,lawAge,mobRate,manAt,manpower,manLeft,ageReq,ageWait,ageNo,setAge,agePlan,crisis,birthMul,popFx,SDEV,devEco,devRate,devPlan,ageEff,demoSync,demoClose,demoRow,manEnd,captive,OVER,DEV,devLv,popRate,worldV,hitBusy,burden,over,FUND,incCan,incList,incWho,incSum,incNo,incite,study,rvOf,rvLv,rvNo,rvPath,rvPlan,reserve,unreserve,SIDES,bigKeys,bigPair,toll,setWar,sideAx,sideNm,sideMap,PATR,invaded,defends,native,firstNet,COND,AID,aidBase,aidGain,landPt,merit,merits,carve,landW,landCost,landDeal,draftGuess,draftNew,draftCan,draftTurn,draftBest,draftNear,draftTake,draftStop,draftRun,draftEnd,draftFlush,flow,upkeep,disbandNo,disband,cutFrom,cutMen,disbandAll,TEN,tenBase,tenStep,REB,alien,rebNeed,rebRisk,rebLeft,rebWar,rise,riseAll,revive,rebelStep,rebels,quellNeed,quellPlan,quell,POST,garrison,spare,refill,train,nowOn,labSpd,tTime,tLeft,laneOf,inLane,hitKm,seeL,heal,alarms,watch,readyStep,muster,RDY,seaTurns,onLand,HIT,EYE,fleetAt,isOpen,seaKm:()=>legKm(S.me),seaName,seaNo,seaPlan,seaReach,seaFoes,seaGo,seaPort,seaSrc,seaStrike,seaCut,kmTo,fleetSeen,fleets,hunters,huntCost,huntOdds,huntNo,hunt,aiHunt,sail,landing,homeKm,farX,coast,crosses,lands,landSrc,farCut,LANDN,aiAttackG,moveSplit,BLOC,WW,sideOf,sameSide,sideN,wwShare,joiners,sideOk,joinSide,warJoin,wwWill,wwStep,wwName,FORM,form,formTop,formX,formStep,warName,urgeP,foeB,blocOf,sameBloc,member,mates,backers,blocId,blocNames,blocNew,blocJoin,blocOut,blocEnd,blocStep,rupture,quarrel,cracks,heat,addHeat,bigWar,inBigWar,bond,pull,blocCost,founders,blocNo,blocAct,joinP,inviteP,OPMAX,OPPIN,OPMIN,OPBAD,opAt,opNow,opSrc,opMen,opPlan,opNo,opChance,opWhen,opJoin,opAsk,opCancel,opStep,opPart,opDue,opTake,backTo,owed,missed,owedText,heldBack,heldText,allyHome,standing,favor,followPeace,team,wish,ballot,passed,yeas,voteOn,settleBy,VOTE,majors,fallen,wwLost,wwHold,opInvite,locked,enter,BASEK,baseCap,baseRoom,growCost,growNo,baseGrow,BASEN,BASEX,baseAt,bases,baseOf,baseRent,baseFair,baseNo,baseP,baseTalk,baseAsk,baseDeal,baseClose,baseBid,baseStep,pact,pass,hosts,abroad,guests,troop,recall,seenG,PMON,pleft,passFair,passUse,passNo,passP,passTalk,passAsk,passOpen,passDeal,SEE,sight,seen,clear,est,DUEN,DUEMAX,PTRY,noTerms,flip,isDemand,isYield,dueMax,claim,cedable,warEdge,talkEdge,termPts,peaceP,fitTerms,vsNo,askTerms,yieldTerms,aiTerms,counter,talk,openTalk,sameTerms,propose,conclude,cede,termText,warCost,built,SPCD,SPLUCK,spReady,spOf,TACS,TACP,versus,lvl,bslots,bcost,canRaise,raise,raze,BMAX,care,healing,wounded,TERM,partners,coRegs,coChance,coCost,coAsk,coSrc,aiders,aidSrc,aidMen,AIDSEA,RESP,RESN,ownSrc,aidPart,staying,aidCost,threat,aidChance,aidAsk,pledge,agg,M,ID,HOME,CAP0,CODES,ACT,newGame,load,rel,war,ally,nap,trade,friend,enemies,allies,vassals,alive,regs,nb,isSea,year,month,nm,resist,value,income,tCost,SKS,CIVS,has,opened,kitOf,learn,learnNo,teach,skf,atP,dfP,might,legKm,seaT,quota,draft,draftAll,draftCost,occupied,OCC,lawReq,setLaw,fort,fortCost,develop,devCost,strength,power,sim,movable,take,gather,strikeCost,strikeBase,forecast,attack,surrender,surrenderParts,capitulate,reach,move,arrive,turns,dist,overseas,marching,men,chance,price,can,act,answer,declare,peace,turnSteps,endTurn,refresh,check,fmt,aiAttack,aiMove,aiEcon,addRel,capture,GSLOT,LVX,gens,gname,ready,slots,genAt,guardOf,genMod,streak,STK,CATCH,FREE,KILL,used,jail,lost,prisoner,enlist,release,execute,worth,deal,dealP,haggle,dealStep,fund,TALKS,swaps,swap,genRisk,genMove,genBest,hire,recruit,scout,coal,coalLim,infl,coalStep,coalLeave,menace,coalWant,coalNo,coalJoin,genArrive,goals,goalAdd,goalReady,goalDone,movePlan,moveFee,moveUnit,MVF,defNeed});
+Object.assign(WU,{KEEP,keepFree,keepNo,capKm,keepDist,keepBase,keepMul,keepCost,keepSum,keepLeft,landInc,realm,realmAdd,landPlan,landWorth,landPick,landWant,landDrop,draftAi,draftRealm,firstBig,stakes,wwWhy,follow,STAKE,foesL,bigWay,bigFold,takeSide,netPt,MARCH,rebG,march,marchTo,marchOk,marchFrom,marchHold,wearFx,wearLv,wearStep,wearNow,wearLeft,wearWant,wearHit,wearWin,wearFill,wearNews,lawLeft,demoStat,demoType,aheadMen,manRate,manShort,manSpent,lawAge,mobRate,manAt,manpower,manLeft,ageReq,ageWait,ageNo,setAge,agePlan,crisis,birthMul,popFx,SDEV,devEco,devRate,devPlan,ageEff,demoSync,demoClose,demoRow,manEnd,captive,OVER,DEV,devLv,popRate,worldV,hitBusy,burden,over,FUND,incCan,incList,incWho,incSum,incNo,incite,study,rvOf,rvLv,rvNo,rvPath,rvPlan,reserve,unreserve,SIDES,bigKeys,bigPair,toll,setWar,sideAx,sideNm,sideMap,PATR,invaded,defends,native,firstNet,COND,AID,aidBase,aidGain,landPt,merit,merits,carve,landW,landCost,landDeal,draftGuess,draftNew,draftCan,draftTurn,draftBest,draftNear,draftTake,draftStop,draftRun,draftEnd,draftFlush,flow,upkeep,disbandNo,disband,cutFrom,cutMen,disbandAll,TEN,tenBase,tenStep,REB,alien,rebNeed,rebRisk,rebLeft,rebWar,rise,riseAll,revive,rebelStep,rebels,quellNeed,quellPlan,quell,POST,garrison,spare,refill,train,nowOn,labSpd,tTime,tLeft,laneOf,inLane,hitKm,seeL,heal,alarms,watch,readyStep,muster,RDY,seaTurns,onLand,HIT,EYE,fleetAt,isOpen,seaKm:()=>legKm(S.me),seaName,seaNo,seaPlan,seaReach,seaFoes,seaGo,seaPort,seaSrc,seaStrike,seaCut,kmTo,fleetSeen,fleets,hunters,huntCost,huntOdds,huntNo,hunt,aiHunt,sail,landing,homeKm,farX,coast,crosses,lands,landSrc,farCut,LANDN,aiAttackG,moveSplit,BLOC,WW,sideOf,sameSide,sideN,wwShare,joiners,sideOk,joinSide,warJoin,wwWill,wwStep,wwName,FORM,form,formTop,formX,formStep,warName,urgeP,foeB,blocOf,sameBloc,member,mates,backers,blocId,blocNames,blocNew,blocJoin,blocOut,blocEnd,blocStep,rupture,quarrel,cracks,heat,addHeat,bigWar,inBigWar,bond,pull,blocCost,founders,blocNo,blocAct,joinP,inviteP,OPMAX,OPPIN,OPMIN,OPBAD,opAt,opNow,opSrc,opMen,opPlan,opNo,opChance,opWhen,opJoin,opAsk,opCancel,opStep,opPart,opDue,opTake,backTo,owed,missed,owedText,heldBack,heldText,allyHome,standing,favor,followPeace,team,wish,ballot,passed,yeas,voteOn,settleBy,VOTE,majors,fallen,wwLost,wwHold,opInvite,locked,enter,BASEK,baseCap,baseRoom,growCost,growNo,baseGrow,BASEN,BASEX,baseAt,bases,baseOf,baseRent,baseFair,baseNo,baseP,baseTalk,baseAsk,baseDeal,baseClose,baseBid,baseStep,pact,pass,hosts,abroad,guests,troop,recall,seenG,PMON,pleft,passFair,passUse,passNo,passP,passTalk,passAsk,passOpen,passDeal,SEE,sight,seen,clear,est,DUEN,DUEMAX,PTRY,noTerms,flip,isDemand,isYield,dueMax,claim,cedable,warEdge,talkEdge,termPts,peaceP,fitTerms,vsNo,askTerms,yieldTerms,aiTerms,counter,talk,openTalk,sameTerms,propose,conclude,cede,termText,warCost,built,SPCD,SPLUCK,spReady,spOf,TACS,TACP,versus,lvl,bslots,bcost,canRaise,raise,raze,BMAX,care,healing,wounded,TERM,partners,coRegs,coChance,coCost,coAsk,coSrc,aiders,aidSrc,aidMen,AIDSEA,RESP,RESN,ownSrc,aidPart,staying,aidCost,threat,aidChance,aidAsk,pledge,agg,M,ID,HOME,CAP0,CODES,ACT,newGame,load,rel,war,ally,nap,trade,friend,enemies,allies,vassals,alive,regs,nb,isSea,year,month,nm,resist,value,income,tCost,SKS,CIVS,has,opened,kitOf,learn,learnNo,teach,skf,atP,dfP,might,legKm,seaT,quota,draft,draftAll,draftCost,occupied,OCC,lawReq,setLaw,fort,fortCost,develop,devCost,strength,power,sim,movable,take,gather,strikeCost,strikeBase,forecast,attack,surrender,surrenderParts,capitulate,reach,move,arrive,turns,dist,overseas,marching,men,chance,price,can,act,answer,declare,peace,turnSteps,endTurn,refresh,check,fmt,aiAttack,aiMove,aiEcon,addRel,capture,GSLOT,LVX,gens,gname,ready,slots,genAt,guardOf,genMod,streak,STK,CATCH,FREE,KILL,used,jail,lost,prisoner,enlist,release,execute,worth,deal,dealP,haggle,dealStep,fund,TALKS,swaps,swap,genRisk,genMove,genBest,hire,recruit,scout,coal,coalLim,infl,coalStep,coalLeave,menace,coalWant,coalNo,coalJoin,genArrive,goals,goalAdd,goalReady,goalDone,movePlan,moveFee,moveUnit,MVF,defNeed});
 })(globalThis);
