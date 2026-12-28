@@ -10,8 +10,9 @@ function stats(r){const o={},W=r.wars,end=W.filter(w=>w[3]!==null),yr=r.T/12,s=(
  const S=r.spells,L=S.filter(x=>x[4]>0),lost=L.reduce((a,x)=>a+x[4],0);s('⑤ 1つの戦争で動く領土(地域)',lost/end.length);
  for(const[a,b]of[[0,10],[10,20],[20,30],[30,50]]){const e=end.filter(w=>w[3]>=a*12&&w[3]<b*12).length;o[`　うち${a}〜${b}年目`]=e?L.filter(x=>x[2]>=a*12&&x[2]<b*12).reduce((p,x)=>p+x[4],0)/e:NaN}
  s('⑥ 敗戦国が1回に失う領土(%)',mean(L.map(x=>x[4]/x[3]*100)));s('⑦ 領土の50%以上を失った敗戦(回)',L.filter(x=>x[4]/x[3]>=.5).length);s('　敗戦のうちの割合(%)',L.filter(x=>x[4]/x[3]>=.5).length/L.length*100);
+ const H=S.filter(x=>x[7]&&x[8]>0),Hh=H.filter(x=>x[8]/x[7]>=.5).length;s('⑦の2 初期領土の50%以上を失った敗戦(回)',Hh);for(const[a,b]of[[0,10],[10,20],[20,30],[30,50]])s(`　初期領土の50%以上、${a}〜${b}年目(回)`,H.filter(x=>x[8]/x[7]>=.5&&x[2]>=a*12&&(x[2]<b*12||b===50)).length);s('　初期領土を失った敗戦のうちの割合(%)',Hh/H.length*100);s('　1つの戦争あたり(回)',Hh/end.length);
  s('⑧ 滅亡・降伏で消えた国(のべ)',r.deaths.length);s('　うち最初の10年',r.deaths.filter(x=>x[1]<=120).length);
- for(const p of r.snaps){const y=p.t/12+'年後',g=(k,v)=>s(`${k} ${y}`,v);g('⑨ 残っている国',p.alive);g('⑩ 最大の国の地域',p.max);g('　世界の領土に占める割合(%)',p.share*100);g('⑪ 飛び地の地域',p.ex);g('　もと他国の領土のうちの割合(%)',p.lk?p.ex/p.lk*100:0);g('⑫ 赤字の国(%)',p.def*100);g('⑬ 1国あたりの兵(万人)',p.men/1e4);g('　世界の兵の合計(万人)',p.menT/1e4);g('　1国あたりの毎月の領土維持費',p.terr)}
+ for(const p of r.snaps){const y=p.t/12+'年後',g=(k,v)=>s(`${k} ${y}`,v);g('⑨ 残っている国',p.alive);g('⑩ 最大の国の地域',p.max);g('　世界の領土に占める割合(%)',p.share*100);g('⑪ 飛び地の地域',p.ex);g('　もと他国の領土のうちの割合(%)',p.lk?p.ex/p.lk*100:0);g('⑫ 赤字の国(%)',p.def*100);g('⑬ 1国あたりの兵(万人)',p.men/1e4);g('　兵の中央値(万人)',p.menM/1e4);g('　世界の兵の合計(万人)',p.menT/1e4);g('　人口に対する兵(%)',p.menR);g('　世界の毎月の収入',p.inc);g('　1国あたりの毎月の領土維持費',p.terr)}
  s('⑭ 大国(経済力20位まで)の宣戦',W.filter(w=>r.cls[w[0]]==='big').length);s('　中位(80位まで)の宣戦',W.filter(w=>r.cls[w[0]]==='mid').length);s('　小国の宣戦',W.filter(w=>r.cls[w[0]]==='small').length);s('　島国の宣戦',W.filter(w=>r.isl[w[0]]).length);
  return o}
 const read=d=>{const o={};for(const f of fs.readdirSync(d))if(f.endsWith('.json'))o[+f.slice(0,-5)]=stats(JSON.parse(fs.readFileSync(path.join(d,f))));return o};
