@@ -124,7 +124,7 @@ input[type=range]::-moz-range-thumb{width:26px;height:34px;border:0;border-radiu
 .srow{display:flex;align-items:center;gap:8px;margin:6px 0}.srow .src{margin:0;flex:1}.pct{width:44px;text-align:center;flex:none}.aidq{gap:10px;margin-bottom:10px}.aidq input{flex:1;width:0}.srow input[type=number]{width:112px}
 /* 押すと開く詳しい情報 */
 .fold{border-bottom:1px solid var(--line)}.fold>summary{display:flex;align-items:center;gap:10px;min-height:48px;padding:4px 0;font-weight:700;cursor:pointer;list-style:none;touch-action:manipulation}.fold>summary::-webkit-details-marker{display:none}.fold>summary>:nth-last-child(1){margin-left:auto}.fold>summary>span:only-child,.fold>summary>.fcs+span{margin-left:0;flex:1}
-.fold>summary::after{content:"";width:9px;height:9px;margin:-5px 4px 0 2px;border:solid var(--dim);border-width:0 2px 2px 0;transform:rotate(45deg);flex:none;transition:transform .15s}.fold[open]>summary::after{transform:rotate(225deg);margin-top:5px}.fold>div{padding-bottom:10px}.fold small{display:block;font-weight:500;font-size:13px;color:var(--dim);line-height:1.4}
+.fold>summary::after{content:"";width:9px;height:9px;margin:-5px 4px 0 2px;border:solid var(--dim);border-width:0 2px 2px 0;transform:rotate(45deg);flex:none;transition:transform .15s}.fold[open]>summary::after{transform:rotate(225deg);margin-top:5px}.fold>div{padding-bottom:10px}.fold small{display:block;font-weight:500;font-size:13px;color:var(--dim);line-height:1.4}.fold .btn small{color:inherit}
 /* 案内。紙にはさんだ付箋 */
 .tip{display:flex;align-items:center;gap:6px;background:#efe2a6;color:#22251f;--focus:#22251f;--panel3:#d9c87c;padding:4px 0 4px 10px;margin:8px 0;font-size:14px;line-height:1.5}.tip>span{flex:1}.tip .x{margin:0}
 /* 知らせ。.alarm=危険 .patr=祖国防衛 .ntc=国勢の注意事項(押すと、対応できる画面へ) */

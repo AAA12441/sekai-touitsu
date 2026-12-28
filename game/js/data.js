@@ -105,5 +105,8 @@ const TAC={rush:{n:'突撃',beat:'fire',win:'一気に間合いを詰め、砲�
 //  min:見込みの利益が、収入のこの割合を超えるときだけ取る。-.1 なら、収入の1割までの赤字は受け入れる(国全体の収支が赤字になるときは取らない) guard:反乱を抑える守備兵の維持費のうち、見込みから割り引く割合。反乱の危険は2年で消えるので、全部は引かない
 //  near:首都から近い土地(near[0] km まで)と edge:自国の領土に囲まれている度合いで、戦略上の価値として足す、収入に対する割合 far:選ぶ順番で、遠い土地を後回しにする距離(km)
 const KEEP={k:1,flat:1.2,eco:.18,pow:.85,pop:.12,lv:.3,km:[[500,1],[750,1.2],[1500,1.5],[2500,1.8],[4000,2.3],[6000,3],[9000,4],[10000,5]],end:360,ease:1,ai:{min:-.1,guard:.5,near:[500,.1],edge:.2,far:1500}};
-Object.assign(WU,{KEEP,TAC,BLD,NAT:N,POPS:POP,NAVY,SK,SKB,SKE,SKM,skillsAt,TERR,LAW,AGEL,AGEB,DEMOC,POL,WEAR,CIV});
+// 遷都。cost:費用(毎月の地域からの収入の何か月分か) min:費用の下限 t:準備の月数 cool:次に移せるまでの月数 back:取りやめたときに戻る資金の割合
+// ai:コンピューターの国の判断。mo:費用が手持ちのこの割合までなら移す val:移す先に要る経済力(いまの首都との比)[戦争で逃がすとき,平和なとき] min:節約が収入のこの割合より大きいとき pay:節約の何か月分で費用を取り戻せるか n:見比べる地域の数
+const MOVEC={cost:3,min:60,t:3,cool:60,back:.5,ai:{mo:.6,val:[.1,.3],min:.03,pay:180,n:12}};
+Object.assign(WU,{MOVEC,KEEP,TAC,BLD,NAT:N,POPS:POP,NAVY,SK,SKB,SKE,SKM,skillsAt,TERR,LAW,AGEL,AGEB,DEMOC,POL,WEAR,CIV});
 })(globalThis);
