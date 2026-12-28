@@ -15,7 +15,7 @@ const lakes=D.lakes.map(poly),decor=D.decor.map(([i,L])=>[i,L.map(poly)]),dot=M.
 const V={x:10,y:-40,z:3,mode:0,sel:-1,tg:null,src:null,pk:null,to:null,fo:null,nx:null,at:null,sf:null,sp:null,sl:0,cr:null,ui:[],ready:false};let fl=[],W=0,H=0,dp=1,base=null,dirty=true,raf=0,idle=0,moving=false;
 // 地図は360度で一周する。turn:横の差を、近いほうの向き(-180〜180)に直す
 const turn=d=>d-Math.round(d/360)*360,xl=Math.min(...abox.map(b=>b[0])),xr=Math.max(...abox.map(b=>b[2]));
-const MODES=['国別','友好','人口','視界','陣営','大戦'],SCOL=['#b03a2a','#2f6ea8'],BCOL=['#3f6f9b','#a8442e','#5d8442','#7d5a94','#c08a2e']; // BCOL:陣営の色 SCOL:大戦の枢軸国と同盟国の色
+const MODES=['国別','友好','人口','視界','陣営','大戦','政治体制','国家方針'],SCOL=['#b03a2a','#2f6ea8'],BCOL=['#3f6f9b','#a8442e','#5d8442','#7d5a94','#c08a2e']; // BCOL:陣営の色 SCOL:大戦の枢軸国と同盟国の色
 const COL={me:'#c79a45',foe:'#a93222',fr:'#4d7a99',mid:'#b9b292',good:'#5b8a55',bad:'#b06a3a',few:'#c6bf9f',many:'#2f4a3a',see:'#9aa67c',hid:'#41463d',lone:'#e8d48a',other:'#8d7a9c'};
 // 反乱軍のいる地域は、反乱軍の色に塗り替える。人口と視界の表示では、もとの意味が分からなくなるので塗り替えない
 const REBC='#6f4585',rebOn=()=>V.mode!==2&&V.mode!==3;
@@ -24,12 +24,15 @@ const REBC='#6f4585',rebOn=()=>V.mode!==2&&V.mode!==3;
 let sm=null;const sideC=(m,i)=>SCOL[m.ax[i]<0?i:m.ax[i]];
 const sideL=S=>{const m=WU.sideMap();if(!m)return[['いま大戦は起きていない',COL.mid]];const L=m.X.map((b,i)=>[m.ax[i]<0?`${b.n}の側`:`${WU.SIDES[m.ax[i]]}(${m.ax[i]?'宣戦された側':'宣戦した側'})`,sideC(m,i)]);if(m.ax[0]===1)L.reverse();return[...L,...(Object.values(m.of).includes(2)?[['ほかの大戦の国',COL.other]]:[]),...(m.of[S.me]===undefined?[['自国(中立)',COL.lone]]:[]),['中立',COL.mid]]};
 const legend=()=>[...legend0(),...(WU.S&&rebOn()&&WU.S.R.some(r=>r.rb)?[['反乱軍',REBC]]:[])];
-const legend0=()=>{const S=WU.S;return!S||!V.mode?[]:V.mode===5?sideL(S):V.mode===1?[['自国',COL.me],['味方',COL.fr],['交戦中',COL.foe],['仲がよい',COL.good],['ふつう',COL.mid],['仲が悪い',COL.bad]]:V.mode===2?[['人口が多い',COL.many],['中くらい',mix(COL.few,COL.many,.5)],['人口が少ない',COL.few]]:V.mode===3?[['自国',COL.me],['味方',COL.fr],['兵力が見える',COL.see],['見えない',COL.hid]]:[...S.bl.flatMap(b=>[[b.n,BCOL[b.c]],...(WU.joiners(b).length?[['その側の参戦国',mix(BCOL[b.c],'#ffffff',.42)]]:[])]),...(WU.sideOf(S.me)?[]:[['自国',COL.lone]]),['陣営に入っていない',COL.mid]]};
+// 政治体制と、政権の方針の色分け。いまある色だけを説明に出す
+const polC=o=>{const S=WU.S;if(o===S.me)return COL.me;const c=WU.pol.C(o);return!c||!WU.pol.on(o)?COL.mid:V.mode===6?WU.REG[c.r].c:WU.IDEO[WU.pol.typeOf(c)].c},polL=S=>{const L=WU.alive().filter(n=>WU.pol.on(n)).map(n=>WU.pol.C(n));return[['自国',COL.me],...(V.mode===6?Object.keys(WU.REG).filter(k=>L.some(c=>c.r===k)).map(k=>[WU.REG[k].n,WU.REG[k].c]):WU.IDEO.map((x,i)=>[x.s,x.c,i]).filter(x=>L.some(c=>WU.pol.typeOf(c)===x[2])))]};
+const legend0=()=>{const S=WU.S;return!S||!V.mode?[]:V.mode===5?sideL(S):V.mode>5?polL(S):V.mode===1?[['自国',COL.me],['味方',COL.fr],['交戦中',COL.foe],['仲がよい',COL.good],['ふつう',COL.mid],['仲が悪い',COL.bad]]:V.mode===2?[['人口が多い',COL.many],['中くらい',mix(COL.few,COL.many,.5)],['人口が少ない',COL.few]]:V.mode===3?[['自国',COL.me],['味方',COL.fr],['兵力が見える',COL.see],['見えない',COL.hid]]:[...S.bl.flatMap(b=>[[b.n,BCOL[b.c]],...(WU.joiners(b).length?[['その側の参戦国',mix(BCOL[b.c],'#ffffff',.42)]]:[])]),...(WU.sideOf(S.me)?[]:[['自国',COL.lone]]),['陣営に入っていない',COL.mid]]};
 const mix=(a,b,t)=>{const h=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),p=h(a),q=h(b);return`rgb(${p.map((v,i)=>Math.round(v+(q[i]-v)*t))})`};
 // 国の色は、印刷した地図の調子にそろえるため、少しだけ土色を混ぜて使う
 const natC={},natOf=o=>natC[o]||(natC[o]=mix(WU.NAT[o][2],'#77735c',.2));
 function color(i){const S=WU.S,r=S?S.R[i]:{o:M[i].o,pop:1},o=r.o;if(S&&r.rb&&rebOn())return REBC;if(!S||V.mode===0)return natOf(o);
  if(V.mode===1){if(o===S.me)return COL.me;if(WU.war(o,S.me))return COL.foe;if(WU.friend(o,S.me))return COL.fr;const v=WU.rel(o,S.me);return v>=0?mix(COL.mid,COL.good,Math.min(1,v/70)):mix(COL.mid,COL.bad,Math.min(1,-v/60))}
+ if(V.mode>5)return polC(o);
  if(V.mode===5){const k=sm?sm.of[o]:undefined;return k===undefined?o===S.me?COL.lone:COL.mid:k===2?COL.other:sideC(sm,k)}
  if(V.mode===4){const b=WU.blocOf(o),w=WU.sideOf(o);return w&&w!==b?mix(BCOL[w.c],'#ffffff',.42):b?BCOL[b.c]:o===S.me?COL.lone:COL.mid}
  if(V.mode===3)return o===S.me?COL.me:WU.friend(o,S.me)?COL.fr:WU.seen(S.me,i)?COL.see:COL.hid;

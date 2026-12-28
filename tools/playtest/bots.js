@@ -1,7 +1,7 @@
 // 作戦ごとの自動プレイヤー(調査用)。1回分を最後まで遊び、記録を返す
 // 使い方:const {play}=require('./bots.js');play({s:'A',me:'JPN',dif:1,seed:1,max:400})
 // 他国の強さは、画面で見えるのと同じ W.est と、見込みの W.chance(…,true) だけで判断する
-for (const f of ['map', 'data', 'generals', 'demodata', 'demography', 'engine']) require(`../../game/js/${f}.js`);
+for (const f of ['map', 'data', 'generals', 'demodata', 'demography', 'engine', 'politicsData', 'election', 'politics', 'politicsAI']) require(`../../game/js/${f}.js`);
 const W = WU, S = () => W.S;
 const NAMES = { A: '同盟で進む', B: '陣営で進む', C: '同盟を結ばない', D: '中立で育てる', E: '外交で従わせる', F: '序盤から速攻', G: '同盟を裏切る', H: '初心者', I: '小国をていねいに' };
 

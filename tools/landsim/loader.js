@@ -12,4 +12,4 @@ module.exports=(d,fast=true)=>{const run=(f,s)=>vm.runInThisContext(s??fs.readFi
   rep('const dist=(i,j)=>arc(POS[i],POS[j]);','const DC=new Float64Array(M.length*M.length).fill(-1),dist=(i,j)=>{const k=i*M.length+j;let v=DC[k];if(v<0)v=DC[k]=arc(POS[i],POS[j]);return v};');
  }
  {const a='function declare(a,b,how){';if(s.split(a).length!==2)throw Error('declare');s=s.replace(a,()=>a+'if(WU.hook&&!war(a,b))WU.hook(a,b,how);')}
- run('engine.js',s);return WU};
+ run('engine.js',s);for(const f of['politicsData.js','election.js','politics.js','politicsAI.js'])if(fs.existsSync(d+'/game/js/'+f))run(f);return WU};

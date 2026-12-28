@@ -1,5 +1,5 @@
 // 将軍のポートレートの割り当ての試験。node --test tools/portraits.test.js
-const test=require('node:test'),A=require('node:assert'),fs=require('fs'),path=require('path');for(const f of['map','data','generals','demodata','demography','engine','portraits'])require(`../game/js/${f}.js`);
+const test=require('node:test'),A=require('node:assert'),fs=require('fs'),path=require('path');for(const f of['map','data','generals','demodata','demography','engine','politicsData','election','politics','politicsAI','portraits'])require(`../game/js/${f}.js`);
 const W=WU,ng=(n='JPN')=>W.newGame(n,1,7),areas=n=>W.areasOf(n).sort(),pa=g=>{const id=W.portrait(g.c,g.x);return id&&W.PORTRAITS[id].area};
 const give=(L,n)=>{for(const i of L)W.S.R[i].o=n},land=a=>W.AREA.map((x,i)=>x===a?i:-1).filter(i=>i>=0);
 const bare=()=>{const o=JSON.parse(JSON.stringify(W.S));delete o.gp;return JSON.stringify(o)};
