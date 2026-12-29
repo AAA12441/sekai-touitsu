@@ -218,7 +218,7 @@ function unpack(p){if(p.pk){delete p.pk;for(const n in p.c)openC(p.c[n])}if(!p.t
 // 新しいゲームと、政治のなかった版の保存データに、政治の記録を作る。ゲーム本体の乱数は使わない
 // 架空の政党だった版(v:1)の保存データは、政党と議席だけを実在のものに置き換える。指導者・支持率・安定度・選挙の月・歴代の政権は引き継ぐ
 function renew(){const p=po();p.v=2;for(const n in p.c){const c=p.c[n];if(!isReal(n))continue;if(c.r!==c.r0){if(c.o)c.o=real(n).map(q=>({i:q.i,m:q.m,b:q.b0}));continue}c.P=real(n);seated(n,c);const L=c.L;L.p=c.g[0];c.P[L.p].l=[L.i,L.m,L.b];delete c.E;delete c.ct;aim(n,c)}}
-// 選挙のない国が、選挙のある国として記録された版(v2.18.0まで)の保存データを直す。後継者がないままだと、指導者が退く月に止まる
+// 選挙のない国が、選挙のある国として記録された版(v2.19.1まで)の保存データを直す。後継者がないままだと、指導者が退く月に止まる
 function mend(){const t=S().t;for(const n in po().c){const c=po().c[n];if(mode(n,c))continue;if(c.r==='O'){if(!c.x)c.x=t+60}else{delete c.x;delete c.xp}if(c.H)continue;c.P.forEach(p=>p.s=p.z=0);c.y='single';heir(n,c)}}
 function init(){const s=S();if(s.po&&s.po.v){unpack(s.po);if(s.po.v<2)renew();mend();return}s.po=wrap({v:2,t:s.t,sd:(s.sd^0x5bd1e995)|0,id:1,k:{el:0,ch:0,ld:0,coup:0},n:[],c:{}});for(const n of WU.CODES)if(n!==s.me&&s.N[n].al)start(n,1).y0='st'}
 // 画面とテストに渡す、国の政治のまとめ
