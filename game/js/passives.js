@@ -214,6 +214,10 @@ const NONE=Object.freeze(Object.fromEntries([...Object.keys(EFF).map(k=>[k,0]),[
 function eff(g,c={}){if(!g||!g.pa||!g.pa.length||g.tn)return NONE;const z={...NONE,on:[]};
  for(const id of g.pa){const p=BY[id];if(!p)continue;for(const e of p.effects){let x=1;for(const k of e.when){const v=CND[k].f(c);x*=typeof v==='number'?clamp(v,0,1):v?1:0}if(x>0){z[e.type]+=e.value*x;z.on.push([id,e.type,e.value*x])}}}
  for(const k in EFF)z[k]=Math.min(z[k],CFG.cap[k]);return z}
+// 画面に見せる、この戦いで実際に効いたスキル。z:eff() の値 i:戦いの結果({at:攻め手か,won:勝ったか,…})。条件がそろっても、効く場面がなかった効果(負けたときの追い打ちなど)は除く
+// 返す値:[{id,fx:[[種類,値],…]}]。同じスキルは1つにまとめる
+const USED={power:()=>1,first:()=>1,safe:()=>1,loss:i=>i.lost>0,wound:i=>i.lost>0,sea:i=>i.at&&i.sea,tacLose:i=>i.vs<0,rough:i=>i.at&&i.rough,siege:i=>i.at&&i.fort,wall:i=>!i.at&&i.fort,chase:i=>i.won,take:i=>i.at&&i.won,keep:i=>!i.at&&!i.won,dash:i=>i.took,exp:i=>i.exp,slip:i=>i.real&&!i.won,snare:i=>i.real&&i.won&&i.duel,heal:i=>i.hurt,care:i=>i.care,scout:i=>i.real,spCool:i=>i.sp,spLuck:i=>i.sp,spGuard:i=>i.esp,streak:i=>!i.won&&i.k>1,jam:i=>i.duel&&i.jam};
+function fired(z,i){const M=new Map();for(const[id,k,v]of z.on)if(USED[k](i)){const L=M.get(id)||M.set(id,[]).get(id),e=L.find(e=>e[0]===k);e?e[1]+=v:L.push([k,v])}return[...M].map(([id,fx])=>({id,fx}))}
 // 戦いの状況。F:こちらの部隊 E:相手の部隊 ctx:ctxOf の値 a0,b0:はじめの兵の数(自軍,敵軍) vs:戦術の相性(こちらから見て)
 function scene(F,E,ctx,at,a0,b0,vs){const g=F.gen;if(!g||!g.pa||!g.pa.length)return null;const S=WU.S,co=F.co||[];
  return{at,tac:F.tac,sp:F.sp,vs,esp:E.sp,terr:ctx.terr,fort:ctx.fort,def:ctx.def,sea:ctx.sea,q:b0?a0/b0:99,m:a0,ally:co.some(z=>z.n!==F.n&&z.m>0),aid:co.some(z=>z.n===F.n&&z.m>0),dirs:ctx.dirs||1,duel:!!E.gen,home:ctx.home,cap:ctx.cap,inv:ctx.inv,ret:ctx.ret,k:g.k||0,lv:g.lv,new:ctx.new,wave:ctx.wave,rep:ctx.rep,nw:ctx.nw,wait:!!S&&(g.sp||0)>S.t,tired:!!S&&!!S.N[F.n]&&S.N[F.n].we>=40}}
@@ -282,5 +286,5 @@ function ai(n){const S=WU.S,x=S.N[n],A=CFG.ai;if(n===S.me||!x.al)return;if((S.t+
 // 前の版の保存データに、空のスキル・修行なし・待ちなし・空の図鑑を足す。いまの版にないスキルのIDや、壊れた記録は捨てる
 function fill(o){const v=o.pv=o.pv&&typeof o.pv==='object'?o.pv:{};if(!Number.isFinite(v.sd))v.sd=((o.sd||0)^0x5bd1e995)|0;if(!Number.isFinite(v.k))v.k=0;if(!v.got||typeof v.got!=='object')v.got={};for(const id in v.got)if(!BY[id])delete v.got[id];v.nw=Array.isArray(v.nw)?v.nw.filter(q=>q&&BY[q.p]):[];
  for(const g of[...Object.values(o.G||{}).flat(),...(o.jl||[]).map(p=>p.g)]){g.pa=[...new Set(Array.isArray(g.pa)?g.pa:[])].filter(id=>BY[id]).slice(0,CFG.max);const t=g.tn;g.tn=t&&Number.isFinite(t.t)&&Number.isFinite(t.e)?t:null;g.pq=Array.isArray(g.pq)?g.pq.filter(q=>q&&BY[q.p]&&!g.pa.includes(q.p)):[]}}
-WU.PS={CFG,RAR,RNAME,CAT,CND,EFF,LIST,BY,POOL,NONE,own,rank,eff,scene,soften,draw,learn,forget,pending,accept,decline,seenIt,chance,battle,cost,trainNo,train,abort,left,step,ai,score,worst,fill,mark,full,find,tagX};
+WU.PS={CFG,RAR,RNAME,CAT,CND,EFF,LIST,BY,POOL,NONE,own,rank,eff,fired,USED,scene,soften,draw,learn,forget,pending,accept,decline,seenIt,chance,battle,cost,trainNo,train,abort,left,step,ai,score,worst,fill,mark,full,find,tagX};
 })(globalThis);

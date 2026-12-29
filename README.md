@@ -103,9 +103,14 @@
 
 ## 戦闘の表示
 攻撃すると、地形に合わせたドット絵の戦場で両軍が戦う様子が流れます。兵や車両は、実際の兵数と戦力の減り方に合わせて倒れます。
+- 必殺技は、将軍の名乗り(カットイン)のあと、実際の戦場の上で、電撃戦・集中砲火・包囲殲滅ごとに別の攻撃を見せる。大成功は名乗りも攻撃も大きくなり、両軍が使うと1つの画面でぶつかる
+- その戦いで実際に効いたパッシブスキルだけを、効く場面に合わせて見せる。レア度が高いほど大がかりで、SSRとURの30種類には専用の絵がある。効いたスキルは戦果報告書にもまとめる
+- 演出の豪華さ(豪華・標準・軽量・OFF)と、種類ごとの入り切り、画面の振動、閃光は、「国勢」の「設定・遊び方」で変えられる。端末で「視差効果を減らす」を選んでいれば、揺れ・閃光・拡大を止める
 
 ## 開発
 - 戦闘の絵:兵士・兵器・草木・爆発の点の並びは `game/js/sprites.js`、国や地形の色への塗り替えは `game/js/pixelart.js`、舞台と動きは `game/js/battlescene.js`。`sprites.js` は、背景がマゼンタの元の絵8枚から `node tools/buildsprites.js <元の絵のフォルダ>` で作る(`playwright` が必要)
+- 戦闘と習得の演出:設定・時間の管理・粒・絵の部品は `game/js/battlefx.js`、パッシブスキルは `passivefx.js`、必殺技と1つの戦いの進行は `specialfx.js`、習得は `learnfx.js`。どれも表示だけを受け持ち、効いたスキルは `engine.js` の `attack` が返す `fx`(`passives.js` の `fired`)から、大成功は同じ結果の `tac` から受け取る。演出のくじは専用の列で、ゲームの乱数は使わない。スキルの絵を変えるときは `passivefx.js` の表(N〜SR)か `U`(SSR・UR)を直す
+- 演出の確認:`tools/battlefx-test.html` をブラウザで開くと、将軍・スキル・必殺技・地形などを選んで、本番と同じ演出を再生・停止・こま送りできる(セーブには触れない)。自動の確認は `node --test tools/battlefx.test.js`(渡す情報)と `node tools/battlefx.browser.js [画像の出力先]`(6種類の画面、全スキル、飛ばし、連続再生、コマ数)
 - スキル:名前・効果・費用・つながりは `game/js/data.js` の `SK`、計算は `game/js/engine.js` の「スキル」、画面は `game/js/ui.js` の `skill()`。合計の上限は `SKX`、効く条件は `engine.js` の `SIT`、コンピューターの国の選び方は `aiWant` と `pickRes`。設計の意図と90個の変更前後は `docs/skills/スキル再設計.md`。数値を変えたら `node tools/skillsim.js` で釣り合いを測り直す(1分ほど)
 - パッシブスキル:150種類の定義、抽選・習得・修行・費用・効果の合計・コンピューターの国の判断は `game/js/passives.js` だけにまとめてある。確率・期間・費用・上限・AIの基準は先頭の `CFG` で変えられる。画面は `game/js/passivesView.js`。戦いの計算には `engine.js` の `sim` の1か所でつながり、予測と実際で同じ補正になる。一覧は [パッシブスキル一覧](docs/skills/パッシブスキル一覧.md)(作り直しは `node tools/passivesim.js list`)、釣り合いの測定は `node tools/passivesim.js battle`(ほかに `fee`・`rate`・`ai`)
 - 絵と記号:アイコンの元は `tools/icons.txt`(24マスの点の並び)で、`node tools/buildicons.js` が `game/js/icons.js` と `docs/design/icons.svg` を作る。題字は `tools/buildlogo.js`、紙と鉄の地は `tools/buildtextures.py`、表紙の世界地図と兵器は `tools/buildtitle.js` が `game/assets/` に作る。一覧は `tools/icons.html`
