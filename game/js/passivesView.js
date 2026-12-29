@@ -7,7 +7,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),high=id=>
 const badge=r=>`<i class="pr ${r}">${r}</i>`,bn=id=>`${badge(BY[id].rarity)}<strong>${BY[id].name}</strong>`,name=id=>`「${BY[id].name}」(${BY[id].rarity})`;
 const count=g=>`${PS.own(g).length}/${CFG.max}`;
 // 一覧用の小さな表示。[R][空][空] 1/3
-const mini=g=>`<span class="pmi" role="img" aria-label="パッシブスキル ${PS.own(g).length}個${PS.own(g).length?'。'+PS.own(g).map(id=>BY[id].name+' '+BY[id].rarity).join('、'):''}">${Array.from({length:CFG.max},(_,i)=>g.pa&&g.pa[i]?badge(BY[g.pa[i]].rarity):'<i class="pr no">空</i>').join('')} ${count(g)}</span>`;
+const mini=g=>`<span class="pmi" role="img" aria-label="パッシブスキル ${PS.own(g).length}個${PS.own(g).length?'。'+PS.own(g).map(id=>BY[id].name+' '+BY[id].rarity).join('、'):''}">${Array.from({length:CFG.max},(_,i)=>g.pa&&g.pa[i]?badge(BY[g.pa[i]].rarity):'<i class="pr nil">空</i>').join('')} ${count(g)}</span>`;
 const tnX=g=>g.tn?`修行中 残り${PS.left(g)}か月`:'';
 // 1つのスキルのくわしい表示。b:右上のボタン
 const card=(id,b='',foot='')=>{const p=BY[id];return`<div class="psk ${p.rarity}"><div class="pskh"><span>${bn(id)}<small>${RNAME[p.rarity]}・${CAT[p.category]}</small></span>${b}</div><ul>${p.lines.map(x=>`<li>${x}</li>`).join('')}</ul><div class="lab">発動条件:${p.condition}</div>${foot}</div>`};
@@ -18,10 +18,10 @@ const section=g=>{const L=PS.own(g),Q=g.pq||[],c=PS.cost(me()),no=PS.trainNo(me(
  const tr=g.tn?(()=>{const all=g.tn.e-g.tn.t,k=PS.left(g);return`<div class="kv"><span>修行中</span><b>残り${k}か月</b></div>${WU.psv.bar((all-k)/all*100)}<div class="kv"><span>完了</span><b>${ym(g.tn.e)}</b></div><p class="lab">修行のあいだは、出撃・守りの指揮・移動・必殺技ができず、特性とパッシブスキルも効かない。</p><button class="btn sub w" data-a="tnx" data-v="${g.id}">修行を中断する</button>`})()
   :`<p class="lab">${CFG.months}か月の修行を終えると、パッシブスキルを必ず1つ習得する。どのスキルになるかは選べない。</p><button class="btn sub w" data-a="tn" data-v="${g.id}" ${no?'disabled':''}>修行する<small>${no?(lack?`資金が足りない(資金${fmt(c)}・${CFG.months}か月)`:`${no}なので始められない`):`資金${fmt(c)}・${CFG.months}か月`}</small></button>`;
  return`<h3>パッシブスキル <small>${count(g)}</small></h3><p class="lab">持っているだけで、条件がそろうと自動で効く。必殺技とは別で、使う回数に限りはない。</p>${Q.map(q=>`<button class="row go1 pq" data-a="ppk" data-v="${g.id}|${q.k}"><span></span><span>${bn(q.p)}<small>習得するかを、まだ決めていない</small></span><span class="r">選ぶ</span></button>`).join('')}
- ${L.map(id=>card(id,`<button class="btn sub" data-a="pdel" data-v="${g.id}|${id}" aria-label="${BY[id].name}を忘れる">忘れる</button>`)).join('')}${Array.from({length:CFG.max-L.length},()=>'<div class="psk none"><i class="pr no">空</i>+未習得</div>').join('')}
+ ${L.map(id=>card(id,`<button class="btn sub" data-a="pdel" data-v="${g.id}|${id}" aria-label="${BY[id].name}を忘れる">忘れる</button>`)).join('')}${Array.from({length:CFG.max-L.length},()=>'<div class="psk none"><i class="pr nil">空</i>+未習得</div>').join('')}
  <h3>修行</h3>${tr}`};
 // 他国や捕虜の将軍。見るだけ
-const readOnly=g=>`<h3>パッシブスキル <small>${count(g)}</small></h3>${g.tn?`<p class="lab">${tnX(g)}</p>`:''}${PS.own(g).map(id=>card(id)).join('')}${Array.from({length:CFG.max-PS.own(g).length},()=>'<div class="psk none"><i class="pr no">空</i>未習得</div>').join('')}`;
+const readOnly=g=>`<h3>パッシブスキル <small>${count(g)}</small></h3>${g.tn?`<p class="lab">${tnX(g)}</p>`:''}${PS.own(g).map(id=>card(id)).join('')}${Array.from({length:CFG.max-PS.own(g).length},()=>'<div class="psk none"><i class="pr nil">空</i>未習得</div>').join('')}`;
 /* ---- 戦果報告書 ---- v:{id,k,full} attack の結果の gen.a.pv */
 const won=(v,nm)=>{const p=BY[v.id];return`<div class="pnew ${p.rarity}"><div class="lab">${v.full?'新たなパッシブスキルをつかみかけている':'新たなパッシブスキルを習得!'}</div><div class="pskh"><span>${bn(v.id)}<small>将軍${nm}・${RNAME[p.rarity]}</small></span></div><ul>${p.lines.map(x=>`<li>${x}</li>`).join('')}</ul>${v.full?'<div class="lab">スキルの枠がいっぱい。このあと、入れ替えるかを選ぶ。</div>':''}</div>`};
 /* ---- 動き ---- */

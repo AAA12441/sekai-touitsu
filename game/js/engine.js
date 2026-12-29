@@ -727,7 +727,7 @@ const gens=n=>S.G[n]||[],gname=g=>genName(g.c,g.x),ready=g=>g.at>=0&&!g.tn&&g.h<
 // 将軍枠。はじめは5人まで、他国の領土だった地域を12得るごとに1人増え、10人が上限
 const slots=n=>{let k=0;for(const i of regs(n))if(M[i].g!==n)k++;return Math.min(GSLOT[1],GSLOT[0]+Math.floor(k/12))};
 const genAt=i=>gens(S.R[i].o).filter(g=>g.at===i);
-function newGen(n,x,tr,at,lv=1){(S.gu[n]=S.gu[n]||[]).push(x);return{id:++S.gk,c:n,x,tr,lv,xp:LVX[lv-1],at,to:-1,t:0,f:-1,h:0,b:0,w:0,pa:[]}}
+function newGen(n,x,tr,at,lv=1){(S.gu[n]=S.gu[n]||[]).push(x);return{id:++S.gk,c:n,x,tr,lv,xp:LVX[lv-1],at,to:-1,t:0,f:-1,h:0,b:0,w:0,pa:[],tn:null,pq:[]}}
 // 開戦前から各国に3人。特性は国ごとに決まっていて、同じ国では重ならない
 function genInit(){for(const n of CODES){S.G[n]=[];if(!S.N[n].al)continue;const L=Object.keys(TRAIT).filter(t=>t!=='sea'||M.some((r,i)=>r.g===n&&r.s.length));
  let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))>>>0;for(let x=0;x<3;x++)S.G[n].push(newGen(n,x,L.splice(h%L.length,1)[0],S.N[n].cap,x?1:2)),h=Math.floor(h/7)+x}}

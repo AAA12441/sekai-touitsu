@@ -10,7 +10,7 @@ const CFG={
  months:6, // 修行の月数
  // 修行の費用=base×(国力÷ref)^pow。ref と base は、ゲーム開始時の中ほどの国の国力と、その国の収入の約3か月分
  // lo・hi:費用が、国の1か月の基本の収入の何倍から何倍までに収まるか。軍だけが大きい貧しい国でも払え、豊かな国でも負担になる min・max:費用そのものの下限と上限
- fee:{base:430,ref:23000,pow:.7,lo:.6,hi:8,min:60,max:60000},
+ fee:{base:430,ref:23000,pow:.7,lo:1,hi:8,min:60,max:60000},
  // 効果の合計の上限
  cap:{power:.7,loss:.4,exp:1,sea:.8,tacLose:.7,rough:.6,siege:.6,wall:.6,first:.08,chase:.4,take:.15,keep:.2,wound:.2,safe:.6,slip:.8,snare:.15,heal:2,care:.15,scout:.15,dash:.5,spCool:2,spLuck:.15,spGuard:.5,streak:.5,jam:.5},
  spMin:4, // 必殺技の待ち月数は、これより短くならない
@@ -36,18 +36,18 @@ const has=k=>c=>k.includes(c.terr)?1:0,CND={
  k2:{n:'2連勝以上の時',f:c=>c.k>1},k3:{n:'3連勝以上の時',f:c=>c.k>2},young:{n:'第2段階までの間',f:c=>c.lv<3},top:{n:'第5段階の時',f:c=>c.lv>4},
  fresh:{n:'開戦から6か月以内',f:c=>c.new},wave:{n:'今月すでに地域を奪っている時',f:c=>c.at&&c.wave},rep:{n:'今月続けて攻められた時',f:c=>!c.at&&c.rep},got:{n:'奪って6か月以内の地域を守る時',f:c=>!c.at&&c.nw},tired:{n:'自国の戦争疲労度が40以上の時',f:c=>c.tired},
  lost:{n:'敗れた戦い',f:c=>c.over===0}};
-/* ---- 効果 ---- d:説明(値から作る) v:1なら文が「、」でつながる形 u:コンピューターの国が見る、効果1あたりの値打ち */
+/* ---- 効果 ---- d:説明(値から作る) 条件との間は、戦力・損害・経験値だけ「の」でつなぎ、ほかは「、」でつなぐ u:コンピューターの国が見る、効果1あたりの値打ち */
 const pc=v=>+(v*100).toFixed(1)+'%',pt=v=>+(v*100).toFixed(1)+'ポイント',EFF={
  power:{n:'戦力',d:v=>`戦力+${pc(v)}`,u:1},loss:{n:'自軍の損害',d:v=>`自軍の損害−${pc(v)}`,u:.9},
  sea:{n:'海を渡る不利',d:v=>`海を渡って攻めるときの不利(上陸と距離)−${pc(v)}`,u:.05},tacLose:{n:'戦術の不利',d:v=>`戦術で負けたときの不利益−${pc(v)}`,u:.09},
  rough:{n:'地形の不利',d:v=>`敵が守りやすい地形の効果−${pc(v)}`,u:.08},siege:{n:'敵の砦',d:v=>`敵の砦と防衛施設の効果−${pc(v)}`,u:.1},wall:{n:'自国の砦',d:v=>`自国の砦と防衛施設の効果+${pc(v)}`,u:.08},
- first:{n:'先制',d:v=>`戦いの初めに敵の${pc(v)}を倒す`,v:1,u:2},chase:{n:'追い打ち',d:v=>`勝つと、残った敵の${pc(v)}をさらに倒す`,v:1,u:.2},
- take:{n:'占領',d:v=>`勝ったときに占領できる確率+${pt(v)}`,u:.35},keep:{n:'確保',d:v=>`敗れても、地域を奪われる確率−${pt(v)}`,v:1,u:.2},
- wound:{n:'負傷で済む割合',d:v=>`損害のうち、戦死せず負傷で済む割合+${pt(v)}`,u:.2},dash:{n:'続けて動ける部隊',d:v=>`地域を奪った部隊の${pc(v)}が、同じ月に続けて動ける`,v:1,u:.15},
- exp:{n:'獲得経験値',d:v=>`獲得経験値+${pc(v)}`,u:.1},safe:{n:'戦死と負傷',d:v=>`将軍が戦死・負傷する確率−${pc(v)}`,u:.12},slip:{n:'捕虜',d:v=>`敗れても、敵に捕らえられる確率−${pc(v)}`,v:1,u:.05},snare:{n:'敵将の捕獲',d:v=>`敵将を捕らえる確率+${pt(v)}`,u:.15},
- heal:{n:'傷の回復',d:v=>`将軍の傷が${v}か月早く治る`,v:1,u:.02},care:{n:'負傷兵の復帰',d:v=>`いる地域の負傷兵の毎月の復帰+${pt(v)}`,v:1,u:.4},scout:{n:'人材発掘',d:v=>`戦いのあとに新しい将軍が見つかる確率+${pt(v)}`,v:1,u:.3},
+ first:{n:'先制',d:v=>`戦いの初めに敵の${pc(v)}を倒す`,u:2},chase:{n:'追い打ち',d:v=>`勝つと、残った敵の${pc(v)}をさらに倒す`,u:.2},
+ take:{n:'占領',d:v=>`勝ったときに占領できる確率+${pt(v)}`,u:.35},keep:{n:'確保',d:v=>`敗れても、地域を奪われる確率−${pt(v)}`,u:.2},
+ wound:{n:'負傷で済む割合',d:v=>`損害のうち、戦死せず負傷で済む割合+${pt(v)}`,u:.2},dash:{n:'続けて動ける部隊',d:v=>`地域を奪った部隊の${pc(v)}が、同じ月に続けて動ける`,u:.15},
+ exp:{n:'獲得経験値',d:v=>`獲得経験値+${pc(v)}`,u:.1},safe:{n:'戦死と負傷',d:v=>`将軍が戦死・負傷する確率−${pc(v)}`,u:.12},slip:{n:'捕虜',d:v=>`敗れても、敵に捕らえられる確率−${pc(v)}`,u:.05},snare:{n:'敵将の捕獲',d:v=>`敵将を捕らえる確率+${pt(v)}`,u:.15},
+ heal:{n:'傷の回復',d:v=>`将軍の傷が${v}か月早く治る`,u:.02},care:{n:'負傷兵の復帰',d:v=>`いる地域の負傷兵の毎月の復帰+${pt(v)}`,u:.4},scout:{n:'人材発掘',d:v=>`戦いのあとに新しい将軍が見つかる確率+${pt(v)}`,u:.3},
  spCool:{n:'必殺技の待ち',d:v=>`必殺技の待ち時間−${v}か月(最短${CFG.spMin}か月)`,u:.03},spLuck:{n:'必殺技の大成功',d:v=>`必殺技が大成功する確率+${pt(v)}`,u:.4},spGuard:{n:'必殺技への備え',d:v=>`敵の必殺技の威力−${pc(v)}`,u:.12},
- streak:{n:'連勝の勢い',d:v=>`敗れても、連勝の${pc(v)}(切り捨て)が残る`,v:1,u:.05},jam:{n:'敵将のかく乱',d:v=>`敵将のパッシブスキルによる戦力上昇−${pc(v)}`,u:.1}};
+ streak:{n:'連勝の勢い',d:v=>`敗れても、連勝の${pc(v)}(切り捨て)が残る`,u:.05},jam:{n:'敵将のかく乱',d:v=>`敵将のパッシブスキルによる戦力上昇−${pc(v)}`,u:.1}};
 /* ---- 150種類の定義 ---- 1行に1つ。ID 名前 レア度 効果…  効果は 種類:値@条件+条件(条件を並べると、すべてそろったときだけ) */
 const DEF={
 atk:`atk_basics 攻撃心得 N power:.03@at
@@ -136,15 +136,15 @@ elite_unit 精鋭部隊 SSR power:.14 loss:.08 first:.01
 soldiers_guardian 兵の守り神 SSR loss:.18 care:.08
 undying_corps 不死身の軍団 UR loss:.2 power:.14 wound:.12`,
 sea:`landing_drill 上陸演習 N power:.05@sea
-navigation 航海術 N sea:.12@at
+navigation 航海術 N sea:.12
 beach_watch 海岸の見張り N power:.06@shore
 marine_command 海兵隊指揮 R power:.1@sea loss:.04@sea
-expedition_prep 遠征の備え R sea:.2@at loss:.05@sea
+expedition_prep 遠征の備え R sea:.2 loss:.05@sea
 port_seizure 港湾制圧 R power:.07@sea take:.06@sea
-sea_overlord 海の覇者 SR sea:.3@at first:.015@sea
-amphibious 水陸両用の将 SR power:.1@sea power:.1@shore sea:.15@at
-sea_control 制海権 SSR sea:.5@at power:.1@sea
-seven_seas 七つの海の王 UR sea:.7@at power:.18@sea loss:.1@sea power:.08`,
+sea_overlord 海の覇者 SR sea:.3 first:.015@sea
+amphibious 水陸両用の将 SR power:.1@sea power:.1@shore sea:.15
+sea_control 制海権 SSR sea:.5 power:.1@sea
+seven_seas 七つの海の王 UR sea:.7 power:.18@sea loss:.1@sea power:.08`,
 und:`fighting_spirit 負けじ魂 N power:.07@at+few
 small_elite 少数精鋭 N power:.06@small
 stand_ground 踏みとどまる力 N power:.08@df+few15
@@ -200,11 +200,11 @@ battle_ace 歴戦の猛将 SSR power:.13 safe:.4 slip:.5
 gale_force 疾風迅雷 SSR power:.15@at dash:.35@at power:.08@at+fresh
 psywar 心理戦の大家 SSR jam:.4 spGuard:.2 power:.11
 overlord 覇王の器 UR power:.25 loss:.1`};
-const effX=e=>{const D=EFF[e.type],w=e.when.map(k=>CND[k].n).join('かつ');return w?w+(D.v?'、':'の')+D.d(e.value):D.d(e.value)};
+const effX=e=>{const D=EFF[e.type],no='power loss exp'.includes(e.type),w=e.when.map(k=>CND[k].n).join('かつ');return w?w+(no?'の':'、')+D.d(e.value):D.d(e.value)};
 const LIST=[],BY={};for(const cat in DEF)for(const l of DEF[cat].split('\n')){const[id,name,rarity,...E]=l.split(' '),effects=E.map(s=>{const[,type,v,w]=s.match(/^(\w+):([\d.]+)(?:@([\w+]+))?$/);return{type,value:+v,when:w?w.split('+'):[]}});
  const p={id,name,rarity,category:cat,effects,lines:effects.map(effX)};p.description=p.lines.join('、');
  // 適用条件。いつでも効く効果があれば「常時」も並べる
- p.condition=[...new Set(effects.map(e=>e.when.length?e.when.map(k=>CND[k].n).join('かつ'):'常時'))].join(' / ');LIST.push(p);BY[id]=p}
+ p.condition=[...new Set(effects.map(e=>e.when.length?e.when.map(k=>CND[k].n).join('かつ'):e.type==='sea'?'海上侵攻時':'常時'))].join(' / ');LIST.push(p);BY[id]=p}
 const POOL=Object.fromEntries(RAR.map(r=>[r,LIST.filter(p=>p.rarity===r).map(p=>p.id)])),rank=id=>RAR.indexOf(BY[id].rarity);
 const own=g=>g&&g.pa||[];
 /* ---- 効果の集計 ---- */
@@ -212,7 +212,7 @@ const own=g=>g&&g.pa||[];
 // 予測も実際の戦いもこの関数だけを使うので、両方の補正はいつも同じになる
 const NONE=Object.freeze(Object.fromEntries([...Object.keys(EFF).map(k=>[k,0]),['on',Object.freeze([])]]));
 function eff(g,c={}){if(!g||!g.pa||!g.pa.length||g.tn)return NONE;const z={...NONE,on:[]};
- for(const id of g.pa){const p=BY[id];if(!p)continue;for(const e of p.effects){let x=1;for(const k of e.when)x*=+CND[k].f(c)||0;if(x>0){z[e.type]+=e.value*x;z.on.push([id,e.type,e.value*x])}}}
+ for(const id of g.pa){const p=BY[id];if(!p)continue;for(const e of p.effects){let x=1;for(const k of e.when){const v=CND[k].f(c);x*=typeof v==='number'?clamp(v,0,1):v?1:0}if(x>0){z[e.type]+=e.value*x;z.on.push([id,e.type,e.value*x])}}}
  for(const k in EFF)z[k]=Math.min(z[k],CFG.cap[k]);return z}
 // 戦いの状況。F:こちらの部隊 E:相手の部隊 ctx:ctxOf の値 a0,b0:はじめの兵の数(自軍,敵軍) vs:戦術の相性(こちらから見て)
 function scene(F,E,ctx,at,a0,b0,vs){const g=F.gen;if(!g||!g.pa||!g.pa.length)return null;const S=WU.S,co=F.co||[];
@@ -266,7 +266,7 @@ const LIKE={assault:{at:1.6,df:.4},guard:{at:.4,df:1.7},plain:{p:1.7,d:1.7,pd:1.
 // 将軍 g にとっての、スキル id の値打ち。レア度そのものは見ず、効果と、その条件がそろう見込みで決める
 function score(n,g,id){const S=WU.S,L=LIKE[g.tr]||{},m=WU.men?WU.men(n):5e4,cst=WU.CAP0?WU.regs(n).some(i=>WU.coast(i)):true;
  const pr=k=>{let p=PROB[k]*(L[k]||1);if((k==='sea'||k==='shore')&&!cst)p=0;if(k==='small')p=m<4e4?.9:.15;if(k==='mass')p=m<8e4?.05:m<4e5?.35:.7;return Math.min(1,p)};
- let v=0;for(const e of BY[id].effects){let q=e.value*EFF[e.type].u;for(const k of e.when)q*=pr(k);if(e.type==='sea')q*=pr('sea')*8;if(e.type==='loss'&&g.tr==='supply'||e.type==='care'&&g.tr==='people')q*=1.3;if(e.type==='exp'&&g.lv>4)q=0;v+=q}return v}
+ let v=0;for(const e of BY[id].effects){let q=e.value*EFF[e.type].u;for(const k of e.when)q*=pr(k);if(e.type==='sea')q*=pr('sea')*5;if(e.type==='loss'&&g.tr==='supply'||e.type==='care'&&g.tr==='people')q*=1.3;if(e.type==='exp'&&g.lv>4)q=0;v+=q}return v}
 // いちばん値打ちの低いスキル [ID,値打ち]
 const worst=(n,g)=>own(g).map(id=>[id,score(n,g,id)]).sort((a,b)=>a[1]-b[1])[0];
 // 毎月1回。平和なあいだに黒字の一部を積み立て(S.N[n].tv)、足りると将軍を1人修行に出す。戦争中は、前線にいない将軍だけを、手もとに多くを残して出す。難しさによる値引きや、確率の上乗せはない

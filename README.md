@@ -28,6 +28,8 @@
 - 「外交」の親善使節は無料。「非難」も無料で、相手との友好度が下がる。ほかの国との関係は変わらない
 - 国ごとに固有の将軍(すべて架空)。戦いで成長し、戦死することもあり、兵の中から新しい将軍が見つかる
 - 敵将を破ると、まれに捕らえて、登用・解放・処刑・資金との交換を選べる。金額は相手国が示し、交渉で変えられる。自分の将軍も捕虜になることがあり、捕虜どうしの交換や資金で取り戻せる。同じ将軍が勝ち続けると、連勝の勢いで攻撃が強くなる
+- 将軍は「パッシブスキル」を3つまで持てる。全150種類(N 50・R 40・SR 30・SSR 20・UR 10)で、持っているだけで条件がそろうと自動で効く。必殺技・特性・国のスキルとは別のしくみ。はじめは全員0個で、率いた戦いのあとに低い確率で習得する。枠がいっぱいなら入れ替えるか見送るかを選べ、いつでも忘れられる
+- 将軍を6か月の修行に出すと、パッシブスキルを必ず1つ習得する。費用は国力で決まり、強い国ほど高い。修行のあいだは指揮も移動もできない。コンピューターの国も、同じ確率と費用で習得する。150種類は「将軍」のパッシブ図鑑で見られる
 - 攻めと守りの戦術は、突撃・砲撃・伏兵の3すくみ。敵は3つのどれかを同じ確率で選ぶ。将軍は6か月に1回、戦術の代わりに、どの戦術にも勝つ必殺技を使える。大成功すると5倍の敵も破れる
 - 国力(軍の強さと経済力)が世界の中で大きくなりすぎた国には、ほかの国が包囲網を結ぶ。相手の脅威が高いほど、友好度に関係なく、参加する国が増えていく。どの国が参加しているかは「外交」で見られ、自国も申し出て加われる
 - 他国が自国との国境近くに軍を集め始めると、警告が出る。奇襲をねらう国は、2〜3か月かけて国境に兵を集めてから攻めてくる。守りを固めたり仲を良くしたりすると、引き揚げることがある
@@ -105,6 +107,7 @@
 ## 開発
 - 戦闘の絵:兵士・兵器・草木・爆発の点の並びは `game/js/sprites.js`、国や地形の色への塗り替えは `game/js/pixelart.js`、舞台と動きは `game/js/battlescene.js`。`sprites.js` は、背景がマゼンタの元の絵8枚から `node tools/buildsprites.js <元の絵のフォルダ>` で作る(`playwright` が必要)
 - スキル:名前・効果・費用・つながりは `game/js/data.js` の `SK`、計算は `game/js/engine.js` の「スキル」、画面は `game/js/ui.js` の `skill()`。合計の上限は `SKX`、効く条件は `engine.js` の `SIT`、コンピューターの国の選び方は `aiWant` と `pickRes`。設計の意図と90個の変更前後は `docs/skills/スキル再設計.md`。数値を変えたら `node tools/skillsim.js` で釣り合いを測り直す(1分ほど)
+- パッシブスキル:150種類の定義、抽選・習得・修行・費用・効果の合計・コンピューターの国の判断は `game/js/passives.js` だけにまとめてある。確率・期間・費用・上限・AIの基準は先頭の `CFG` で変えられる。画面は `game/js/passivesView.js`。戦いの計算には `engine.js` の `sim` の1か所でつながり、予測と実際で同じ補正になる。一覧は [パッシブスキル一覧](docs/skills/パッシブスキル一覧.md)(作り直しは `node tools/passivesim.js list`)、釣り合いの測定は `node tools/passivesim.js battle`(ほかに `fee`・`rate`・`ai`)
 - 絵と記号:アイコンの元は `tools/icons.txt`(24マスの点の並び)で、`node tools/buildicons.js` が `game/js/icons.js` と `docs/design/icons.svg` を作る。題字は `tools/buildlogo.js`、紙と鉄の地は `tools/buildtextures.py`、表紙の世界地図と兵器は `tools/buildtitle.js` が `game/assets/` に作る。一覧は `tools/icons.html`
 - 将軍のポートレート:画像は `game/assets/generals/`(30シート、1枚に4列×4行で16人)。使える地域の判定、割り当て、表示は `game/js/portraits.js` だけで決める。使えるのは、その国がいま持っている領土の地域の画像だけ。領土の地域は、もとの国の表 `HOME` と、本国から離れた土地の表 `AWAY` で決める。国や領土を足したら、ここにも足す(抜けは `WU.areaGaps()` に出る)。保存データの `gp` に、将軍ごとの画像の識別子を持つ。試験は `node --test tools/portraits.test.js`
 - 新聞:記事の文は `game/js/news.js`、読み物(戦力分析、報告、検証、社説、陣営)は `game/js/newsdesk.js`、街の声の文は `game/js/newslines.js`、街の声の選び方は `game/js/newsvoice.js`、紙面の組み方と写真は `game/js/newspage.js`。写真は戦闘画面の舞台を白黒にした1枚、地図は `game/js/mapview.js` の print が描く
@@ -113,7 +116,7 @@
 - 領土維持費:係数は `game/js/data.js` の `KEEP` だけにまとめてある。計算とコンピューターの国の判断は `game/js/engine.js` の「領土維持費」と「占領した土地を手放す」。係数を変えたら、`tools/landsim/` で戦争の回数や領土の動きを前の版と比べる(使い方は `tools/landsim/run.js` の先頭)
 - バージョン:タイトル画面と「国勢」の「設定・遊び方」に表示する。公開する変更のたびに `game/js/version.js` の番号と更新日を書き換える(機能の追加は2つ目、直しだけなら3つ目の数字を上げる)
 - 画面だけの設定(案内を出したか、毎月の報告を必ず開くか)は、保存データとは別に、端末の `sekai2027ui` に置く。保存データは、1つ目が `sekai2027`、2つ目と3つ目が `sekai2027-2` と `sekai2027-3`
-- テスト:計算は `node --test tools/test.js`、`node --test tools/skills.test.js`(スキル)、`node --test tools/politics.test.js`。画面は `node tools/uitest.js`(`playwright` が必要。11の画面サイズで、開始から徴兵・開発・移動・外交・攻撃・ターン終了・再開までを操作し、はみ出し・文字切れ・ボタンの大きさ・文字の濃さも調べる。`node tools/uitest.js 390x844` で1つだけ)
+- テスト:計算は `node --test tools/test.js`、`node --test tools/skills.test.js`(スキル)、`node --test tools/passives.test.js`(将軍のパッシブスキル)、`node --test tools/politics.test.js`。画面は `node tools/uitest.js`(`playwright` が必要。11の画面サイズで、開始から徴兵・開発・移動・外交・攻撃・ターン終了・再開までを操作し、はみ出し・文字切れ・ボタンの大きさ・文字の濃さも調べる。`node tools/uitest.js 390x844` で1つだけ)
 - 画面のデザイン:「押すものは金属、読むものは紙」を決まりにしている。考え方は [ART_DIRECTION](docs/design/ART_DIRECTION.md)、色・文字・部品は [DESIGN_SYSTEM](docs/design/DESIGN_SYSTEM.md)、画面を足すときの決まりは [UI_GUIDELINES](docs/design/UI_GUIDELINES.md)、素材の出どころは [ASSET_CREDITS](docs/design/ASSET_CREDITS.md)
 - 画面の色・文字の大きさ・余白は `game/css/style.css` の先頭の変数にまとめてある。緑=良い、赤=危険・損害・敵、黄=注意、青=選択・味方、金=大事な操作と資金。幅760px以上では、左に縦のメニュー、右に画面とシートを置く
 - 政治:国ごとの体制・政党・選挙の決まりと係数(`POLI`)は `game/js/politicsData.js`、実在の政党と議席は `game/js/partiesData.js`(1行が1つの国。書き方は先頭の説明)、得票・ドント式・連立の計算は `game/js/election.js`、毎月の動き・選挙・政変・保存は `game/js/politics.js`、方針をコンピューターの国の判断につなぐ倍率は `game/js/politicsAI.js`、画面は `game/js/politicsView.js`。乱数は政治だけの列(`S.po.sd`)を使う。自国(`S.me`)には、どの倍率も1を返す。係数を変えたら `node --test tools/politics.test.js` と、`tools/polsim/` の自動進行(使い方は `run.js` の先頭)で前の版と比べる。`tools/polsim/effect.js` は、方針ごとの行動の差を測る
