@@ -19,7 +19,7 @@ const bytes=()=>{let n=0;for(const[k,m]of made)if(song(k)&&!sign(k))n+=m.n;retur
 function trim(){for(const k of[...made.keys()]){if(bytes()<=CAP)return;const m=made.get(k);if(song(k)&&!sign(k)&&m.done&&!(cur&&cur.k===k)&&!(next&&next.k===k)&&k!==keep()[0])made.delete(k)}}
 function got(k,x){if(!asked.has(k))return;let m=made.get(k);if(song(k)){if(!m)made.set(k,m={b:[],n:0,done:false});(x.tail?m.t=x:m.b[x.i]=x);for(const w of[x.b,x.y])if(w)m.n+=w[0].length*4;if(x.end){m.done=true;asked.delete(k);trim()}}
  // 押す音はすぐ鳴らせる形で、ほかは整数のまま持つ
- else{made.set(k,all[k].u?blk(x.b[0],all[k].mono?null:x.b[1]):x.b);asked.delete(k)}
+ else{made.set(k,all[k].u?blk(x.b[0],all[k].mono?null:x.b[1]):all[k].one?[x.b[0].map((v,i)=>(v+x.b[1][i])/2)]:x.b);asked.delete(k)}
  if(!ready(k,made.get(k)))return;const w=wait.get(k);wait.delete(k);if(w)for(const f of w)f(made.get(k));if(cur&&cur.k===k)pump()}
 // Worker が使えないときは、画面の合間に少しずつ作る
 function local(){if(!mine)mine=WU.synth().runner(got);let on=false;const go=()=>{on=mine.step(6)>0;if(on)setTimeout(go,10)};return{add(k,p){mine.add(k,all[k],p);if(!on){on=true;setTimeout(go,10)}},drop(k){mine.drop(k)}}}
@@ -101,13 +101,15 @@ function ending(k){count++;bgm(null);if(!ac||!vol.b)return;const me=shot={};want
 // 何も鳴らなかった操作にだけ、押した音をつける
 const press=(k,f)=>{const n=count;f();if(count===n)play(k)};
 function set(k,v){vol[k]=Math.max(0,Math.min(100,Math.round(+v)||0));try{G.localStorage.setItem(KEY,JSON.stringify(vol))}catch{}if(ac)bus[k].gain.setTargetAtTime(gain(vol[k]),ac.currentTime,.03);if(k==='b'){if(!vol.b)for(const x of[...asked.keys()])if(all[x].loop)drop(x);tune()}else if(vol.s&&!made.has('tap'))stock()}
-WU.snd={play,bgm,ending,press,set,vol,ready:k=>ready(k,made.get(k)),get now(){return cur&&cur.k},get scene(){return scene},get heat(){return heat},
+// 使う場面が限られる音(習得)。始まる前に作り、終わったら手放す
+const prep=L=>{if(vol.s)for(const k of L)want(k,null,8)},free=L=>{for(const k of L){asked.delete(k);wait.delete(k);made.delete(k)}};
+WU.snd={prep,free,play,bgm,ending,press,set,vol,ready:k=>ready(k,made.get(k)),get now(){return cur&&cur.k},get scene(){return scene},get heat(){return heat},
  // 試験用。ためている量、鳴らしている数、作っている途中の曲
- info:()=>({ac,bus,bytes:bytes(),fx:[...made].reduce((a,[k,b])=>a+(song(k)?sign(k)?b.n/2:0:all[k].u?b.length*b.numberOfChannels*4:b[0].length*4),0),songs:[...made.keys()].filter(song),live:live.filter(v=>!v.off).length,nodes:cur?cur.S.size:0,asked:[...asked.keys()],at:cur&&ac?spot(cur):0,worker:!mine}),
+ info:()=>({ac,bus,bytes:bytes(),fx:[...made].reduce((a,[k,b])=>a+(song(k)?sign(k)?b.n/2:0:all[k].u?b.length*b.numberOfChannels*4:b[0].length*2*b.length),0),songs:[...made.keys()].filter(song),live:live.filter(v=>!v.off).length,nodes:cur?cur.S.size:0,asked:[...asked.keys()],at:cur&&ac?spot(cur):0,worker:!mine}),
  // 戦闘中の銃声や爆発(battlescene.js)に、つなぎ先を渡す
  out:()=>ac&&vol.s&&ac.state==='running'?{ac,to:bus.s}:null};
 // 押す音、タイトル曲の頭、ほかの効果音、短い合図の曲の順に作っておく
 const FIRST=['tap','pick','open','close','back','ok','area','land','step','tab','no','begin'];
-function stock(){for(const k of FIRST)want(k,null,5);for(const k of sfx)if(!FIRST.includes(k))want(k,null,2);for(const k of jin)want(k,null,2)}
+function stock(){for(const k of FIRST)want(k,null,5);for(const k of sfx)if(!FIRST.includes(k)&&!all[k].lazy)want(k,null,2);for(const k of jin)want(k,null,2)}
 if(vol.s)stock();if(vol.b)want('title',null,3);
 })(globalThis);

@@ -48,7 +48,9 @@ function rig({store={},worker=false,ac=true,synth=quick}={}){let T=0,id=0,timers
  return{snd:G.WU.snd,go,fire:e=>(L[e]||[]).forEach(f=>f()),doc,store,nodes,get T(){return T},live:()=>nodes.filter(n=>!n.done&&n.t<=T&&n.end>T)}}
 const ready=async(r,sec=60)=>{for(let i=0;i<sec*4&&r.snd.info().asked.length;i++)await r.go(1)};
 
-test('再生部:Worker がなくても全部作れて、タイトル曲が切れ目なくくり返す',async()=>{const r=rig({synth:WU.synth});r.snd.bgm('title');r.fire('click');await r.go(8);A.equal(r.snd.now,'title');A.equal(r.snd.info().worker,false);await ready(r);A.ok(SC.sfx.every(k=>r.snd.ready(k))&&SC.jin.every(k=>r.snd.ready(k)));
+test('再生部:Worker がなくても全部作れて、タイトル曲が切れ目なくくり返す',async()=>{const r=rig({synth:WU.synth});r.snd.bgm('title');r.fire('click');await r.go(8);A.equal(r.snd.now,'title');A.equal(r.snd.info().worker,false);await ready(r);A.ok(SC.sfx.every(k=>SC.all[k].lazy||r.snd.ready(k))&&SC.jin.every(k=>r.snd.ready(k)));
+ // 習得の音は、使う前に作り、終わったら手放す
+ const Z=SC.sfx.filter(k=>SC.all[k].lazy);A.ok(Z.length===5&&Z.every(k=>!r.snd.ready(k)));r.snd.prep(Z);await ready(r);A.ok(Z.every(k=>r.snd.ready(k)));r.snd.free(Z);A.ok(Z.every(k=>!r.snd.ready(k)));
  await r.go(260);A.equal(r.snd.now,'title');const L=r.nodes.filter(n=>n.buffer.duration>2.5).sort((a,b)=>a.t-b.t);let e=0;for(const n of L){if(e)A.ok(n.t<=e+1e-3,'すき間'+(n.t-e));e=Math.max(e,n.t+n.buffer.duration)}A.ok(r.snd.info().nodes<=4)});
 test('再生部:場面を短い間に何度変えても、鳴る曲は1つ。古い予約は残らない',async()=>{const r=rig();r.snd.bgm('peace',0);r.fire('click');await r.go(20);for(let i=0;i<12;i++){r.snd.bgm(i%2?'peace':'war',.5);await r.go(.3)}r.snd.bgm('war',.6);await r.go(30);A.equal(r.snd.now,'war1');const x=r.live();A.ok(x.length<=4,'鳴りすぎ'+x.length);A.ok(!r.snd.info().asked.some(k=>k.startsWith('peace')));A.equal(r.snd.heat,.6);
  // 軽い場面へは、すぐには戻らない。重い場面へはすぐ移る

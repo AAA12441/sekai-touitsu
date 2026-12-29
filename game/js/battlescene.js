@@ -28,8 +28,8 @@ let FX=null;const effects=()=>FX=FX||(()=>{const{dust,wisp}=WU.px,boom=n=>{const
 // 画像の大きさ(戦場の長さ)
 const wd=i=>i.width/(i.u||1),ht=i=>i.height/(i.u||1);
 
-/* o:{t:地形,seed,sea:海からの攻撃か,navy:艦艇がいるか,atkL:左が攻め手か,col:[左,右]の国の色,kit:[左,右]の[[種類,世代,数],…],men:[左,右]の兵数,took:占領したか,calm:動きを減らす設定か} */
-WU.battleScene=(cv,o)=>{const fx=effects(),L=LOOK[o.t],rs=seeded(o.seed*7919+13),dusk=o.seed%3===0&&o.t!=='a',dpr=G.devicePixelRatio||1,c=cv.getContext('2d');
+/* o:{t:地形,seed,sea:海からの攻撃か,navy:艦艇がいるか,atkL:左が攻め手か,col:[左,右]の国の色,kit:[左,右]の[[種類,世代,数],…],men:[左,右]の兵数,took:占領したか,calm:動きを減らす設定か,still:画面を揺らさないか,lite:煙や破片を減らすか} */
+WU.battleScene=(cv,o)=>{const fx0=effects(),L=LOOK[o.t],rs=seeded(o.seed*7919+13),dusk=o.seed%3===0&&o.t!=='a',dpr=G.devicePixelRatio||1,c=cv.getContext('2d');
  // 1点を端末の画素の整数倍にして、点の大きさをそろえる。長さ1を2点で描く
  const box=cv.getBoundingClientRect(),dot=Math.max(1,Math.round(box.width*dpr/368)),zoom=dot*2,VW=Math.ceil(box.width*dpr/zoom),SH=Math.ceil(box.height*dpr/zoom),SW=VW+150,HZ=Math.round(SH*.36);
  cv.style.imageRendering='pixelated';let vw=0,vh=0;const fit=()=>{const w=Math.ceil(cv.clientWidth*dpr/zoom),h=Math.ceil(cv.clientHeight*dpr/zoom);if(w&&h&&(w!==vw||h!==vh)){vw=w;vh=h;cv.width=w*2;cv.height=h*2;c.imageSmoothingEnabled=false}};
@@ -90,32 +90,34 @@ WU.battleScene=(cv,o)=>{const fx=effects(),L=LOOK[o.t],rs=seeded(o.seed*7919+13)
  for(const s of K)for(const q of men[s])for(const v of vehs[s])if(Math.abs(q.y-v.y+1)<4)q.y=v.y+(q.y<v.y?-6:5);
 
  /* 効果 */
+ // 演出(battlefx.js)からの指図。見た目だけで、部隊の数や勝敗は変えない。sp:動く速さ off:前線より前へ出る長さ ghost:残像の濃さ glow:足もとの光[色,強さ] under・over:部隊の下と上に描くもの
+ const act={sp:[1,1],off:[0,0],ghost:[0,0],glow:[null,null],under:null,over:null,hold:false,front:false},PMAX=o.lite?90:240;
  const parts=[],bits=[],shots=[],later=[];let shake=0,clock=0,cam=null,camY=0,flagT=-1,shell=.5,wind=rs()<.5?5:-5;
- const anim=(f,x,y,z,sp,e={})=>{if(parts.length<240)parts.push({f,x,y,z,sp,t:0,vx:0,vy:0,...e})},after=(t,f)=>later.push([t,f]);
+ const anim=(f,x,y,z,sp,e={})=>{if(parts.length<PMAX)parts.push({f,x,y,z,sp,t:0,vx:0,vy:0,...e})},after=(t,f)=>later.push([t,f]);
  // k:大きさ0〜2
- function blast(x,y,k=1){y=clamp(y,HZ+4,SH+4);shake=Math.max(shake,[1,2,4][k]);SND.boom([.35,.6,1][k]);const w=isSea(x,y);if(w)anim(fx.water,x,y,y+1,11);anim([fx.small,fx.mid,fx.big][k],x,y+2,y+2,10,{flip:Math.random()<.5});if(k&&!w)after(.45,()=>anim(fx.smoke,x+rnd(-5,5),y+1,y+1,5,{flip:Math.random()<.5}));
-  for(let i=0;i<[1,3,5][k];i++)after(.15+i*.06,()=>anim(pick(k?fx.dark:fx.pale),x+rnd(-7,7)*k,y-4-rnd(6)*k,y+1,rnd(4,6.500),{vy:rnd(-20,-9),vx:wind+rnd(-3,3)}));
-  for(let i=0;i<[7,15,24][k];i++)bits.push({x,y,h:2,vx:rnd(-46,46)*(.6+k*.4),vy:rnd(-9,9),vh:rnd(30,85)*(.7+k*.3),c:w?pick(['#f3fbff','#bcdbe6']):i%4===0?pick(FIRE.slice(1,4)):pick([gr[0],gr[1],mix(gr[0],INK,.4)]),s:Math.random()<.3?2:1,t:0});scar(x,y,[3,5,8][k]);
+ function blast(x,y,k=1){y=clamp(y,HZ+4,SH+4);shake=Math.max(shake,[1,2,4][k]);SND.boom([.35,.6,1][k]);const w=isSea(x,y);if(w)anim(fx0.water,x,y,y+1,11);anim([fx0.small,fx0.mid,fx0.big][k],x,y+2,y+2,10,{flip:Math.random()<.5});if(k&&!w)after(.45,()=>anim(fx0.smoke,x+rnd(-5,5),y+1,y+1,5,{flip:Math.random()<.5}));
+  for(let i=0;i<[1,3,5][k];i++)after(.15+i*.06,()=>anim(pick(k?fx0.dark:fx0.pale),x+rnd(-7,7)*k,y-4-rnd(6)*k,y+1,rnd(4,6.500),{vy:rnd(-20,-9),vx:wind+rnd(-3,3)}));
+  for(let i=0;i<[7,15,24][k]*(o.lite?.4:1);i++)bits.push({x,y,h:2,vx:rnd(-46,46)*(.6+k*.4),vy:rnd(-9,9),vh:rnd(30,85)*(.7+k*.3),c:w?pick(['#f3fbff','#bcdbe6']):i%4===0?pick(FIRE.slice(1,4)):pick([gr[0],gr[1],mix(gr[0],INK,.4)]),s:Math.random()<.3?2:1,t:0});scar(x,y,[3,5,8][k]);
   for(const s of K)for(const q of men[s])if(!q.dead&&Math.hypot(q.x-x,(q.y-y)*2)<14+k*8)q.duck=rnd(.4,1)}
  const alive=l=>l.filter(q=>!q.dead);
  function kill(q,quiet){q.dead=.001;q.dir=face(q.s);if(!quiet&&Math.random()<.4){blast(q.x+rnd(-6,6),q.y+rnd(-2,2),Math.random()<.5?0:1);q.vh=rnd(45,75);q.vx=-face(q.s)*rnd(8,34)}else{q.vh=0;q.vx=0;for(let i=0;i<3;i++)bits.push({x:q.x,y:q.y,h:12,vx:-face(q.s)*rnd(8,26),vy:0,vh:rnd(5,24),c:gr[3],s:1,t:0})}}
  function wreck(v){v.dead=.001;blast(v.x,v.y-3,2);after(.16,()=>blast(v.x+rnd(-12,12),v.y-8,1))}
  // 失った割合に合わせて倒す。早送りとスキップでは静かにまとめて減らす
  function losses(dt,st){[st.al,st.ar].forEach((pw,s)=>{const M=alive(men[s]),need=M.length-Math.max(st.mf[s]>0?1:0,Math.ceil(men[s].length*st.mf[s]));let n=over?need:need>0?Math.max(1,Math.ceil(need*dt*5)):0;while(n-->0&&M.length)kill(M.splice(Math.random()*M.length|0,1)[0],n>1);const V=alive(vehs[s]);if(V.length>Math.round(vehs[s].length*pw))wreck(V.sort((a,b)=>a.ox-b.ox)[0])});
-  shell-=dt;if(shell<=0&&!over){const s=Math.random()<.5?0:1,big=o.kit[1-s].some(k=>k[0]==='art'||k[0]==='nav');shell=rnd(.3,.75)*(big?.8:1.700);blast(fr-face(s)*rnd(10,85),LY(rnd(-.02,1)),big&&Math.random()<.5?1:0)}}
+  if(act.hold)return;shell-=dt;if(shell<=0&&!over){const s=Math.random()<.5?0:1,big=o.kit[1-s].some(k=>k[0]==='art'||k[0]==='nav');shell=rnd(.3,.75)*(big?.8:1.700);blast(fr-face(s)*rnd(10,85),LY(rnd(-.02,1)),big&&Math.random()<.5?1:0)}}
  function stepMen(dt){for(const s of K){const f=face(s),foe=alive(men[1-s]),fv=alive(vehs[1-s]),lose=over&&(winL?s===1:s===0),won=over&&!lose;for(const q of men[s]){
   if(q.dead){q.dead+=dt;if(q.vh||q.h>0){q.h+=q.vh*dt;q.vh-=170*dt;q.x+=q.vx*dt;if(q.h<=0){q.h=0;q.vh=0}}continue}
-  q.next-=dt;q.duck=Math.max(0,q.duck-dt);if(q.next<=0||q.tx===null){q.next=rnd(.8,2.200);q.tx=lose?q.x-f*rnd(60,110):won?fr+f*(34-q.ox*.8):fr-f*(23+q.ox)+rnd(-4,4);q.style=Math.random()}
+  q.next-=dt;q.duck=Math.max(0,q.duck-dt);if(act.sp[s]!==1){q.duck=0;q.next=0}if(q.next<=0||q.tx===null){q.next=rnd(.8,2.200);q.tx=lose?q.x-f*rnd(60,110):won?fr+f*(34-q.ox*.8):fr-f*(23+q.ox-act.off[s])+rnd(-4,4);q.style=Math.random()}
   const dx=q.tx-q.x;q.wet=isSea(q.x,q.y);
-  if(Math.abs(dx)>3&&(!q.duck||lose)){const d=Math.sign(dx);q.x+=d*Math.min(Math.abs(dx),q.sp*(q.wet?.6:lose?1.300:1)*dt);q.ph+=dt*13;q.st='run';q.dir=d;q.fr=q.ph|0;if(!q.wet&&Math.random()<dt*.9)anim(pick(fx.pale),q.x-d*3,q.y-1,q.y-1,13)}
+  if(Math.abs(dx)>3&&(!q.duck||lose)){const d=Math.sign(dx);q.x+=d*Math.min(Math.abs(dx),q.sp*act.sp[s]*(q.wet?.6:lose?1.300:1)*dt);q.ph+=dt*13;q.st='run';q.dir=d;q.fr=q.ph|0;if(!q.wet&&Math.random()<dt*.9)anim(pick(fx0.pale),q.x-d*3,q.y-1,q.y-1,13)}
   else{q.dir=f;q.st=won?'cheer':q.duck||q.style<.25?'prone':q.style<.66?'kneel':'stand';q.fr=won?(clock*4+q.ph|0):0;q.fire-=dt;q.kick=Math.max(0,(q.kick||0)-dt);if(q.kick)q.fr=1;
-   if(!over&&!q.duck&&q.fire<=0&&(foe.length||fv.length)){q.n=(q.n||0)+1;q.fire=q.n%3?.11:rnd(.6,2);q.kick=.06;const h={prone:4,kneel:12.5,stand:17.5}[q.st],e=foe.length?pick(foe):pick(fv),x=q.x+f*((q.st==='prone'?14:11.5)-(lv[s]>=5?2.5:0));anim(fx.mf[0],x,q.y-h,q.y+1,26,{flip:f<0});if(q.n%2)shot(x,q.y-h,e.x,e.y-rnd(2,13),q.y);if(Math.random()<.35)SND.gun()}}}}}
+   if(!over&&!q.duck&&q.fire<=0&&(foe.length||fv.length)){q.n=(q.n||0)+1;q.fire=q.n%3?.11:rnd(.6,2);q.kick=.06;const h={prone:4,kneel:12.5,stand:17.5}[q.st],e=foe.length?pick(foe):pick(fv),x=q.x+f*((q.st==='prone'?14:11.5)-(lv[s]>=5?2.5:0));anim(fx0.mf[0],x,q.y-h,q.y+1,26,{flip:f<0});if(q.n%2)shot(x,q.y-h,e.x,e.y-rnd(2,13),q.y);if(Math.random()<.35)SND.gun()}}}}}
  function shot(x,y,X,Y,z,big){const d=Math.hypot(X-x,Y-y)||1;if(shots.length<70)shots.push({x,y,dx:(X-x)/d,dy:(Y-y)/d,n:d,s:0,z,big,v:big?330:270})}
  function stepVeh(dt){for(const s of K){const f=face(s),lose=over&&(winL?s===1:s===0),won=over&&!lose;for(const v of vehs[s]){
-  if(v.dead){v.dead+=dt;v.fl+=dt*9;v.sm=(v.sm||0)-dt;if(v.sm<=0){v.sm=.2;anim(pick(fx.dark),v.x+rnd(-9,9),v.y-17,v.y+1,4.200,{vy:rnd(-26,-15),vx:wind+rnd(-2,2)})}continue}
-  const tx=lose?v.x-f*90:won?fr+f*(14-v.ox):fr-f*(46+v.ox),d=clamp((tx-v.x)/10,-1,1);v.vx+=((d*(v.k==='arm'?17:12))-v.vx)*Math.min(1,dt*3);v.x+=v.vx*dt;if(Math.abs(v.vx)>4&&Math.random()<dt*7)anim(isSea(v.x,v.y)?fx.water:pick(fx.pale),v.x-Math.sign(v.vx)*24,v.y-1,v.y,isSea(v.x,v.y)?14:8,{vy:-5});
+  if(v.dead){v.dead+=dt;v.fl+=dt*9;v.sm=(v.sm||0)-dt;if(v.sm<=0){v.sm=.2;anim(pick(fx0.dark),v.x+rnd(-9,9),v.y-17,v.y+1,4.200,{vy:rnd(-26,-15),vx:wind+rnd(-2,2)})}continue}
+  const tx=lose?v.x-f*90:won?fr+f*(14-v.ox):fr-f*(46+v.ox-act.off[s]),d=clamp((tx-v.x)/10,-1,1);v.vx+=((d*(v.k==='arm'?17:12)*act.sp[s])-v.vx)*Math.min(1,dt*(act.sp[s]>1?9:3));v.x+=v.vx*dt;if(Math.abs(v.vx)>4&&Math.random()<dt*7)anim(isSea(v.x,v.y)?fx0.water:pick(fx0.pale),v.x-Math.sign(v.vx)*24,v.y-1,v.y,isSea(v.x,v.y)?14:8,{vy:-5});
   v.rec=Math.max(0,v.rec-dt*3);v.cool-=dt;if(v.cool>0||over)continue;const E=alive(vehs[1-s]),M=alive(men[1-s]),e=E.length&&Math.random()<.6?pick(E):M.length?pick(M):pick(E);if(!e)continue;v.cool=v.k==='aa'?rnd(.8,1.500):rnd(1.700,3);v.rec=1;const a=v.a,mx=v.x+f*a.i.mx,my=v.y+a.i.my;SND.cannon();shake=Math.max(shake,1);
-  if(a.laser)shots.push({x:mx,y:my,dx:f*.7,dy:-.7,n:160,s:0,z:v.y+1,laser:1,v:520});else{if(!a.rocket)anim(fx.mf[1],mx-f,my,v.y+2,18,{flip:f<0});for(let i=0;i<4;i++)anim(pick(fx.pale),mx-(a.rocket?f*(20+i*5):-f*i*3),my+(a.rocket?i:0),v.y+2,9,{vy:-6,vx:(a.rocket?-f:f)*10});anim(pick(fx.pale),v.x-f*8,v.y,v.y,8)}
+  if(a.laser)shots.push({x:mx,y:my,dx:f*.7,dy:-.7,n:160,s:0,z:v.y+1,laser:1,v:520});else{if(!a.rocket)anim(fx0.mf[1],mx-f,my,v.y+2,18,{flip:f<0});for(let i=0;i<4;i++)anim(pick(fx0.pale),mx-(a.rocket?f*(20+i*5):-f*i*3),my+(a.rocket?i:0),v.y+2,9,{vy:-6,vx:(a.rocket?-f:f)*10});anim(pick(fx0.pale),v.x-f*8,v.y,v.y,8)}
   if(a.sky&&!a.laser)for(let i=0;i<(a.rocket?1:4);i++)after(i*.08,()=>shot(mx,my,mx+f*130,my-130,v.y+1,1));else if(v.k==='art')after(.8,()=>blast(e.x+rnd(-9,9),e.y+rnd(-4,4),1));else if(!a.sky){const X=e.x+rnd(-8,8),Y=e.y-rnd(0,8);shot(mx,my,X,Y,v.y+1,1);after(Math.abs(X-mx)/330,()=>blast(X,e.y+rnd(-2,3),Math.random()<.4?1:0))}}}}
  function stepAir(dt){for(const s of K)for(const a of planes[s]){const f=face(s);if(a.t<0){a.wait-=dt;if(a.wait<=0&&!over){a.t=0;a.x=s?SW+50:-50;a.h=rnd(8,HZ*.5);a.y=LY(rnd(.15,.8));a.n=0;SND.jet()}continue}a.t+=dt;a.x+=f*(a.k==='bmb'?120:185)*dt;const max=a.k==='bmb'?5:2;if(a.n<max&&(a.x-(fr+f*(a.n*17-4)))*f>0){const x=a.x+f*22,y=a.y+rnd(-7,7),h=y-a.h-24;a.n++;bits.push({x:a.x,y,h,vx:f*50,vy:0,vh:-10,c:INK,s:2,t:0,bomb:1,g:h/.22,hit:()=>blast(x+rnd(-4,4),y,a.k==='bmb'?2:1)})}if(a.x*f>(s?60:SW+60)*1&&(s?a.x<-60:a.x>SW+60)){a.t=-1;a.wait=rnd(.9,2.400)}}}
 
@@ -123,11 +125,12 @@ WU.battleScene=(cv,o)=>{const fx=effects(),L=LOOK[o.t],rs=seeded(o.seed*7919+13)
  // 絵の基準点を(x,y)に合わせて描く
  const spr=(i,x,y,flip)=>{const w=wd(i),ax=i.ax??w/2,ay=i.ay??ht(i)/2;if(flip){c.save();c.translate(half(x+ax),half(y-ay));c.scale(-1,1);c.drawImage(i,0,0,w,ht(i));c.restore()}else D(c,i,x-ax,y-ay)};
  const shadow=(x,y,w)=>{c.fillStyle='rgba(18,14,28,.38)';x=Math.round(x);y=Math.round(y);c.fillRect(x-w,y-1,w*2,2);c.fillRect(x-w+2,y-2,w*2-4,4)};
- function drawMan(q){if(q.dead){const st=q.h>0||q.dead<.28?(q.dead<.14||q.h>9?MAN[q.s].fall[0]:MAN[q.s].fall[1]):MAN[q.s].dead[0];if(over||q.dead<9)spr(st,q.x,q.y+1-q.h,q.dir<0);return}const l=MAN[q.s][q.st],i=l[(q.fr||0)%l.length];if(q.wet){const x=half(q.x),y=half(q.y-6);c.save();c.beginPath();c.rect(x-24,y-30,48,30);c.clip();spr(i,x,q.y+3,q.dir<0);c.restore();c.fillStyle='#d6ecf2';c.fillRect(x-7+(clock*5+q.ph&1),y,13,1);return}shadow(q.x-1,q.y,q.st==='prone'?14:6);spr(i,q.x,q.y+1,q.dir<0)}
+ function drawMan(q){if(q.dead){const st=q.h>0||q.dead<.28?(q.dead<.14||q.h>9?MAN[q.s].fall[0]:MAN[q.s].fall[1]):MAN[q.s].dead[0];if(over||q.dead<9)spr(st,q.x,q.y+1-q.h,q.dir<0);return}const l=MAN[q.s][q.st],i=l[(q.fr||0)%l.length];if(q.wet){const x=half(q.x),y=half(q.y-6);c.save();c.beginPath();c.rect(x-24,y-30,48,30);c.clip();spr(i,x,q.y+3,q.dir<0);c.restore();c.fillStyle='#d6ecf2';c.fillRect(x-7+(clock*5+q.ph&1),y,13,1);return}const gl=act.glow[q.s],gh=act.ghost[q.s];if(gl&&gl[1]>.02){c.globalAlpha=Math.min(1,gl[1]);c.fillStyle=gl[0];const w=q.st==='prone'?13:8,b=clock*9+q.ph;c.fillRect(half(q.x-w),q.y-1,w*2,2);c.fillRect(half(q.x-w+2),q.y-2,w*2-4,4);for(let k=0;k<3;k++){const u=(b*.12+k/3+hash(q.y|0,k))%1;c.fillRect(half(q.x-6+hash(k,q.y|0)*12),half(q.y-u*24),1,2)}c.globalAlpha=1}else shadow(q.x-1,q.y,q.st==='prone'?14:6);
+  if(gh>.02&&q.st==='run'){for(let k=o.lite?1:3;k>0;k--){c.globalAlpha=gh*(.5-k*.12);spr(i,q.x-q.dir*k*7,q.y+1,q.dir<0)}c.globalAlpha=1}spr(i,q.x,q.y+1,q.dir<0)}
  function drawVeh(v){const a=v.a,f=face(v.s),fl=f<0,sea=isSea(v.x,v.y);if(!sea)shadow(v.x-f*4,v.y,a.w*.4);
-  if(v.dead){spr(a.d,v.x,v.y+2,fl);const F=fx.fire,y=v.y-a.h*.42;for(const[k,x,h]of[[0,-13,0],[1,9,2],[2,-2,5]])spr(F[(v.fl+k*1.3|0)%4],v.x+x,y-h,k===1);return}
+  if(v.dead){spr(a.d,v.x,v.y+2,fl);const F=fx0.fire,y=v.y-a.h*.42;for(const[k,x,h]of[[0,-13,0],[1,9,2],[2,-2,5]])spr(F[(v.fl+k*1.3|0)%4],v.x+x,y-h,k===1);return}
   // 走ると細かく揺れ、撃つと後ろへ下がる
-  const j=Math.abs(v.vx)>4&&(clock*9|0)%3===0?.5:0,k=v.rec*v.rec*3;spr(a.i,v.x-f*k,v.y+1+j,fl)}
+  const j=Math.abs(v.vx)>4&&(clock*9|0)%3===0?.5:0,k=v.rec*v.rec*3;if(act.ghost[v.s]>.02&&Math.abs(v.vx)>20){for(let n=o.lite?1:2;n>0;n--){c.globalAlpha=act.ghost[v.s]*(.45-n*.14);spr(a.i,v.x-f*n*12,v.y+1+j,fl)}c.globalAlpha=1}spr(a.i,v.x-f*k,v.y+1+j,fl)}
  function sea(){c.save();c.beginPath();for(let y=HZ;y<SH;y+=1){const w=shoreX(y)+Math.sin(clock*1.400+y*.05)*2.500;as<0?c.rect(0,y,Math.round(w),1):c.rect(Math.round(w),y,SW,1)}c.clip();const d=shadeOf('#2f6478'),m=shadeOf('#3f7d90'),l='#8cc3cf';c.fillStyle=d;c.fillRect(0,HZ,SW,SH);const T=clock*4|0;for(let y=HZ;y<SH;y+=3){const n=1+(y-HZ)/40;for(let x=(y*37%23)-20;x<SW;x+=19){const h=hash(x,y),X=x+Math.round(Math.sin(clock+h*6)*3);c.fillStyle=h>.8&&(T+(h*20|0))%5<3?l:m;c.fillRect(X,y,3+h*7*n|0,1)}}c.restore();
   for(let y=HZ;y<SH;y++){const w=shoreX(y)+Math.sin(clock*1.400+y*.05)*2.500;c.fillStyle='#eef8f8';c.fillRect(Math.round(w)-(as<0?2:0),y,2+(hash(y,T>>1)*2|0),1);if(hash(y>>1,T>>2)>.4){c.fillStyle='#b9dde2';c.fillRect(Math.round(w)+as*(6+hash(y>>2,3)*4|0),y,3,1)}}}
  const flakes=o.t==='a'?Array.from({length:90},()=>[rnd(VW),rnd(SH),rnd(.5,1.500)]):null;
@@ -135,13 +138,14 @@ WU.battleScene=(cv,o)=>{const fx=effects(),L=LOOK[o.t],rs=seeded(o.seed*7919+13)
   if(over&&!seen){seen=true;if(o.took)flagT=0}if(flagT>=0)flagT+=dt;
   losses(dt,st);for(let i=later.length-1;i>=0;i--)if((later[i][0]-=dt)<=0)later.splice(i,1)[0][1]();stepMen(dt);stepVeh(dt);stepAir(dt);
   // カメラは自軍の側から始まり、前線へ移って追いかける
-  const go=o.calm||over?1:smooth(.02,.3,st.p),tx=clamp(fr-vw/2+(o.calm?0:Math.sin(clock*.5)*9)-(1-go)*62,0,SW-vw),ty=(SH-vh)*.62;cam=cam===null?tx:cam+(tx-cam)*Math.min(1,dt*3);camY+=(ty-camY)*Math.min(1,st.dt*6);if(vh>=SH-1)camY=0;
-  const q=o.calm?0:Math.round(shake),cx=half(cam),cy=half(camY),jx=q?Math.round(rnd(-q,q)):0,jy=q?Math.round(rnd(-q,q)*.7):0;shake=Math.max(0,shake-st.dt*14);
+  const go=o.calm||over||act.front?1:smooth(.02,.3,st.p),tx=clamp(fr-vw/2+(o.calm?0:Math.sin(clock*.5)*9)-(1-go)*62,0,SW-vw),ty=(SH-vh)*.62;cam=cam===null?tx:cam+(tx-cam)*(act.front?1-Math.exp(-st.dt*st.sp*9):Math.min(1,dt*3));camY+=(ty-camY)*Math.min(1,st.dt*6);if(vh>=SH-1)camY=0;
+  const q=o.calm||o.still?0:Math.round(shake),cx=half(cam),cy=half(camY),jx=q?Math.round(rnd(-q,q)):0,jy=q?Math.round(rnd(-q,q)*.7):0;shake=Math.max(0,shake-st.dt*14);
   c.setTransform(2,0,0,2,0,0);c.globalAlpha=1;c.fillStyle=gr[0];c.fillRect(0,0,vw,vh);c.translate(0,-cy);c.drawImage(back,0,0,vw,ht(back));D(c,clouds,-cam*.12-(clock*1.500)%30,0);D(c,far,-cam*.25,jy>>1);
   // 地平線の煙
-  c.save();c.translate(half(-cam*.5),0);for(const[x,s]of[[SW*.2,1],[SW*.62,0],[SW*.85,2]])for(let i=0;i<9;i++){const t=(clock*.16+i/9)%1,im=fx.dark[(i+s)%4][Math.min(6,1+t*6|0)];spr(im,x+wind*t*5+Math.sin(i*2.200)*3,HZ-6-t*HZ*.62,i%2)}
+  c.save();c.translate(half(-cam*.5),0);for(const[x,s]of[[SW*.2,1],[SW*.62,0],[SW*.85,2]])for(let i=0;i<9;i++){const t=(clock*.16+i/9)%1,im=fx0.dark[(i+s)%4][Math.min(6,1+t*6|0)];spr(im,x+wind*t*5+Math.sin(i*2.200)*3,HZ-6-t*HZ*.62,i%2)}
   D(c,near,0,0);c.restore();c.translate(-cx+jx,jy);D(c,ground,0,0);if(jy>0)c.drawImage(ground,0,HZ*2,SW*2,6,0,HZ-jy,SW,3);
   if(o.sea){sea();for(const s of ships)spr(s.i,s.x,HZ+7+Math.sin(clock)*1.200,as>0)}
+  if(act.under)act.under(c);
   const all=[];for(const p of props)all.push([p.y,()=>{shadow(p.x,p.y,wd(p.i)*.36|0);spr(p.i,p.x,p.y+1,p.flip)}]);for(const b of boats)all.push([b.y,()=>spr(b.i[clock>b.open?1:0],b.x,b.y+4+Math.sin(clock*1.600+b.p)*1.200,as>0)]);
   for(const s of K){for(const m of men[s])if(m.x>cx-30&&m.x<cx+vw+30)all.push([m.dead&&!m.h?m.y-3:m.y,()=>drawMan(m)]);for(const v of vehs[s])all.push([v.y,()=>drawVeh(v)])}
   if(flagT>=0){const s=winL?0:1,x=Math.round(fr-face(s)*16),y=Math.round(LY(.45)),h=Math.min(34,8+flagT*26)|0;all.push([y,()=>{shadow(x+1,y,4);c.fillStyle='#3a2f2c';c.fillRect(x,y-38,2,38);c.fillStyle='#d8cbb0';c.fillRect(x,y-39,2,2);for(let i=0;i<22;i++){const w=Math.round(Math.sin(i*.42-clock*7)*1.700*(i/14));c.fillStyle=Math.cos(i*.42-clock*7)>.2?mix(o.col[s],'#ffffff',.18):o.col[s];c.fillRect(x+2+i,y-h-3+w,1,14)}c.fillStyle='#fff6e0';for(let i=6;i<15;i++){const w=Math.round(Math.sin(i*.42-clock*7)*1.700*(i/14)),r=Math.round(Math.sqrt(Math.max(0,20-(i-10)**2)));c.fillRect(x+2+i,y-h+4+w-r,1,r*2)}}])}
@@ -151,7 +155,16 @@ WU.battleScene=(cv,o)=>{const fx=effects(),L=LOOK[o.t],rs=seeded(o.seed*7919+13)
   // 航空機の影は地面に、機体は一番上に描く
   for(const s of K)for(const a of planes[s])if(a.t>=0){c.globalAlpha=.3;c.drawImage(a.sh,Math.round(a.x-24),Math.round(a.y),48,7);c.globalAlpha=1}
   all.sort((a,b)=>a[0]-b[0]);for(const a of all)a[1]();for(const s of K)for(const a of planes[s])if(a.t>=0)spr(a.i,a.x,a.h+13+Math.sin(a.t*4)*1.500,s===1);
+  if(act.over)act.over(c);
   c.setTransform(2,0,0,2,0,0);D(c,front0,-cam*1.350+jx,vh-16);
   if(flakes){c.fillStyle='#ffffff';for(const f of flakes){f[1]+=dt*26*f[2];f[0]+=dt*wind*3*f[2];if(f[1]>vh)f[1]=-2;const x=((f[0]-cam*f[2]*.5)%vw+vw)%vw;c.fillRect(x|0,f[1]|0,f[2]>1.200?2:1,f[2]>1.200?2:1)}}}
- return{frame,info:()=>({z:zoom,VW,SH,men:men.map(m=>alive(m).length),veh:vehs.map(v=>alive(v).length),parts:parts.length})}};
+ // 演出から使う道具。at:その側の生きている部隊の真ん中 spots:狙う場所(部隊のいる所)をn個 toS:戦場の座標を、画面の点の座標へ
+ const units=s=>[...alive(men[s]),...alive(vehs[s])],seen1=q=>cam===null||q.x>cam-4&&q.x<cam+vw+4;
+ const fx={canvas:cv,act,HZ,SW,SH,o,at(s){const L=units(s),V=L.filter(seen1),M=V.length?V:L,k=M.length||1;return M.length?{x:clamp(M.reduce((a,q)=>a+q.x,0)/k,(cam||0)+16,(cam||0)+vw-16),y:M.reduce((a,q)=>a+q.y,0)/k,n:L.length}:{x:clamp(fr-face(s)*50,(cam||0)+16,(cam||0)+vw-16),y:LY(.5),n:0}},
+  spots(s,n,r=Math.random){const L=units(s).filter(q=>seen1(q)).sort((a,b)=>a.y-b.y),O=[];for(let i=0;i<n;i++){const q=L.length?L[Math.min(L.length-1,Math.floor((i+r()*.8)/n*L.length))]:{x:fr-face(s)*(30+r()*40),y:LY((i+.5)/n)};O.push({x:clamp(q.x,(cam||0)+10,(cam||0)+vw-10),y:q.y})}return O},
+  toS:(x,y)=>[(x-(cam||0))*2,(y-camY)*2],view:()=>({cam:cam||0,camY,vw,vh,w:cv.width,h:cv.height}),fr:()=>fr,face,LY,blast,isSea,shake(n){shake=Math.max(shake,n)},dust(x,y,n=1){for(let i=0;i<n;i++)anim(pick(fx0.pale),x+rnd(-5,5),y-1,y+1,rnd(7,12),{vx:rnd(-14,14),vy:rnd(-9,-2)})},smoke(x,y){anim(pick(fx0.dark),x+rnd(-6,6),y-6,y+1,rnd(3.2,4.6),{vy:rnd(-20,-10),vx:wind})},
+  // 押し込む。生きている部隊を、向いている方と逆へずらす
+  push(s,d){for(const q of units(s)){q.x-=face(s)*d*(.6+hash(q.y|0,3)*.6);q.next=rnd(.3,.8);if(!q.v)q.tx=q.x}},duck(s){for(const q of alive(men[s]))q.duck=rnd(.3,.8)},
+  recoil(s){for(const v of alive(vehs[s]))v.rec=1},shot,reset(){act.sp=[1,1];act.off=[0,0];act.ghost=[0,0];act.glow=[null,null];act.under=act.over=null;act.hold=false}};
+ return{frame,fx,info:()=>({z:zoom,VW,SH,men:men.map(m=>alive(m).length),veh:vehs.map(v=>alive(v).length),parts:parts.length})}};
 })(globalThis);
