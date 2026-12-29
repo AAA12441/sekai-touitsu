@@ -193,7 +193,8 @@ function month(n,c){const s=S(),t=s.t,x=s.N[n],e=mode(n,c),K=po().k;look(n,c);co
  c.a=+cl(c.a+cl((goal(L)-c.a)*A.k+(rnd()-.5)*A.rnd,-A.step,A.step),3,97).toFixed(1);c.s=+cl(c.s+cl((steady(n,c)-c.s)*.08+(rnd()-.5)*1.4,-3,3),0,100).toFixed(1);
  if((t+ID(n))%3===0)sway(n,c);if(e)parts(n,c);shift(c);if(c.wp<=t)delete c.wp;
  // 指導者の寿命と引退
- const g=age(c.L.b),die=g<55?.0002:.0004*Math.exp((g-55)*.085);if(rnd()<die)return void leave(n,c,rnd()<.7?'dd':'hl');if(c.r!=='M'&&g>=76&&rnd()<(e?.03:.01)||c.r==='M'&&g>=84&&rnd()<.006)return void leave(n,c,'re');
+ // 選挙の月には退かない(退くと、その月の選挙が抜けてしまう)。1か月あとに回る
+ const g=age(c.L.b),die=g<55?.0002:.0004*Math.exp((g-55)*.085),due=e&&!c.w&&(c.x<=t||!!c.xp&&c.xp<=t);if(rnd()<die&&!due)return void leave(n,c,rnd()<.7?'dd':'hl');if(!due&&(c.r!=='M'&&g>=76&&rnd()<(e?.03:.01)||c.r==='M'&&g>=84&&rnd()<.006))return void leave(n,c,'re');
  // 選挙
  if(e){const leg=c.x<=t,pr=!!c.xp&&c.xp<=t;if(c.w){const k=hold(n);if(k){c.w.k=k;c.w.u=0;return}if(!c.w.u){c.w.u=t+POLI.late+Math.floor(rnd()*4);if(leg)c.x=c.w.u;if(pr)c.xp=c.w.u;return}}
   if(c.x<=t||c.xp&&c.xp<=t){const k=hold(n);if(k){c.w={k,t,u:0};K.pp=(K.pp||0)+1;tell(n,`${nm(n)}が${HOLD[k]}選挙を延期した`,0,'late');return}return void vote(n,c,c.x<=t,!!c.xp&&c.xp<=t)}}

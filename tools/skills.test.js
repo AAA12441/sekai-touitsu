@@ -1,6 +1,6 @@
 // スキル90個のテスト。使い方: node --test tools/skills.test.js
 // 効果の一つ一つが、条件がそろったときだけ、書いてあるとおりに効くか。合計しても壊れないか。型どうしの釣り合いが保たれているか
-const test=require('node:test'),A=require('node:assert');for(const f of['map','data','generals','demodata','demography','engine','politicsData','partiesData','election','politics','politicsAI'])require(`../game/js/${f}.js`);
+const test=require('node:test'),A=require('node:assert');for(const f of['map','data','generals','passives','demodata','demography','engine','politicsData','partiesData','election','politics','politicsAI'])require(`../game/js/${f}.js`);
 const W=WU,{SK,SKB,SKE,SKX,SKI,SKU,SIT}=W,ng=(n='JPN',s=1)=>W.newGame(n,1,s),copy=o=>JSON.parse(JSON.stringify(o)),near=(a,b,e=1e-6,m='')=>A.ok(Math.abs(a-b)<e,`${m} ${a} と ${b}`),K=(a,b)=>a<b?a+'|'+b:b+'|'+a;
 const put=(n,...L)=>{W.S.N[n].sk=Object.fromEntries(L.flat().map(k=>[k,1]))},branch=b=>W.SKS.filter(k=>SK[k].b===b),AT=branch('at'),DF=branch('df'),SP=branch('sp');
 // 平原・砦なし・よその土地で、何の条件もそろっていない戦い

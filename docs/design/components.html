@@ -37,7 +37,7 @@ html,body{height:auto;overflow:auto}body{background:#171a19}.smp{max-width:1180p
 
 <h2>画面の移り変わり</h2><div class="box flow" id="flow"></div>
 </div>
-<script src="../../game/js/icons.js"></script><script src="../../game/js/map.js"></script><script src="../../game/js/data.js"></script><script src="../../game/js/generals.js"></script><script src="../../game/js/demodata.js"></script><script src="../../game/js/demography.js"></script><script src="../../game/js/engine.js"></script><script src="../../game/js/portraits.js"></script><script src="../../game/js/flags.js"></script><script src="../../game/js/art.js"></script><script>
+<script src="../../game/js/icons.js"></script><script src="../../game/js/map.js"></script><script src="../../game/js/data.js"></script><script src="../../game/js/generals.js"></script><script src="../../game/js/passives.js"></script><script src="../../game/js/demodata.js"></script><script src="../../game/js/demography.js"></script><script src="../../game/js/engine.js"></script><script src="../../game/js/portraits.js"></script><script src="../../game/js/flags.js"></script><script src="../../game/js/art.js"></script><script>
 const G=n=>WU.glyph(n);
 document.querySelectorAll('[data-sw]').forEach(b=>b.insertAdjacentHTML('beforeend','<div class="smw">'+['bg','panel','line','edge','ink','dim','good','warn','alert','bad','blue','onb'].map(k=>`<div><i style="background:var(--${k})"></i>--${k}</div>`).join('')+'</div>'));
 document.querySelector('#nav').innerHTML=[['nation','国勢'],['research','スキル'],['general','将軍'],['diplomacy','外交'],['war','戦況'],['log','記録']].map(([k,t],i)=>`<button class="${i?'':'on'}">${G(k)}${t}</button>`).join('')+'<button id="end"><span>ターン終了</span><small>2月へ</small></button>';

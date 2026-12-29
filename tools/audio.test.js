@@ -1,7 +1,7 @@
 // 音の自動テスト。使い方: node --test tools/audio.test.js
 // 前半は波形、後半は再生部(sound.js)。再生部は、時計を手で進められる偽の AudioContext で動かす
 const test=require('node:test'),A=require('node:assert'),fs=require('fs'),path=require('path'),vm=require('vm'),JS=path.join(__dirname,'../game/js/');
-for(const f of['map','data','generals','demodata','demography','engine','politicsData','partiesData','election','politics','politicsAI','synth','score','mood'])require(JS+f+'.js');
+for(const f of['map','data','generals','passives','demodata','demography','engine','politicsData','partiesData','election','politics','politicsAI','synth','score','mood'])require(JS+f+'.js');
 const SC=WU.score,SY=WU.synth(),SR=SY.SR,cache={},R=k=>cache[k]=cache[k]||SY.render(SC.all[k]);
 const rms=(x,a=0,b=x.length)=>{let e=0;for(let i=a;i<b;i++)e+=x[i]*x[i];return Math.sqrt(e/(b-a))},db=x=>20*Math.log10(x+1e-9),LOOP=SC.bgm.filter(k=>SC.all[k].loop);
 

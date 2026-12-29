@@ -2,7 +2,7 @@
 // 自国を人のいない国 ZZZ にして、197の国をすべてコンピューターが動かす。WU.hook は、宣戦があるたびに呼ばれる(同盟国の参戦では呼ばれない)
 const fs=require('fs'),vm=require('vm');
 module.exports=(d,fast=true)=>{const run=(f,s)=>vm.runInThisContext(s??fs.readFileSync(d+'/game/js/'+f,'utf8'),{filename:d+'/game/js/'+f});
- for(const f of['map.js','data.js','generals.js','demodata.js'])run(f);const N=WU.NAT;N.ZZZ=N.JPN.slice();N.ZZZ[0]='無人';run('demography.js');if(WU.DEMO0)WU.DEMO0.ZZZ=WU.DEMO0.JPN;
+ for(const f of['map.js','data.js','generals.js','passives.js','demodata.js'])if(fs.existsSync(d+'/game/js/'+f))run(f);const N=WU.NAT;N.ZZZ=N.JPN.slice();N.ZZZ[0]='無人';run('demography.js');if(WU.DEMO0)WU.DEMO0.ZZZ=WU.DEMO0.JPN;
  let s=fs.readFileSync(d+'/game/js/engine.js','utf8');if(fast){const rep=(a,b)=>{if(s.split(a).length!==2)throw Error('patch '+a.slice(0,60)+' '+(s.split(a).length-1));s=s.replace(a,()=>b)};
   rep('const war=(a,b)=>K(a,b) in S.war,','let EW=null,EM=null,WS=null;const eMap=()=>{if(EW!==S.war){EW=S.war;EM=null}if(!EM){EM={};WS={};for(const k in S.war){const i=k.indexOf("|"),a=k.slice(0,i),b=k.slice(i+1);(EM[a]=EM[a]||[]).push(b);(EM[b]=EM[b]||[]).push(a)}for(const a in EM)WS[a]=new Set(EM[a])}return EM};const war=(a,b)=>{eMap();const s=WS[a];return!!s&&s.has(b)},');
   rep('const enemies=n=>listOf(S.war,n),','const enemies=n=>{const L=eMap()[n];return L?L.filter(x=>S.N[x].al):[]},');
