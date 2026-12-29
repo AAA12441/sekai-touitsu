@@ -203,7 +203,7 @@ function manpower(n,k=lawAge(n)){const sv=DM.served(n,k),t={men:0,fit:0,max:0,ha
 // 残りの割合。分母は、いまの政策で動員できる人数
 const manLeft=t=>t.max>0?clamp(t.raw/t.max,0,1):0;
 // 月ごとの人の動き。x.fn に足していき、月の終わりに x.fl へ移す。x.fa は直近の平均(新しい月ほど重い)
-// b:出生 d:自然死亡 k:戦死 c:徴兵 r:退役 x:解散・除隊・離脱 e:対象年齢に達した男性 o:対象年齢を過ぎた男性 q:倒れた反乱軍
+// b:出生 d:自然死亡 k:戦死 c:徴兵 r:退役 x:解散・除隊・離脱 e:対象年齢に達した男性 o:対象年齢を過ぎた男性 q:倒れた反乱軍 a:徴兵のうち、退役の自動補充
 const tally=(n,k,c)=>{const f=S.N[n].fn=S.N[n].fn||{};f[k]=(f[k]||0)+c};
 // 兵 c 人の戦死。民間人からは徴兵のときに抜けているので、もう引かない
 function slain(n,c){if(!(c>0))return;S.N[n].kd+=c;S.dd+=c;DM.fall(n,c);tally(n,'k',c);const w=S.N[n].wx;if(w&&!w.e)w.d=(w.d||0)+c}
@@ -218,11 +218,26 @@ const sendOff=(n,i,c)=>{if(!(c>0))return;DM.push(i,DM.take(n,c));tally(n,'x',c)}
 // 地域 i の兵を c 人減らす。今月もう動いた兵から先に減らす。反乱軍と戦っている地域ではできない
 const disbandNo=(n,i)=>{const r=S.R[i];return r.o!==n?'自国の地域ではない':r.rb?'反乱軍と戦っている':r.m<1?'兵がいない':''};
 function cut(n,i,c){const r=S.R[i];if(disbandNo(n,i))return 0;c=Math.max(0,Math.min(r.m,Math.floor(c)));r.m-=c;r.fm=Math.max(0,Math.min(r.m,r.fm-c));return c}
-function disband(n,i,c){c=cut(n,i,c);if(c)discharge(n,c);return c}
+function disband(n,i,c){c=cut(n,i,c);if(c)discharge(n,c);if(c&&n===S.me)delete S.fq;return c}
 // 全国でまとめて解散するときに減らせる地域。rear なら、味方でない国と隣り合う地域(海を隔てた隣も含む)を除く
 const cutFrom=(n,rear)=>regs(n).filter(i=>!disbandNo(n,i)&&!(rear&&nb(i).some(j=>S.R[j].o!==n&&!friend(n,S.R[j].o))));
 const cutMen=(n,p,rear)=>cutFrom(n,rear).reduce((a,i)=>a+Math.floor(S.R[i].m*p),0);
-function disbandAll(n,p,rear){let t=0;for(const i of cutFrom(n,rear))t+=cut(n,i,S.R[i].m*p);if(t)discharge(n,t);return t}
+function disbandAll(n,p,rear){let t=0;for(const i of cutFrom(n,rear))t+=cut(n,i,S.R[i].m*p);if(t)discharge(n,t);if(t&&n===S.me)delete S.fq;return t}
+/* 退役の自動補充(自国だけ)。退役で減った分だけ、毎月自動で徴兵する。戦死や解散で減った分は補わない */
+// 使う資金は、手持ちの half まで。足りずに集められなかった分は S.fq に残し、翌月から補う。ためるのは、その月の退役の keep か月分まで
+const REFILL={half:.5,keep:12};
+// 兵 c 人を、重み w([地域,重み] の並び)に従って配る
+function billet(c,w){const T=w.reduce((a,x)=>a+x[1],0);if(!(c>0&&T>0))return;let e=0,left=c,last=w[0][0];for(const[i,k]of w){if(!k)continue;e+=c*k/T;last=i;const d=Math.min(left,Math.floor(e+1e-6));S.R[i].m+=d;e-=d;left-=d}S.R[last].m+=left}
+// lost:今月の退役 [地域,人数]。全国の枠から集め(安い本国が先)、退役した兵のいた地域へ入れるので、どの地域の兵の数も変わらない
+function refit(n,lost){if(n!==S.me)return;if(!S.auto.fill){delete S.fq;delete S.fw;return}
+ const x=S.N[n],out=lost.reduce((a,l)=>a+l[1],0),need=out+(S.fq||0);if(!need){delete S.fw;return}
+ let b=x.mo*REFILL.half,got=0,poor=false;const L=regs(n).filter(i=>quota(i)>0).sort((p,q)=>draftCost(p)-draftCost(q)),Q=L.map(i=>quota(i));
+ for(let a=0;a<L.length&&got<need&&!poor;){const k=draftCost(L[a]);let z=a,T=0;while(z<L.length&&draftCost(L[z])<=k*(1+1e-9))T+=Q[z++];
+  const want=Math.min(need-got,T),c=Math.min(want,Math.floor(b/k));poor=c<want;let e=0,left=c;
+  for(let h=a;h<z;h++){e+=c*Q[h]/T;const m0=S.R[L[h]].m,f0=S.R[L[h]].fm,d=draft(n,L[h],Math.min(left,h===z-1?left:Math.floor(e+1e-6)));S.R[L[h]].m=m0;S.R[L[h]].fm=f0;e-=d;left-=d;got+=d;b-=d*k}a=z}
+ const now=Math.min(got,out);billet(now,lost);if(got>now)billet(got-now,regs(n).filter(i=>S.R[i].m>0&&!S.R[i].rb).map(i=>[i,S.R[i].m]));
+ tally(n,'a',got);const q=Math.min(need-got,Math.max(out,1)*REFILL.keep);if(q>0)S.fq=q;else delete S.fq;
+ if(got<out){if(!S.fw)log(`${poor?'資金':'徴兵できる人'}が足りず、退役した兵を補充しきれない`,1,[n]);S.fw=1}else if(!q)delete S.fw}
 /* 徴兵対象年齢 */
 const ageReq=(n,k)=>Math.max(0,AGEL[k].t-(enemies(n).length?40:0)),ageWait=n=>Math.max(0,(S.N[n].gt??-99)+DEMOC.cool-S.t);
 // 国家存亡の危機。本土を大きく失ったか、首都を失ったか、侵略を受けて人的資源が尽きかけている
@@ -240,9 +255,10 @@ const birthMul=n=>{const x=S.N[n],w=Math.min(x.wb??1,1-wearFx(n,'bir'));return(x
 // 国 n の1か月分。退役、出生、自然死亡、戦争の影響の移り変わり
 function demoMonth(n){const x=S.N[n],k=lawAge(n),A=S.dm.mil[n],a=DM.total(n),J=DM.AG,mil=DM.sum(A);
  // 退役。兵はどこにいるか分けて数えていないので、国の地域にいる兵から、人数に応じて減らす
- const c=DEMOC.ret,from=Math.max(c.from,AGEL[k].hi+1),rate=DM.at('r'+from,q=>q>65?c.old:q<from?0:Math.min(c.max,c.r*(1+(q-from)*c.up))),v=DM.vec();let t=0;for(let j=0;j<J;j++)t+=v[j]=A[j]*rate[j];
+ const c=DEMOC.ret,from=Math.max(c.from,AGEL[k].hi+1),rate=DM.at('r'+from,q=>q>65?c.old:q<from?0:Math.min(c.max,c.r*(1+(q-from)*c.up))),v=DM.vec();let t=0;for(let j=0;j<J;j++)t+=v[j]=A[j]*rate[j];const lost=[];
  if(t>0){const R=regs(n).filter(i=>S.R[i].m>0&&!S.R[i].rb),M0=R.reduce((s,i)=>s+S.R[i].m,0);let q=Math.min(M0,Math.floor(t+(x.rt||0)));x.rt=round4(t+(x.rt||0)-q>=1?0:t+(x.rt||0)-q);
-  if(q>0){let e=0,done=0;for(const i of R){const r=S.R[i];e+=q*r.m/M0;const d=Math.min(r.m,Math.floor(e+1e-9));if(d>0){r.m-=d;r.fm=Math.min(r.fm,r.m);e-=d;done+=d}}if(done){const w=DM.scaled(v,Math.min(done,t));DM.mix(A,w,-1);if(done>t)DM.mix(w,DM.take(n,done-t));S.dm.touch();discharge(n,done,w,'r')}}}
+  if(q>0){let e=0,done=0;for(const i of R){const r=S.R[i];e+=q*r.m/M0;const d=Math.min(r.m,Math.floor(e+1e-9));if(d>0){r.m-=d;r.fm=Math.min(r.fm,r.m);e-=d;done+=d;lost.push([i,d])}}if(done){const w=DM.scaled(v,Math.min(done,t));DM.mix(A,w,-1);if(done>t)DM.mix(w,DM.take(n,done-t));S.dm.touch();discharge(n,done,w,'r')}}}
+ refit(n,lost);
  // 戦争が長く続き、多くの人が兵になるほど、生まれる子が減る。終戦のあとはゆっくり戻る。20代と30代の男性が大きく欠けたときも減る
  const W=DEMOC.war,on=enemies(n).length>0,P=DM.sum(a.M)+DM.sum(a.F),wb=x.wb??1;x.wm=on?(x.wm||0)+1:Math.max(0,(x.wm||0)-2);const goal=1-W.base-Math.min(W.max,x.wm*W.m)-Math.min(W.mobMax,Math.max(0,mil/(P+mil||1)-.01)*W.mob);x.wb=round4(on?wb>goal?Math.max(goal,wb-(1-goal)/W.down):wb:Math.min(1,wb+.4/W.up));
  if(x.wb<.85)x.wl=1;else if(!on&&x.wl&&x.wb>=.97){delete x.wl;x.wz=S.t} // x.wz:戦争で減った出生が戻った月
@@ -264,7 +280,7 @@ function demoClose(roll){demoSync();const w=DM.between(15,65),o=DM.between(65,20
   if(roll){const f=x.fn||{},g=x.fa||{},z=x.fy=x.fy||{};x.fn={};x.fl={};x.fa={};for(const k of FLOW){const v=f[k]||0,u=(x.fa0?g[k]||0:v)*.75+v*.25;if(n===S.me){if(v)x.fl[k]=+v.toFixed(1);if(u>=.1)x.fa[k]=+u.toFixed(1)}else{if(v>=.5&&'bdk'.includes(k))x.fl[k]=Math.round(v);if(u>=1&&k==='k')x.fa[k]=Math.round(u)} // ほかの国は、使う分だけ残す
    if('bdk'.includes(k)&&v)z[k]=+((z[k]||0)+v).toFixed(1)}x.fa0=1}}
  if(roll&&S.t%12===0)demoYear()}
-const FLOW=['b','d','k','c','r','x','e','o','q'];
+const FLOW=['b','d','k','c','r','x','e','o','q','a'];
 // 年ごとの記録 x.hy=[[月,総人口,男性,女性,出生,自然死亡,戦死,徴兵可能,高齢化率(%の10倍)]]。総人口は兵・負傷兵・捕虜を含む。自国は毎年、ほかの国は DEMOC.hist.every 年ごと
 function demoRow(n){const x=S.N[n],a=DM.total(n),m=DM.sum(S.dm.mil[n]),A=DM.sum(a.M)+m,B=DM.sum(a.F),z=x.fy||{},r=Math.round;return[S.t,r(A+B),r(A),r(B),r(z.b||0),r(z.d||0),r(z.k||0),(x.mp||[0])[0],r((x.lf?x.lf.o:0)*1000)]}
 function demoYear(){for(const n of alive()){const x=S.N[n];if(n===S.me||S.t/12%DEMOC.hist.every===0){(x.hy=x.hy||[]).push(demoRow(n));const cap=n===S.me?DEMOC.hist.max:DEMOC.hist.other;if(x.hy.length>cap)x.hy.splice(1,1)}x.fy={}}}
@@ -2145,9 +2161,9 @@ function meritFill(o){const c=o.cp={},put=(e,z,p)=>{if(p>0){c[e]=c[e]||{};c[e][z
 // 宣戦した国のほか、その属国と同じ陣営の国が同じ月に加わった戦争も、侵略に数える(invade と同じ)
 function patrFill(o){o.ib=1;const D=[...(o.log||[]),...(o.yl||[])].map(l=>({t:l.t,w:l.w||[],y:/に宣戦布告した$/.test(l.x)})).filter(l=>l.y&&l.w.length===2),on=(q,e,t)=>o.war[K(q,e)]===t;
  for(const{t,w:[a,b]}of D){const X=(o.bl||[]).find(q=>q.m.includes(a));for(const q of CODES)if(q===b||o.N[q].vs===b)for(const e of CODES)if((e===a||o.N[e].vs===a||X&&X.m.includes(e))&&on(q,e,t)&&!D.some(l=>l.t===t&&l.w[0]===q&&l.w[1]===e))(o.iv[q]=o.iv[q]||{})[e]=t}}
-const fill=o=>{PS.fill(o);o.vx=o.vx||{u:'',L:[],w:o.vc?o.t:0};o.wp=o.wp||{};o.wc=o.wc||{};o.bl=o.bl||[];o.bh=o.bh||{};o.bw=o.bw||{};o.bj=o.bj||{};o.bf=o.bf||{};o.ww=o.ww||null;o.ws=o.ws||{};o.nw=o.nw||[];o.due=o.due||[];o.gs=o.gs||[];o.sy=o.sy||[];o.ps=o.ps||{};o.jo=o.jo||[];o.bs=o.bs||[];o.od=o.od||[];o.rd=o.rd||{};o.wt=o.wt||null;o.js=o.js||{};o.dv=o.dv||[];o.dq=(o.dq||[]).filter(q=>!q.au);if(!o.cp)meritFill(o);o.iv=o.iv||{};if(!o.ib)patrFill(o);if(!o.gv){o.gv={};for(const n in o.iv)for(const e in o.iv[n])o.gv[n+'>'+e]=o.iv[n][e]}o.jl=o.jl||[];o.rw=o.rw||[];o.dd=o.dd||0;if(!o.hr){o.hr=1;if(!Object.keys(o.war).some(k=>other(k,o.me)))o.hb=1}for(const r of o.R){delete r.u;r.b=r.b||{};for(const k in r.b)if(!BLD[k])delete r.b[k];r.w=r.w||0;r.od=r.od||0}
+const fill=o=>{PS.fill(o);o.auto=o.auto||{};o.auto.fill??=true;o.vx=o.vx||{u:'',L:[],w:o.vc?o.t:0};o.wp=o.wp||{};o.wc=o.wc||{};o.bl=o.bl||[];o.bh=o.bh||{};o.bw=o.bw||{};o.bj=o.bj||{};o.bf=o.bf||{};o.ww=o.ww||null;o.ws=o.ws||{};o.nw=o.nw||[];o.due=o.due||[];o.gs=o.gs||[];o.sy=o.sy||[];o.ps=o.ps||{};o.jo=o.jo||[];o.bs=o.bs||[];o.od=o.od||[];o.rd=o.rd||{};o.wt=o.wt||null;o.js=o.js||{};o.dv=o.dv||[];o.dq=(o.dq||[]).filter(q=>!q.au);if(!o.cp)meritFill(o);o.iv=o.iv||{};if(!o.ib)patrFill(o);if(!o.gv){o.gv={};for(const n in o.iv)for(const e in o.iv[n])o.gv[n+'>'+e]=o.iv[n][e]}o.jl=o.jl||[];o.rw=o.rw||[];o.dd=o.dd||0;if(!o.hr){o.hr=1;if(!Object.keys(o.war).some(k=>other(k,o.me)))o.hb=1}for(const r of o.R){delete r.u;r.b=r.b||{};for(const k in r.b)if(!BLD[k])delete r.b[k];r.w=r.w||0;r.od=r.od||0}
  o.R.forEach((r,i)=>{if(r.oc===undefined){const z=o.own0[i],t=o.war[K(r.o,z)];r.oc=t===undefined?null:[z,t]}});for(const n in o.N){o.N[n].kd=o.N[n].kd||0;o.N[n].rs.sat=o.N[n].rs.sat||0;o.N[n].ln=o.N[n].ln||{}}if(Object.values(o.N).some(x=>!x.sk))toSkills(o);return o};
-function newGame(me,dif=1,seed){S={v:2,t:0,me,dif,sd:seed===undefined?(Math.random()*2**31)|0:seed,ten:12,R:[],N:{},rel:{},war:{},al:{},nap:{},tr:{},log:[],of:[],own0:M.map(r=>r.o),G:{},gu:{},gk:0,gd:[],ev:[],co:null,cx:0,ag:{},pl:{},mv:[],auto:{econ:false,move:false,res:false},hist:[],rep:[],end:null,wr:[],wd:[],nw:[],due:[],yl:[],yr:null,no:0,gs:[],sy:[],ps:{},bl:[],bh:{},bw:{},bk:0,bj:{},bf:{},bt:{},ww:null,jo:[],js:{},cp:{},iv:{},bd:{},dv:[],dq:[],bs:[],od:[],hr:1,wv:1};oc=null;
+function newGame(me,dif=1,seed){S={v:2,t:0,me,dif,sd:seed===undefined?(Math.random()*2**31)|0:seed,ten:12,R:[],N:{},rel:{},war:{},al:{},nap:{},tr:{},log:[],of:[],own0:M.map(r=>r.o),G:{},gu:{},gk:0,gd:[],ev:[],co:null,cx:0,ag:{},pl:{},mv:[],auto:{econ:false,move:false,res:false,fill:true},hist:[],rep:[],end:null,wr:[],wd:[],nw:[],due:[],yl:[],yr:null,no:0,gs:[],sy:[],ps:{},bl:[],bh:{},bw:{},bk:0,bj:{},bf:{},bt:{},ww:null,jo:[],js:{},cp:{},iv:{},bd:{},dv:[],dq:[],bs:[],od:[],hr:1,wv:1};oc=null;
  for(const n of CODES)S.ag[n]=5+Math.floor(rnd()**1.6*85);
  for(const n of CODES){const rs=Object.fromEntries(CIVS.map(c=>[c,0])),sk={}; // どの国も、スキルなしで始まる
   S.N[n]={al:CAP0[n]!==undefined?1:0,mo:0,rs,sk,ln:{},sv:0,cur:null,law:1,pol:{},we:0,cl:0,cap:CAP0[n]??-1,vs:null,vt:-12,dn:{},pk:1,ls:0,v:0}}
