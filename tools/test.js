@@ -479,6 +479,10 @@ test('参戦の利害:盟主は加盟国の利害も考え、利害に反する�
 test('参戦の利害:一方の側が強くなりすぎると、弱い側につきたくなる',()=>{const[a,b]=bigw(),d=()=>W.wwWill('ESP',a,b)-W.wwWill('ESP',b,a),S=W.S;S.rel={};for(const n of[...a.m,...b.m])S.N[n].pw=1000;const v=d();for(const n of a.m)S.N[n].pw=9000;A.ok(d()<v-20);for(const n of a.m)S.N[n].pw=100;A.ok(d()>v+20)});
 for(const s of[1,2])test(`参戦の利害:広がった大戦で、枢軸国と同盟国のどちらかに国が偏りすぎない(${s})`,()=>{const[a,b]=bigw('BRA',s),S=W.S;for(let i=0;i<20&&!S.ww&&W.bigWar(a,b);i++){S.auto.def=true;W.endTurn();S.of.length=S.ev.length=S.nw.length=0}const[p,q]=[a,b].map(x=>W.sideN(x).length);A.ok(p+q>30&&Math.min(p,q)/(p+q)>.25,p+' '+q)});
 test('参戦の利害:参戦の記録に決め手が載る',()=>{const[a]=bigw(),S=W.S;S.al['ESP|FRA']=1;W.warJoin('ESP',a);A.ok(S.log.some(l=>l.x===`スペインが${W.sideNm(a)}の側で大戦に参戦した。決め手はフランスとの同盟`))});
+test('参戦の利害:決め手で「国境を接する」と書くのは、陸で接している国だけ。海を挟む国や、占領地で接する国は、そうと分かるように書く',()=>{const[a,b]=bigw(),S=W.S,why=(z,m)=>{S.rel={};S.tr={};S.bd={};S.rel[[m,z].sort().join('|')]=-9;for(const x of[...a.m,...b.m])S.N[x].pw=1;S.N[m].pw=1.4;return W.wwWhy(z,a,b)};
+ A.ok(b.m.includes('RUS'));A.ok(!W.borders('KOR').has('BGD'));A.equal(why('UKR','RUS'),'国境を接するロシアの脅威');A.equal(why('JPN','RUS'),'海を挟んで向かい合うロシアの脅威');
+ const i=W.ID['京畿道'],j=W.M[i].a.find(j=>W.M[j].g==='PRK');A.ok(j>=0);S.R[j].o='RUS';A.match(why('KOR','RUS'),/^.+で国境を接するロシアの脅威$/)});
+test('陣営の仲違い:国境の線引きでもめるのは、陸で接している国どうしだけ',()=>{ng();const f=(a,b)=>new Set(Array.from({length:200},()=>W.sore(a,b)));A.ok(f('GER','FRA').has('国境の線引き'));A.ok(!f('KOR','BGD').has('国境の線引き'));A.ok(!f('KOR','JPN').has('国境の線引き'));A.equal(f('KOR','BGD').size,4)});
 /* 大戦の形勢 */
 const even=S=>{for(const n of['GER','FRA','BEL','RUS','BLR','KAZ'].filter(n=>S.N[n].al)){S.N[n].v=100;const R=W.regs(n);for(const i of R)S.R[i].m=0;S.R[R[0]].m=100000}},wk=()=>Object.keys(W.S.bw)[0];
 test('大戦の形勢:総兵力・経済力・奪った土地・降伏した主要国で、優勢な側が決まる',()=>{const[a,b,S]=wwOn();even(S);const k=wk(),f0=W.form(k);A.deepEqual([f0.lv,f0.w],[0,-1]);A.equal(W.formX(f0),'互角');A.deepEqual(f0.n,['枢軸国','同盟国']);A.deepEqual(f0.b,[a.n,b.n]);
