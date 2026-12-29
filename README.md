@@ -78,7 +78,7 @@
 - 大戦のあいだは、どちらの側が優勢かをニュースで伝える。総兵力・経済力・占領した土地・降伏した主要国から「互角・やや優勢・優勢・圧倒的に優勢」を判定し、3か月ごとと形勢が逆転したときに月の報告に載せる。毎年7月には、新聞の大戦特報も届く
 - コンピューターの国には、政治体制(議院内閣制・大統領制・半大統領制・一党支配・権威主義・君主制・軍事政権・暫定政府の8つ)、政権、指導者、方針がある。政党の名前と始めの議席は、2026年12月ごろの実際のものをもとにしている(資料で確かめていない国は、画面に「おおよその数」と出る)。指導者と党首は架空の人物。自国は「プレイヤー統治」で、選挙も政権交代も起きない
 - 選挙は国ごとに24〜72か月おきに行われる。経済・戦争・暮らしの成り行きで政党の支持が動き、ドント式で議席を分ける。過半数がなければ連立や少数与党になり、まとまらなければ再選挙もある。大統領と議会の多数派が食い違うこともある
-- 政党は、結成・分裂・合併・解散で入れ替わる。選挙が近いときや、政権の支持率が低いときに起こりやすい。新しい党は架空の名前になり、特定の民族や地方の党はほかの党と合併しない。係数は `politicsData.js` の `POLI.pty`
+- 政党は、結成・分裂・合併・解散で入れ替わる。選挙が近いときや、政権の支持率が低いときに起こりやすい。新しい党は、その国の政治の伝統に合わせた架空の名前になり、分裂や合併では、もとの党とのつながりが分かる名前になりやすい。特定の民族や地方の党はほかの党と合併しない。係数は `politicsData.js` の `POLI.pty`
 - 政権の方針で、コンピューターの国の宣戦・講和・外交・同盟・開発・技術・徴兵・国防・海外進出・財政・援助の判断が変わる。資金や人口や兵は、政権が代わっても直接は増えない。同盟・条約・戦争もそのまま引き継ぐ
 - 国ごとに支持率と安定度がある。安定度が低いと、内閣不信任、政変、クーデターがまれに起きる。戦争中の選挙は、国の決まりによって予定どおり行うか、延期して戦争のあとに行う
 - 「外交」の国の画面の「政治情勢」で、政権・政党・議席の半円の図・前の選挙の結果・歴代の政権が見られる。「世界の政治情勢」では、選挙の近い国や政変のあった国などで絞り込める。地図は「政治体制」と「国家方針」でも塗り分けられる
@@ -124,7 +124,7 @@
 - テスト:計算は `node --test tools/test.js`、`node --test tools/skills.test.js`(スキル)、`node --test tools/passives.test.js`(将軍のパッシブスキル)、`node --test tools/politics.test.js`。画面は `node tools/uitest.js`(`playwright` が必要。11の画面サイズで、開始から徴兵・開発・移動・外交・攻撃・ターン終了・再開までを操作し、はみ出し・文字切れ・ボタンの大きさ・文字の濃さも調べる。`node tools/uitest.js 390x844` で1つだけ)
 - 画面のデザイン:「押すものは金属、読むものは紙」を決まりにしている。考え方は [ART_DIRECTION](docs/design/ART_DIRECTION.md)、色・文字・部品は [DESIGN_SYSTEM](docs/design/DESIGN_SYSTEM.md)、画面を足すときの決まりは [UI_GUIDELINES](docs/design/UI_GUIDELINES.md)、素材の出どころは [ASSET_CREDITS](docs/design/ASSET_CREDITS.md)
 - 画面の色・文字の大きさ・余白は `game/css/style.css` の先頭の変数にまとめてある。緑=良い、赤=危険・損害・敵、黄=注意、青=選択・味方、金=大事な操作と資金。幅760px以上では、左に縦のメニュー、右に画面とシートを置く
-- 政治:国ごとの体制・政党・選挙の決まりと係数(`POLI`)は `game/js/politicsData.js`、実在の政党と議席は `game/js/partiesData.js`(1行が1つの国。書き方は先頭の説明)、得票・ドント式・連立の計算は `game/js/election.js`、毎月の動き・選挙・政変・保存は `game/js/politics.js`、方針をコンピューターの国の判断につなぐ倍率は `game/js/politicsAI.js`、画面は `game/js/politicsView.js`。乱数は政治だけの列(`S.po.sd`)を使う。自国(`S.me`)には、どの倍率も1を返す。係数を変えたら `node --test tools/politics.test.js` と、`tools/polsim/` の自動進行(使い方は `run.js` の先頭)で前の版と比べる。`tools/polsim/effect.js` は、方針ごとの行動の差を測る
+- 政治:国ごとの体制・政党・選挙の決まりと係数(`POLI`)は `game/js/politicsData.js`、実在の政党と議席は `game/js/partiesData.js`(1行が1つの国。書き方は先頭の説明)、ゲームの中で生まれる党の名前は `game/js/partyNames.js`(国の組ごとの表と、分裂・合併の決まり)、得票・ドント式・連立の計算は `game/js/election.js`、毎月の動き・選挙・政変・保存は `game/js/politics.js`、方針をコンピューターの国の判断につなぐ倍率は `game/js/politicsAI.js`、画面は `game/js/politicsView.js`。乱数は政治だけの列(`S.po.sd`)を使う。自国(`S.me`)には、どの倍率も1を返す。係数を変えたら `node --test tools/politics.test.js` と、`tools/polsim/` の自動進行(使い方は `run.js` の先頭)で前の版と比べる。`tools/polsim/effect.js` は、方針ごとの行動の差を測る
 - 人口の計算は `game/js/demography.js`(人数の出し入れ・出生・死亡・加齢・保存の圧縮)、画面のグラフは `game/js/demoview.js`、係数は `game/js/data.js` の `LAW`・`AGEL`・`AGEB`・`DEMOC` にまとめてある。兵や人口を増減させるときは、必ず `WU.DM` を通す
 - 年齢構成のデータの作り直し:`node tools/builddemo.js <demographics.csv と health.csv を置いたフォルダ>`
 - 地図の作り直し:`node tools/buildmap.js <Natural Earth のデータを置いたフォルダ>`(`ne_10m_admin_1_states_provinces.geojson` を `admin1.geojson`、`ne_50m_lakes.geojson` を `lakes.geojson`、`ne_10m_populated_places.geojson` を `places.geojson` という名前で置く)。国の中の区切りは `tools/regions-modern.js` と、広すぎる地域を州や都市に分ける `tools/regions-split.js` で決める

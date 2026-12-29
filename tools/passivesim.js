@@ -1,6 +1,6 @@
 // パッシブスキルの釣り合いの測定。使い方: node tools/passivesim.js [battle|fee|rate|list|ai]  ai は [年数] [種]
 // battle:スキルなし・低レア3つ・高レア3つの勝率と、互角に戦うのに要る兵力 fee:国力ごとの修行の費用 rate:抽選の割合 list:docs/skills/パッシブスキル一覧.md を作り直す ai:197の国を自動で進め、習得と資金を調べる
-const mode=process.argv[2]||'battle',W=mode==='ai'?require('./landsim/loader.js')(require('path').join(__dirname,'..')):(()=>{for(const f of['map','data','generals','passives','demodata','demography','engine','politicsData','partiesData','election','politics','politicsAI'])require(`../game/js/${f}.js`);return WU})(),P=W.PS,{CFG,RAR,POOL,BY,LIST}=P;
+const mode=process.argv[2]||'battle',W=mode==='ai'?require('./landsim/loader.js')(require('path').join(__dirname,'..')):(()=>{for(const f of['map','data','generals','passives','demodata','demography','engine','politicsData','partiesData','partyNames','election','politics','politicsAI'])require(`../game/js/${f}.js`);return WU})(),P=W.PS,{CFG,RAR,POOL,BY,LIST}=P;
 const pct=v=>(v*100).toFixed(1)+'%',seq=s=>()=>W.seq(s=(s+0x6D2B79F5)|0);
 if(mode==='battle'){W.newGame('JPN',1,1);const T=Object.keys(W.TAC),R=seq(5),pick=L=>L[Math.floor(R()*L.length)],set=pools=>{const a=[];while(a.length<pools.length){const id=pick(POOL[pools[a.length]]);if(!a.includes(id))a.push(id)}return a};
  const KIND=[['スキルなし',()=>[]],['N 3つ',()=>set(['N','N','N'])],['R 3つ',()=>set(['R','R','R'])],['SR 3つ',()=>set(['SR','SR','SR'])],['SSR 3つ',()=>set(['SSR','SSR','SSR'])],['UR 3つ',()=>set(['UR','UR','UR'])],['抽選どおり3つ',()=>{const g={pa:[]};while(g.pa.length<3)g.pa.push(P.draw(g,R));return g.pa}]],TR='pfcm',N=3000;
