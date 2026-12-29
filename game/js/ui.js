@@ -1078,6 +1078,12 @@ if(G.ResizeObserver)new ResizeObserver(()=>{if(!sheet||panel||moveFrom>=0||!['re
 // 地図の札が、道具のボタンの下に隠れないようにする
 const uiRects=()=>{V.fr=[wide()?$('#nav').offsetWidth:0,$('#top').offsetHeight];V.ui=[$('#tools'),$('#legend')].filter(e=>!e.hidden&&e.offsetWidth).map(e=>[e.offsetLeft-3,e.offsetTop-3,e.offsetLeft+e.offsetWidth+3,e.offsetTop+e.offsetHeight+3])};
 addEventListener('resize',()=>{uiRects();if(S()&&$('#title').hidden)top()});uiRects();
+// 縦横を切り替えたあとや、文字の入力を終えたあとに、ページごと上へずれたまま残るのを戻す(iPhone)。
+// 画面の大きさは切り替えのあと少し遅れて決まるので、間を空けて確かめ直す。文字の入力中と指で拡大中は、端末がわざとずらすので触らない
+{let T=[];const typing=()=>{const e=document.activeElement;return!!e&&e.matches('textarea,input:not([type=range],[type=checkbox],[type=radio])')},vv=G.visualViewport,
+ fix=()=>{if(typing()||vv&&vv.scale>1.01)return;if(G.scrollX||G.scrollY)G.scrollTo(0,0);for(const e of[document.documentElement,document.body,$('#app')])if(e.scrollTop||e.scrollLeft)e.scrollTop=e.scrollLeft=0;uiRects()},
+ settle=()=>{T.forEach(clearTimeout);T=[0,120,350,800].map(t=>setTimeout(fix,t))};
+ for(const n of['resize','orientationchange','pageshow','focusout'])addEventListener(n,settle);if(vv)vv.addEventListener('resize',settle)}
 const hot=G.claude&&G.claude.hot;hot&&hot.snapshot&&hot.snapshot(()=>({s:S()&&$('#title').hidden?JSON.stringify(S()):null,slot}));
 const boot=d=>{if(d&&d.s)try{WU.load(JSON.parse(d.s));slot=d.slot||0;return begin()}catch{}title()};store.load(SLOTS.map(i=>i?`${KEY}-${i+1}`:KEY)).then(()=>hot&&hot.ready?hot.ready(boot):boot(hot&&hot.data||{}));
 })(globalThis);
