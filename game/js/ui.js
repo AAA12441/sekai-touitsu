@@ -182,7 +182,7 @@ function landUI(n,k,T,back){const get=k==='take',[a,b]=get?[me(),n]:[n,me()],L=W
 function confEnd(n,T){snd.play(T.vs>0?'yield':'treaty');done();if(!unread())toast(T.vs?`${nm(T.vs>0?n:me())}が属国になった`:`${nm(n)}と講和した`,1);if(S().end)return;if(panel)show(panel==='nat'&&!S().N[n].al?'dip':panel,1);offer()}
 // 自国の開戦と終戦の号外と、毎年1月の特別号。まだ見せていない分を1つ出し、閉じたら next へ進む
 const unread=()=>S().nw.length+S().wd.length+S().dv.length+S().dq.length;
-const paper=next=>S().nw.length&&!(S().nw[0].uni&&S().wd.length)?warStart(next):S().dq.length?shareUI(next):S().dv.length?carveEnd(next):warEnd(next);
+const paper=WU.paper=next=>S().nw.length&&!(S().nw[0].uni&&S().wd.length)?warStart(next):S().dq.length?shareUI(next):S().dv.length?carveEnd(next):warEnd(next);
 /* 降伏した国の領土の分割 */
 const mrow=(z,p,q,x,y)=>`<div class="mrow ${z===me()?'on':''}">${mark(z,1)}<span>${z===me()?'自国':nm(z)}<small>${fmt(p)}ポイント</small>${y?`<small>${y}</small>`:''}</span><b>${pct(q)}${x?`<small>${x}</small>`:''}</b>${bar(q*100)}</div>`;
 // n と戦っている国の貢献ポイント。降伏したとき、領土を取り合うのに使う
@@ -216,11 +216,16 @@ function shareUI(next){const q=S().dq[0],n=nm(q.n);WU.draftRun(q,me());if(WU.dra
 function carveEnd(next){const q=S().dv[0],n=nm(q.n),L=q.L.filter(x=>x[3]||x[0]===me()),my=q.L.find(x=>x[0]===me());
  modal(`<h2>${n}の領土の分割</h2><p>${n}が降伏した。残っていた領土は、戦った国が、貢献ポイントの多い順に1地域ずつ取って分けた。${my?my[3]?`自国は<strong>${my[3]}地域</strong>を得た。`:'自国が取った地域はない。':'自国は戦いで貢献していないので、取り分はない。'}${q.rest?`ポイントが足りないか、維持費に見合わず、だれも取らなかった<strong>${q.rest}地域</strong>は${n}に戻り、国が続く。`:''}</p>${L.map(([z,p,s,c,v,l])=>mrow(z,s,p,`${c}地域・経済力${v.toFixed(1)}`,`${fmt(s-l)}使い、残&#8288;り&#8288;${fmt(l)}`)).join('')}${q.b.map(([z,c])=>`<div class="kv"><span>もとの国の${z===me()?'自国':nm(z)}に戻った地域</span><b>${c}地域</b></div>`).join('')}<p class="lab">戦争中に占領した地域は、占領した国のもの。ただし、コンピューターの国は、維持費に見合わない土地を取らず、占領した分も返す。</p>`,[['閉じる',()=>{S().dv.shift();if(!busy)save();next()}]])}
 // 月の途中で見せることもあるので、そのときは保存しない
-function press(a,t,more,read,next){const h=WU.news.html(a,t,more);modal(h,[['閉じる',()=>{removeEventListener('resize',lay);if(bk)bk.stop();read();if(!busy)save();next()}]]);
+function press(a,t,more,read,next){const h=WU.news.html(a,t,more);let off=null;modal(h,[['閉じる',()=>{off();if(bk)bk.stop();read();if(!busy)save();next()}]]);
  const q=$('#modal'),el=q.firstChild,row=document.createElement('div');row.className='pgn';row.innerHTML='<span class="pgno" aria-live="polite"></span><button class="btn sub" data-p="1"><i></i>めくる</button><button class="btn sub" data-p="-1">戻る<i></i></button>';row.insertBefore(el.lastChild,row.lastChild);el.append(row);
- let bk=null,flip=false;const lay=()=>{if(q.firstChild!==el||q.hidden)return;const now=bk?bk.at():0;if(bk)bk.stop();el.querySelector('.np').outerHTML=h;WU.news.fit(q);bk=WU.news.book(el,k=>snd.play(k==='page'&&(flip=!flip)?'flip':k),now);WU.news.draw(q,a)};
- lay();addEventListener('resize',lay);const hint=()=>{if(q.firstChild===el&&!q.hidden)bk.hint()};
- // 書体が届くと字の幅が変わるので、組み直す
+ let bk=null,flip=false,key='';const lay=()=>{if(q.firstChild!==el||q.hidden)return;const now=bk?bk.at():0;if(bk)bk.stop();bk=null;el.querySelector('.np').outerHTML=h;let n=0;
+  // 組めなかったときは、記事を並べただけの紙面を上下に送って読む
+  row.classList.remove('one');try{n=WU.news.fit(q,a,t,more)}catch(e){console.error(e);el.querySelector('.np').outerHTML=h}
+  row.classList.toggle('one',!n);if(n)bk=WU.news.book(el,k=>snd.play(k==='page'&&(flip=!flip)?'flip':k),now);WU.news.draw(q,a);key=innerWidth+'x'+innerHeight};
+ // スマホのブラウザは上下の帯が出入りするだけでも知らせてくるので、大きさが変わらなければ組み直さない
+ const again=()=>{if(key!==innerWidth+'x'+innerHeight)lay()};
+ lay();addEventListener('resize',again);off=()=>removeEventListener('resize',again);const hint=()=>{if(q.firstChild===el&&!q.hidden&&bk)bk.hint()};
+ // 升目は字の幅によらないので、書体が届いても紙面の割り付けは変わらない。横書きの表の高さと地図の字だけは変わりうるので、届いたら1度だけ組み直す
  if(document.fonts&&document.fonts.status!=='loaded')document.fonts.ready.then(()=>{lay();setTimeout(hint,500)});else setTimeout(hint,500)}
 // 最近の10号を、出たときの紙面のまま読み返す
 const pastX=()=>{const L=WU.news.past();return L.length?fold('past',`<span>過去の新聞<small>最近の${L.length}号</small></span>`,L.map((p,i)=>`<button class="row" data-a="oldnp" data-v="${i}">${GI('news')}<span>${esc(p.b)}<small>${2027+Math.floor(p.t/12)}年${p.t%12+1}月 第${p.no}号・${esc(p.k)}</small></span></button>`).join('')):''};
@@ -234,8 +239,7 @@ function warEnd(next){const r=S().wd[0],E=Object.keys(r.E),d=r.e-r.t,ym=t=>`${20
  note=[c.includes('u')&&'維持費は、戦争中の軍全体の分。',r.m&&'別の戦争と重なった月は、資金を等分して数えた。',r.p&&'以前の版で始まった戦争なので、資金は途中からの分だけ。'].filter(Boolean).join('');
  const one=E.length<2;
  press(WU.news.close(r),r.e,`<p class="lab">${sideName(E)}との戦争 ${ym(r.t)}〜${ym(r.e)}(${d?`${d}か月`:'1か月未満'})</p>
- ${r.x?`<h3>講和の条件</h3>${r.x.map(x=>`<div class="kv"><span>${esc(x)}</span></div>`).join('')}`:''}
- <h3>犠牲者</h3><table class="toll"><tr><td></td>${K.map(k=>`<th scope="col">${k[1]}</th>`).join('')}</tr>${[['dead','戦死'],['wounded','負傷'],['captive','捕虜']].map(([g,x],j)=>`<tr><th scope="row">${GI(g)}${x}</th>${K.map(([k])=>`<td>${fmt(r.k[k][j])}</td>`).join('')}</tr>`).join('')}</table>
+  <h3>犠牲者</h3><table class="toll"><tr><td></td>${K.map(k=>`<th scope="col">${k[1]}</th>`).join('')}</tr>${[['dead','戦死'],['wounded','負傷'],['captive','捕虜']].map(([g,x],j)=>`<tr><th scope="row">${GI(g)}${x}</th>${K.map(([k])=>`<td>${fmt(r.k[k][j])}</td>`).join('')}</tr>`).join('')}</table>
  <h3>使った資金</h3><div class="kv t"><span>${GI('money')}合計</span><b>${fmt(WU.warCost(r))}</b></div>${c.map(k=>`<div class="kv"><span>${COST[k]}</span><b>${fmt(r.c[k])}</b></div>`).join('')}${note?`<p class="lab">${note}</p>`:''}
  ${wearEnd(r)}${one?'':`<h3>国ごとの結果</h3>${E.slice(0,8).map(n=>`<div class="kv"><span>${nm(n)}</span><b>${r.E[n]}</b></div>`).join('')}${E.length>8?`<div class="lab">ほか${E.length-8}か国</div>`:''}`}`,()=>S().wd.shift(),next)}
 // 強国への包囲網

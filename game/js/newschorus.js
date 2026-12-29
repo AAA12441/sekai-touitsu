@@ -160,7 +160,7 @@ function chorus(kind,q,k,o={}){if(q.vx)return boxes(q.vx);const s=S(),X=store(),
 const boxes=V=>V.map(([h,L])=>({k:'vox',h,L}));
 /* ---- 過去の新聞 ---- */
 // 載せた号を S.vx.L に残す。文は出来上がったまま残すので、あとで国の名前や状況が変わっても同じ紙面になる
-function file(q,a){if(!q.vx||q.vf)return a;const X=store();q.vf=1;X.L.push({no:q.no||0,t:q.e??q.t,k:a.k,b:a.b,h:a.h,s:a.s,x:a.x,V:q.vx,q:q.vq});if(X.L.length>KEEP)X.L.splice(0,X.L.length-KEEP);delete q.vq;return a}
-const past=()=>store().L.slice().reverse(),again=p=>({k:p.k,no:p.no,b:p.b,h:p.h,s:p.s,x:p.x,p:null,L:boxes(p.V)});
+function file(q,a){if(!q.vx||q.vf)return a;const X=store();q.vf=1;X.L.push({no:q.no||0,t:q.e??q.t,k:a.k,b:a.b,h:a.h,s:a.s,x:a.x,f:a.p,V:q.vx,q:q.vq});if(X.L.length>KEEP)X.L.splice(0,X.L.length-KEEP);delete q.vq;return a}
+const past=()=>store().L.slice().reverse(),again=p=>({k:p.k,no:p.no,b:p.b,h:p.h,s:p.s,x:p.x,f:p.f,p:null,L:boxes(p.V)});
 Object.assign(N,{chorus,file,past,again,scene,voices:book,COLS,holds,fits,key,CTX});
 })(globalThis);
