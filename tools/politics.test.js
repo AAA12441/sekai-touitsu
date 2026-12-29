@@ -1,5 +1,5 @@
 // 各国の政治と選挙のテスト。使い方: node --test tools/politics.test.js
-const test=require('node:test'),A=require('node:assert');for(const f of['map','data','generals','demodata','demography','engine','politicsData','partiesData','election','politics','politicsAI'])require(`../game/js/${f}.js`);
+const test=require('node:test'),A=require('node:assert');for(const f of['map','data','generals','passives','demodata','demography','engine','politicsData','partiesData','election','politics','politicsAI'])require(`../game/js/${f}.js`);
 const W=WU,ng=(n='JPN',s=1)=>W.newGame(n,1,s),P=W.pol,E=W.EL,C=n=>W.S.po.c[n],sum=E.sum,copy=o=>JSON.parse(JSON.stringify(o)),run=k=>{for(let i=0;i<k;i++){W.endTurn();W.S.of.length=0;W.S.nw.length=0}},K=(a,b)=>a<b?a+'|'+b:b+'|'+a,war=(a,b)=>{W.S.war[K(a,b)]=W.S.t;W.S.iv={};W.refresh()};
 const rng=(q=1)=>()=>(q=q*16807%2147483647)/2147483647;
 // どの国の記録も、食い違いがないか
