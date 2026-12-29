@@ -881,6 +881,8 @@ function blocOut(n,why,quiet){const b=member(n);if(!b)return null;b.m=b.m.filter
  if(b.m.length<BLOC.min){blocDrop(b);log(`${b.n}は加盟国が足りなくなり、消滅した`,1,[n,...b.m])}else if(b.h===n){b.h=chief(b.m);strain(b,8);log(`${nm(b.h)}が${b.n}の盟主を継いだ`,b.m.includes(S.me)?1:0,b.m)}return b}
 /* 仲違い */
 const QUAR=['軍事費の負担','貿易の条件','国境の線引き','作戦の方針','会議の議席'];
+// 仲違いの種。国境の線引きでもめるのは、陸で接している国どうしだけ
+const sore=(a,b)=>{const L=QUAR.filter(x=>x!=='国境の線引き'||(borders(a).get(b)||{}).l);return L[Math.floor(rnd()*L.length)]};
 // いま亀裂を広げている(縮めている)理由。[毎月の変化,文]
 function cracks(b){const L=[],n=b.m.length;let r=0,c=0;for(const x of b.m)for(const y of b.m)if(x<y){r+=rel(x,y);c++}r/=c;
  const foe=S.bl.some(x=>x!==b&&heat(b,x)>=25),we=b.m.reduce((a,m)=>a+S.N[m].we,0)/n,O=b.m.filter(m=>m!==b.h).sort((x,y)=>pwr(y)-pwr(x))[0];
@@ -890,7 +892,7 @@ function cracks(b){const L=[],n=b.m.length;let r=0,c=0;for(const x of b.m)for(co
  if(pwr(O)>pwr(b.h)*.8)L.push([.6,`${nm(O)}が盟主の座をねらっている`]);
  if(n>5)L.push([(n-5)*.15,'加盟国が多く、まとまりにくい']);return L}
 function quarrel(b){let p=null,v=1e9;for(const x of b.m)for(const y of b.m)if(x<y){const r=rel(x,y)+rnd()*25;if(r<v){v=r;p=[x,y]}}addRel(...p,-14-Math.floor(rnd()*10));strain(b,7);
- const top=p.includes(b.h)&&pwr(p.find(x=>x!==b.h))>pwr(b.h)*.8;log(`${b.n}の${nm(p[0])}と${nm(p[1])}が、${top?'盟主の座':QUAR[Math.floor(rnd()*QUAR.length)]}をめぐって仲違いした`,b.m.includes(S.me)?1:0,[...p,...b.m.filter(m=>m===S.me)])}
+ const top=p.includes(b.h)&&pwr(p.find(x=>x!==b.h))>pwr(b.h)*.8;log(`${b.n}の${nm(p[0])}と${nm(p[1])}が、${top?'盟主の座':sore(...p)}をめぐって仲違いした`,b.m.includes(S.me)?1:0,[...p,...b.m.filter(m=>m===S.me)])}
 // 亀裂が限界に達したとき。割れて別の陣営になるか、1国が抜けるか、解散する
 function rupture(b){const L=b.m.filter(m=>m!==b.h&&m!==S.me).sort((x,y)=>rel(x,b.h)-rel(y,b.h)),q=L[0];if(!q)return blocEnd(b,`${b.n}は仲違いの末に解散した`);
  const w=L.slice(1).filter(m=>rel(m,q)>rel(m,b.h)),rest=b.m.length-1-w.length,z=rnd();
@@ -1003,19 +1005,23 @@ const tagSide=(L,b)=>{for(const n of L)if(n!==S.me&&sideOk(n,b))cued({mute:1},()
 const STAKE={rel:.6,ally:22,war:30,land:[10,1.5,30],trade:6,base:8,by:9,pal:7,fear:5,bal:60,bloc:25,mates:.4};
 // {もとの国:{いま持っている国:土地の経済力の合計}}
 const lostLand=()=>{const L={};S.R.forEach((r,i)=>{const z=M[i].g;if(r.o!==z){const l=L[z]=L[z]||{};l[r.o]=(l[r.o]||0)+M[i].v+(r.dv||0)}});return L};
-function stakes(z,X,Y,lost=lostLand()){const K0=STAKE,[A,B]=[X,Y].map(x=>sideN(x).filter(m=>m!==z)),by=new Set(regs(z).flatMap(nb).map(i=>S.R[i].o)),sum=L=>L.reduce((a,m)=>a+pwr(m),0),pa=sum(A),pb=sum(B),q=member(z),L=[],top=(l,f)=>l.slice().sort((x,y)=>f(y)-f(x))[0];
+// 国 z と接する国 {国:{l:陸で接している,p:どちらかの本国でない土地だけで接しているとき、その場所(z の側の地域の名前)}}。陸の本国どうし、陸、海の本国どうし、海の順に選ぶ
+const borders=z=>{const B=new Map();for(const i of regs(z))for(const j of nb(i)){const m=S.R[j].o,l=!isSea(i,j),h=M[i].g===z&&M[j].g===m,w=l*2+h,b=B.get(m);if(!b||w>b.w)B.set(m,{w,l,p:h?'':M[i].n})}return B};
+// 決め手の文での呼び方。海を隔てた国を、国境を接する国や隣国とは呼ばない
+const nextTo=(m,{l,p})=>`${p}${l?`${p&&'で'}国境を接する`:`${p&&'と'}海を挟んで向かい合う`}${nm(m)}`;
+function stakes(z,X,Y,lost=lostLand()){const K0=STAKE,[A,B]=[X,Y].map(x=>sideN(x).filter(m=>m!==z)),by=borders(z),sum=L=>L.reduce((a,m)=>a+pwr(m),0),pa=sum(A),pb=sum(B),q=member(z),L=[],top=(l,f)=>l.slice().sort((x,y)=>f(y)-f(x))[0];
  const tie=(b,l)=>{let w=0,t=0;for(const m of l){const k=Math.sqrt(pwr(m));w+=k;t+=k*rel(z,m)}return(rel(z,b.h)+(w?t/w:0))/2};
  // ほしい側 A にいれば足し、敵になる側 B にいれば引く。n:数える国の数の上限
- const put=(f,p,n,x)=>{const a=A.filter(f),b=B.filter(f);L.push([p*(Math.min(n,a.length)-Math.min(n,b.length)),a.length?x(nm(top(a,pwr))):''])};
+ const put=(f,p,n,x,xm)=>{const a=A.filter(f),b=B.filter(f);L.push([p*(Math.min(n,a.length)-Math.min(n,b.length)),a.length?xm?xm(top(a,pwr)):x(nm(top(a,pwr))):''])};
  const a=tie(X,A),b=tie(Y,B),foe=B.filter(m=>war(z,m));L.push([(a-b)*K0.rel,a>=-b?`${nm(X.h)}の側との友好`:`${nm(Y.h)}の側との対立`]);
  put(m=>ally(z,m),K0.ally,2,m=>`${m}との同盟`);
  L.push([K0.war*Math.min(2,foe.length),foe.length?`${nm(top(foe,pwr))}との戦争`:'']);
  const l=lost[z]||{},has=(S0)=>{const H=S0.filter(m=>l[m]);return[H.length?Math.min(K0.land[2],K0.land[0]+K0.land[1]*H.reduce((t,m)=>t+l[m],0)):0,top(H,m=>l[m])]},[la]=has(A),[lb,h]=has(B);L.push([lb-la,h?`${nm(h)}に奪われた土地`:'']);
  put(m=>trade(z,m),K0.trade,3,m=>`${m}との貿易`);
  put(m=>S.bs.some(b=>b.n===z&&b.h===m||b.n===m&&b.h===z),K0.base,2,m=>`${m}との海外基地の協定`);
- put(m=>by.has(m)&&rel(z,m)>=8&&!ally(z,m),K0.pal,3,m=>`仲のよい隣国${m}との足並み`);
- const bad=l=>l.filter(m=>by.has(m)&&rel(z,m)<5),ba=bad(A),bb=bad(B),big=l=>l.filter(m=>by.has(m)&&pwr(m)>pwr(z)*1.5).length;L.push([K0.by*(Math.min(2,bb.length)-Math.min(2,ba.length)),bb.length?`国境を接する${nm(top(bb,pwr))}の脅威`:'']);
- L.push([K0.fear*(Math.min(2,big(A))-Math.min(2,big(B))),big(A)?'強い隣国を敵に回さないこと':'']);
+ put(m=>by.has(m)&&rel(z,m)>=8&&!ally(z,m),K0.pal,3,0,m=>`友好的で、${nextTo(m,by.get(m))}との足並み`);
+ const bad=l=>l.filter(m=>by.has(m)&&rel(z,m)<5),ba=bad(A),bb=bad(B),strong=m=>by.has(m)&&pwr(m)>pwr(z)*1.5,big=l=>l.filter(strong).length;L.push([K0.by*(Math.min(2,bb.length)-Math.min(2,ba.length)),bb.length?`${nextTo(top(bb,pwr),by.get(top(bb,pwr)))}の脅威`:'']);
+ L.push([K0.fear*(Math.min(2,big(A))-Math.min(2,big(B))),big(A)?`${A.some(m=>strong(m)&&by.get(m).l)?'強い隣国':'海の向こうの強い国'}を敵に回さないこと`:'']);
  L.push([((pb/Math.max(1,pa+pb)+B.length/Math.max(1,A.length+B.length))/2-.5)*K0.bal,`${nm(Y.h)}の側が強くなりすぎるのを防ぐこと`]);if(q&&S.bj[q.h]===X.id)L.push([K0.bloc,`${q.n}の一員としての立場`]);return L}
 // 国 z が X の側に立ち、Y の側と戦いたい気持ち。利害の合計に、小さなくじを足す。陣営の盟主は、加盟国の利害も考える。宣戦した枢軸国の側にはわずかにつきにくい
 function wwWill(z,X,Y,lost=lostLand()){const f=n=>stakes(n,X,Y,lost).reduce((a,x)=>a+x[0],0),q=member(z),O=q&&q.h===z?q.m.filter(m=>m!==z):[],own=f(z);
@@ -2154,7 +2160,7 @@ const load=o=>{if(o&&o.v===2&&Array.isArray(o.R)&&o.R.length===OLDN&&OLDN<M.leng
  for(const n of CODES)if(!S.N[n].al)for(let L=regs(n),k=L.length;k;){for(const i of L){const c={};for(const j of nb(i)){const o=S.R[j].o;if(S.N[o].al)c[o]=(c[o]||0)+1}const o=Object.keys(c).sort((a,b)=>c[b]-c[a])[0];if(o)own(S.R[i],o)}oc=null;L=regs(n);if(L.length===k)break;k=L.length}
  bigFold();WU.pol.init();return S};
 Object.defineProperty(WU,'S',{get:()=>S});
-Object.assign(WU,{seq,log,pwr,hitOdds});
+Object.assign(WU,{seq,log,pwr,hitOdds,borders,sore});
 Object.assign(WU,{seat,relCost,relWait,relStop,relNo,relList,relocate,relStay,relStep,aiRel,keepAt,PREP,prepOf,preps,proclaim,callOff,prepStep,shame});
 Object.assign(WU,{CAUSE,causes,causeOf,claimed,grudge,PREP,prepOf,preps,proclaim,callOff,prepStep,shame});
 Object.assign(WU,{skSum,rawP,waves,hits,encOf,ownKm,escP,sitOn,aiWant,SIT,KEEP,keepFree,keepNo,capKm,keepDist,keepBase,keepMul,keepCost,keepSum,keepLeft,landInc,realm,realmAdd,landPlan,landWorth,landPick,landWant,landDrop,draftAi,draftRealm,firstBig,stakes,wwWhy,follow,STAKE,foesL,bigWay,bigFold,takeSide,netPt,MARCH,rebG,march,marchTo,marchOk,marchFrom,marchHold,wearFx,wearLv,wearStep,wearNow,wearLeft,wearWant,wearHit,wearWin,wearFill,wearNews,lawLeft,demoStat,demoType,aheadMen,manRate,manShort,manSpent,lawAge,mobRate,manAt,manpower,manLeft,ageReq,ageWait,ageNo,setAge,agePlan,crisis,birthMul,popFx,SDEV,devEco,devRate,devPlan,ageEff,demoSync,demoClose,demoRow,manEnd,captive,OVER,DEV,devLv,popRate,worldV,hitBusy,burden,over,FUND,incCan,incList,incWho,incSum,incNo,incite,study,rvOf,rvLv,rvNo,rvPath,rvPlan,reserve,unreserve,SIDES,bigKeys,bigPair,toll,setWar,sideAx,sideNm,sideMap,PATR,invaded,defends,native,firstNet,COND,helpers,AID,aidBase,aidGain,landPt,merit,merits,carve,landW,landCost,landDeal,draftGuess,draftNew,draftCan,draftTurn,draftBest,draftNear,draftTake,draftStop,draftRun,draftEnd,draftFlush,flow,upkeep,disbandNo,disband,cutFrom,cutMen,disbandAll,TEN,tenBase,tenStep,REB,alien,rebNeed,rebRisk,rebLeft,rebWar,rise,riseAll,revive,rebelStep,rebels,quellNeed,quellPlan,quell,POST,garrison,spare,refill,train,nowOn,labSpd,tTime,tLeft,laneOf,inLane,hitKm,seeL,heal,alarms,watch,readyStep,muster,RDY,seaTurns,onLand,HIT,EYEKM,EYEG,EYEW,EYEH,eyeKm,eyeCell,seaSeen,seaEye,fleetAt,isOpen,seaKm:()=>legKm(S.me),seaName,seaNo,seaPlan,seaReach,seaFoes,seaGo,seaPort,seaSrc,seaStrike,seaCut,kmTo,fleetSeen,fleets,hunters,huntCost,huntOdds,huntNo,hunt,aiHunt,sail,landing,homeKm,farX,coast,crosses,lands,landSrc,farCut,LANDN,aiAttackG,moveSplit,BLOC,WW,sideOf,sameSide,sideN,wwShare,joiners,sideOk,sideCut,joinSide,warJoin,wwWill,wwStep,wwName,FORM,form,formTop,formX,formStep,warName,urgeP,foeB,blocOf,sameBloc,member,mates,backers,blocId,blocNames,blocNew,blocJoin,blocOut,blocEnd,blocStep,rupture,quarrel,cracks,heat,addHeat,bigWar,inBigWar,bond,pull,blocCost,founders,blocNo,blocAct,joinP,inviteP,OPMAX,OPPIN,OPMIN,OPBAD,opAt,opNow,opSrc,opMen,opPlan,opNo,opChance,opWhen,opJoin,opAsk,opCancel,opStep,opPart,opDue,opTake,backTo,owed,missed,owedText,heldBack,heldText,allyHome,standing,favor,followPeace,team,wish,ballot,passed,yeas,voteOn,settleBy,VOTE,majors,fallen,wwLost,wwHold,opInvite,locked,enter,BASEK,baseCap,baseRoom,growCost,growNo,baseGrow,BASEN,BASEX,baseAt,bases,baseOf,baseRent,baseFair,baseNo,baseP,baseTalk,baseAsk,baseDeal,baseClose,baseBid,baseStep,pact,pass,hosts,abroad,guests,troop,recall,seenG,PMON,pleft,passFair,passUse,passNo,passP,passTalk,passAsk,passOpen,passDeal,SEE,sight,seen,clear,est,DUEN,DUEMAX,PTRY,noTerms,flip,isDemand,isYield,dueMax,claim,cedable,warEdge,talkEdge,termPts,peaceP,fitTerms,vsNo,askTerms,yieldTerms,aiTerms,counter,talk,openTalk,sameTerms,propose,conclude,cede,termText,warCost,built,SPCD,SPLUCK,spReady,spOf,TACS,TACP,versus,lvl,bslots,bcost,canRaise,raise,raze,BMAX,care,healing,wounded,TERM,partners,coRegs,coChance,coCost,coAsk,coSrc,aiders,aidSrc,aidMen,AIDSEA,RESP,RESN,ownSrc,aidPart,staying,aidCost,threat,aidChance,aidAsk,pledge,agg,M,ID,HOME,CAP0,CODES,ACT,newGame,load,rel,war,ally,nap,trade,friend,enemies,allies,vassals,alive,regs,nb,isSea,year,month,nm,resist,value,income,tCost,SKS,CIVS,has,opened,kitOf,learn,learnNo,teach,skf,atP,dfP,might,legKm,seaT,quota,draft,draftAll,draftCost,occupied,OCC,lawReq,setLaw,fort,fortCost,develop,devCost,strength,power,sim,movable,take,gather,strikeCost,strikeBase,forecast,attack,surrender,surrenderParts,capitulate,reach,move,arrive,turns,dist,overseas,marching,men,chance,price,can,act,answer,declare,peace,turnSteps,endTurn,refresh,check,fmt,aiAttack,aiMove,aiEcon,addRel,capture,GSLOT,LVX,gens,gname,ready,slots,genAt,guardOf,genMod,streak,STK,CATCH,FREE,KILL,used,jail,lost,prisoner,enlist,release,execute,worth,deal,dealP,haggle,dealStep,fund,TALKS,swaps,swap,genRisk,genMove,genBest,hire,recruit,scout,coal,coalLim,infl,coalStep,coalLeave,menace,coalWant,coalNo,coalJoin,genArrive,goals,goalAdd,goalReady,goalDone,movePlan,moveFee,moveUnit,MVF,defNeed});
