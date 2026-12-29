@@ -716,7 +716,7 @@ function attack(n,src,t,land,gid,{tac,sp,dtac,dsp,help,paid,stay}={}){const g=ga
  if(res.back&&(n===S.me||w===S.me))log(`${nm(n)}が${M[t].n}を${nm(o)}から取り返し、もとの国の${nm(w)}に返した`,1,[n,w,o]);
  if(took&&S.N[o].al&&S.N[o].cl&&t===seat(o)&&o!==S.me){const p=surrender(o),ok=rnd()*100<p;res.sur={p,ok};if(ok)capitulate(o);else log(`${nm(o)}は首都を失っても降伏せず、${M[S.N[o].cap].n}へ政府を移した`,1,[n,o])}
  // 率いた将軍が、パッシブスキルを習得するかの抽選。両軍の将軍が1人1回ずつ。守る兵がいなかった地域への進駐では引かない
- if(D.tm>0&&(GA||GD)){const pa=[g.A,...g.A.co].reduce((a,z)=>a+strength(z.n,z.m),0),pd=[D,...D.co].reduce((a,z)=>a+strength(z.n,z.m),0);for(const[k,z,g,win,gap,foe]of[['a',n,GA,s.win,pd/(pa||1),GD],['d',o,GD,!s.win,pa/(pd||1),GA]]){const v=PS.battle(z,g,win?'win':'lose',gap,!!foe,k==='d');if(v&&z===S.me)gr[k].pv=v}}
+ if(D.tm>0&&(GA||GD)){for(const[k,z,g]of[['a',n,GA],['d',o,GD]]){const v=PS.battle(z,g);if(v&&z===S.me)gr[k].pv=v}}
  res.dead=!S.N[o].al;recall();return res}
 const fmt=x=>Math.round(x).toLocaleString('ja-JP');
 
