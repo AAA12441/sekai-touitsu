@@ -120,7 +120,8 @@
 - 音の試験:`node --test tools/audio.test.js`(波形・場面・再生の順番)、`node tools/audio.browser.js`(本物のブラウザで出口の波形を測る。`playwright` が必要)。`node tools/audio.js` で曲ごとの大きさや作る時間を表にし、`--wav フォルダ` で聴ける形に書き出す。曲を直したら `--calib` の値を `score.js` の `g` に入れて大きさをそろえる
 - 領土維持費:係数は `game/js/data.js` の `KEEP` だけにまとめてある。計算とコンピューターの国の判断は `game/js/engine.js` の「領土維持費」と「占領した土地を手放す」。係数を変えたら、`tools/landsim/` で戦争の回数や領土の動きを前の版と比べる(使い方は `tools/landsim/run.js` の先頭)
 - バージョン:タイトル画面と「国勢」の「設定・遊び方」に表示する。公開する変更のたびに `game/js/version.js` の番号と更新日を書き換える(機能の追加は2つ目、直しだけなら3つ目の数字を上げる)
-- 画面だけの設定(案内を出したか、毎月の報告を必ず開くか)は、保存データとは別に、端末の `sekai2027ui` に置く。保存データは、1つ目が `sekai2027`、2つ目と3つ目が `sekai2027-2` と `sekai2027-3`
+- 画面だけの設定(案内を出したか、毎月の報告を必ず開くか)は、保存データとは別に、端末の `sekai2027ui` に置く。保存データは、端末の IndexedDB(`sekai2027` の `save`)に置く。名前は1つ目が `sekai2027`、2つ目と3つ目が `sekai2027-2` と `sekai2027-3`。読み書きは `game/js/store.js` だけで行う。前の版が localStorage に置いた分は、開いたときに自動で移す。IndexedDB に書けない端末では、同じ名前で localStorage に書く
+- セーブのテスト:`node tools/save.browser.js`(`playwright` が必要。iPhone の保存の上限をまねて、育ったセーブ3つの保存・引き継ぎ・読み直しを調べる)
 - テスト:計算は `node --test tools/test.js`、`node --test tools/skills.test.js`(スキル)、`node --test tools/passives.test.js`(将軍のパッシブスキル)、`node --test tools/politics.test.js`。画面は `node tools/uitest.js`(`playwright` が必要。11の画面サイズで、開始から徴兵・開発・移動・外交・攻撃・ターン終了・再開までを操作し、はみ出し・文字切れ・ボタンの大きさ・文字の濃さも調べる。`node tools/uitest.js 390x844` で1つだけ)
 - 画面のデザイン:「押すものは金属、読むものは紙」を決まりにしている。考え方は [ART_DIRECTION](docs/design/ART_DIRECTION.md)、色・文字・部品は [DESIGN_SYSTEM](docs/design/DESIGN_SYSTEM.md)、画面を足すときの決まりは [UI_GUIDELINES](docs/design/UI_GUIDELINES.md)、素材の出どころは [ASSET_CREDITS](docs/design/ASSET_CREDITS.md)
 - 画面の色・文字の大きさ・余白は `game/css/style.css` の先頭の変数にまとめてある。緑=良い、赤=危険・損害・敵、黄=注意、青=選択・味方、金=大事な操作と資金。幅760px以上では、左に縦のメニュー、右に画面とシートを置く
