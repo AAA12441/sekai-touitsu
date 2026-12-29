@@ -290,7 +290,7 @@ test('講和会議:断られると相手が案を返し、その案は必ず通�
 test('講和会議:相手からの使者は、勝っていれば求め、負けていれば差し出す。受け入れると条件どおりになる',()=>{const S=conf(.7);S.N.POL.we=80;S.t=20;W.refresh();const T=W.aiTerms('POL','GER');A.ok(W.isYield(T)&&!W.isDemand(T),JSON.stringify(T));const U=W.aiTerms('GER','POL');A.ok(W.isDemand(U));
  S.of=[{f:'POL',ty:'peace',T}];W.openTalk(S.of[0]);A.ok(W.sameTerms(W.talk('POL').c,W.flip(T)));W.answer(0,true);A.ok(!W.war('GER','POL'));for(const i of T.give)A.equal(S.R[i].o,'GER');if(T.g)A.equal(S.due[0].to,'GER');inv();
  const s=conf();s.of=[{f:'POL',ty:'peace'}];W.answer(0,true);A.ok(!W.war('GER','POL'));A.equal(s.due.length,0)});
-require('../game/js/news.js');require('../game/js/newsdesk.js');require('../game/js/newslines.js');require('../game/js/newsvoice.js');WU.mark=n=>`<i>${n}</i>`;WU.face=()=>'<svg></svg>';WU.man=n=>String(Math.round(n));require('../game/js/newspage.js');
+require('../game/js/news.js');require('../game/js/newsdesk.js');require('../game/js/newslines.js');for(const k of['Life','War','Foreign','Politics','General','Special'])require(`../game/js/newslines${k}.js`);require('../game/js/newsvoice.js');require('../game/js/newschorus.js');WU.mark=n=>`<i>${n}</i>`;WU.face=()=>'<svg></svg>';WU.man=n=>String(Math.round(n));require('../game/js/newspage.js');
 const page=()=>W.news.open(W.S.nw[W.S.nw.length-1]),only=(a,b)=>{ng('JPN');W.S.al={};W.S.nw=[];W.declare(a,b)};
 test('新聞:自国の開戦だけが載り、同じ宣戦の敵は1件にまとまる',()=>{only('GER','POL');A.equal(W.S.nw.length,0,'他国の戦争は載らない');only('JPN','KOR');A.equal(W.S.nw.length,1);A.deepEqual(page().h,['韓国に','宣戦布告']);
  W.S.N.PRK.vs='CHN';W.S.nw=[];W.declare('CHN','JPN');A.equal(W.S.nw.length,1);A.deepEqual(W.S.nw[0].E.sort(),['CHN','PRK']);A.deepEqual(page().h,['中国が','宣戦布告']);A.match(page().x,/合わせて二か国/)});

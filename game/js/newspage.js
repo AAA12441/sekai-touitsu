@@ -75,20 +75,25 @@ function flow(sec){const p=sec.querySelector('p'),x=p.textContent,H=JSON.parse(s
  const side=[...sec.children].filter(c=>c!==p&&c!==t).reduce((a,c)=>a+c.offsetWidth+9,9),w=Math.floor(W/LH),[c]=dans(c=>wrap(x,c),c=>Math.floor((W-side-(t?H.length*px(H,27,c*FS)*1.15:0))/LH),w,least);if(t)t.style.fontSize=px(H,27,c*FS)+'px';sec.style.height=c*FS+2+'px';
  const L=wrap(x,c);let q=p,at=0,last=sec;for(let g=0;g<30;g++){const k=Math.max(1,Math.floor((q.clientWidth+1)/LH)),end=at+k>=L.length;lay(q,L.slice(at,at+k),c,end);if(end)break;at+=k;
   const s=document.createElement('section');s.className=sec.className+' cont';s.style.height=sec.style.height;q=document.createElement('p');s.append(q);last.parentNode.after(mk('blk',[s]));last=s}}
-/* 記事の順を変えずにページへ分ける。h:記事の高さ H:1面の高さ d:2面からの欄外の高さ。面の数を一番少なくし、その中で余白をそろえる(1面の余白は目立つので重く見る)。返すのは各ページの最初の番号 */
-function split(h,H,d){const n=h.length,B=[[0,0,0]];for(let j=1;j<=n;j++){let sum=0;for(let i=j-1;i>=0;i--){sum+=h[i];const e=H-(i?d:0)-sum;if(e<0&&i<j-1)break;const c=[B[i][0]+1,B[i][1]+e*e*(i?1:6),i],b=B[j];if(!b||c[0]<b[0]||c[0]===b[0]&&c[1]<b[1])B[j]=c}}
+/* 記事の順を変えずにページへ分ける。h:記事の高さ H:1面の高さ d:2面からの欄外の高さ x:面のはじめに来たときに増える高さ(声の欄の続きにつける見出し)。面の数を一番少なくし、その中で余白をそろえる(1面の余白は目立つので重く見る)。返すのは各ページの最初の番号 */
+function split(h,H,d,x=[]){const n=h.length,B=[[0,0,0]];for(let j=1;j<=n;j++){let sum=0;for(let i=j-1;i>=0;i--){sum+=h[i];const e=H-(i?d+(x[i]||0):0)-sum;if(e<0&&i<j-1)break;const c=[B[i][0]+1,B[i][1]+e*e*(i?1:6),i],b=B[j];if(!b||c[0]<b[0]||c[0]===b[0]&&c[1]<b[1])B[j]=c}}
  const o=[];for(let j=n;j>0;j=B[j][2])o.unshift(B[j][2]);return o}
+// 声の欄の続きにつける見出しの分の高さ
+function vh(A){const s=document.createElement('section'),b=mk('blk',[s]);s.className='vox';s.innerHTML='<h3>街の声(続き)</h3>';A.append(b);const h=b.getBoundingClientRect().height;b.remove();return h}
 const HD=36,mk=(c,L=[])=>{const e=document.createElement('div');e.className=c;e.append(...L);return e};
 // 組んだ記事を、画面に収まるページに分ける。写真と地図は、余ったところまで大きくする
 function fit(el){const A=el.querySelector('.np'),nn=A.querySelector('.npn').textContent,date=A.querySelector('.npd span').textContent;
  // 見出しがいくつもある表は、見出しごとに分ける
  for(const q of A.querySelectorAll('section')){let g=q,h=0;for(const c of[...q.children]){if(c.tagName==='H3'&&h++){const x=document.createElement('section');g.after(x);g=x}if(g!==q)g.append(c)}}
  const K=[...A.children],B0=[mk('blk',K.slice(0,3)),...K.slice(3).map(x=>mk('blk',[x]))];A.append(...B0);phrases(A);tiers(el);A.querySelectorAll('.dan').forEach(flow);const H=A.clientHeight;
+ // 声の欄は2人ずつ(低い画面では1人ずつ)の組に分けて、面をまたいで続けられるようにする。声と話した人は離さない
+ const wide=A.clientWidth>=560,two=H<560&&!wide?1:2;if(wide)A.classList.add('wide');for(const q of A.querySelectorAll('section.vox')){const R=[...q.querySelectorAll('.say')],t=q.querySelector('h3').textContent;let last=q.parentNode;for(let i=two;i<R.length;i+=two){const s=document.createElement('section'),b=mk('blk run',[s]);s.className='vox cont';s.dataset.t=t;s.append(...R.slice(i,i+two));last.after(b);last=b}}
  // 1面より長い表や声の欄は、行の途中で分ける
- for(let k=0;k<A.children.length&&k<80;k++){const b=A.children[k],q=b.firstChild,row=[...q.querySelectorAll('li,.kv,.say')];if(b.offsetHeight<=H-HD||row.length<4)continue;const c=q.cloneNode(false),o=row[0].parentNode,to=o===q?c:o.cloneNode(false);if(o!==q)c.append(to);if(q.className==='vox'){const t=document.createElement('h3');t.textContent=q.querySelector('h3').textContent.replace('(続き)','')+'(続き)';c.append(t)}const cut=Math.min(row.length-2,Math.max(2,Math.floor(row.length*(H-HD)/b.offsetHeight)-1));let x=row[cut];while(x){const n=x.nextSibling;to.append(x);x=n}b.after(mk('blk',[c]))}
+ for(let k=0;k<A.children.length&&k<240;k++){const b=A.children[k],q=b.firstChild,row=[...q.querySelectorAll('li,.kv,.say')];if(b.offsetHeight<=H-HD||row.length<4)continue;const c=q.cloneNode(false),o=row[0].parentNode,to=o===q?c:o.cloneNode(false);if(o!==q)c.append(to);if(q.className==='vox'){const t=document.createElement('h3');t.textContent=q.querySelector('h3').textContent.replace('(続き)','')+'(続き)';c.append(t)}const cut=Math.min(row.length-2,Math.max(2,Math.floor(row.length*(H-HD)/b.offsetHeight)-1));let x=row[cut];while(x){const n=x.nextSibling;to.append(x);x=n}b.after(mk('blk',[c]))}
  const B=[...A.children],ht=b=>Math.ceil(b.getBoundingClientRect().height),
   // コラムと広告は、余白のある面へ回す。入る面がなければ載せない
-  fl=b=>b.matches(':has(>.col),:has(>.ads)'),mid=B.filter(b=>!fl(b)),at=split(mid.map(ht),H,HD),G=at.map((a,k)=>mid.slice(a,at[k+1])),left=G.map((L,k)=>H-(k?HD:0)-L.reduce((x,b)=>x+ht(b),0));
+  fl=b=>b.matches(':has(>.col),:has(>.ads)'),mid=B.filter(b=>!fl(b)),HX=B.some(b=>b.matches('.run'))?Math.ceil(vh(A)):0,at=split(mid.map(ht),H,HD,mid.map(b=>b.matches('.run')?HX:0));for(const a of at)if(a&&mid[a].matches('.run')){const q=mid[a].firstChild,t=document.createElement('h3');t.textContent=q.dataset.t+'(続き)';q.prepend(t);q.classList.remove('cont')}
+ const G=at.map((a,k)=>mid.slice(a,at[k+1])),left=G.map((L,k)=>H-(k?HD:0)-L.reduce((x,b)=>x+ht(b),0));
  for(const b of B.filter(fl)){const h=ht(b);let k=left.reduce((m,e,j)=>j&&e>=h&&(m<0||e>left[m])?j:m,-1);if(k<0){b.remove();continue}G[k].push(b);left[k]-=h}
  const n=G.length;
  for(const c of A.querySelectorAll('canvas:not(.fc)'))c.dataset.h=c.clientHeight;
@@ -96,13 +101,13 @@ function fit(el){const A=el.querySelector('.np'),nn=A.querySelector('.npn').text
   let e=left[k];if(e<0){const z=(H-(k?HD:0))/(H-(k?HD:0)-e);L.forEach(b=>b.style.zoom=z)}
   const C=L.map(b=>b.querySelector('canvas:not(.fc)')).filter(Boolean);C.forEach((c,i)=>{const now=+c.dataset.h,add=Math.max(0,Math.min(e/(C.length-i),now*(c.className==='pic'?1.4:.9)));c.dataset.h=now+add;e-=add});
   // まだ余るときは、表と年表の行の間を広げ、残りを記事の間に分ける
-  const R=L.reduce((x,b)=>x+b.querySelectorAll('li,tr,.kv,.say').length,0),pad=R&&e>40?Math.min(9,Math.floor((e-40)/R/2)):0;q.style.setProperty('--row',pad+'px');e-=pad*2*R;q.style.setProperty('--gap',Math.max(0,Math.min(34,Math.floor(e/L.length)))+'px');
+  const R=L.reduce((x,b)=>x+b.querySelectorAll('li,tr,.kv,.say').length,0),pad=R&&e>40?Math.min(9,Math.floor((e-40)/R/2)):0;q.style.setProperty('--row',pad+'px');e-=pad*2*R;q.style.setProperty('--gap',Math.max(0,Math.min(34,Math.floor(e/L.filter((b,j)=>!j||!b.matches('.run')).length)))+'px');
   q.dataset.e=Math.round(e);return q});
  A.append(...P);for(const c of A.querySelectorAll('canvas:not(.fc)'))c.style.height=c.dataset.h+'px';A.setAttribute('aria-roledescription','めくれる紙面');return n}
 /* 紙をめくる。縦書きの新聞は右とじなので、左の端を右へめくると次の面が出る。el:紙面の入れもの snd:音を鳴らす(つまむと 'lift'、めくれると 'page') now:開いておく面 */
 function book(el,snd,now=0){const A=el.querySelector('.np'),P=[...A.querySelectorAll('.pg')],n=P.length,W=()=>A.clientWidth,H=()=>A.clientHeight,calm=matchMedia('(prefers-reduced-motion:reduce)').matches,nav=el.querySelector('.pgn');let i=Math.min(now,n-1),T=null,raf=0;
  const next=nav&&nav.querySelector('[data-p="1"]'),prev=nav&&nav.querySelector('[data-p="-1"]'),no=nav&&nav.querySelector('.pgno');
- const show=()=>{P.forEach((q,k)=>{q.style.clipPath='';q.style.zIndex='';q.classList.toggle('on',k===i);q.inert=k!==i});if(nav){nav.classList.toggle('one',n<2);next.disabled=i===n-1;prev.disabled=i===0;no.innerHTML=`<span class="sr">全${n}面の${i+1}面</span>${P.map((q,k)=>`<i class="${k===i?'on':''}"></i>`).join('')}`}};
+ const show=()=>{P.forEach((q,k)=>{q.style.clipPath='';q.style.zIndex='';q.classList.toggle('on',k===i);q.inert=k!==i});if(nav){nav.classList.toggle('one',n<2);next.disabled=i===n-1;prev.disabled=i===0;no.innerHTML=n>16?`<b>${i+1}面<small>全${n}面</small></b>`:`<span class="sr">全${n}面の${i+1}面</span>${P.map((q,k)=>`<i class="${k===i?'on':''}"></i>`).join('')}`}};
  // めくり始める。d:1なら次の面、-1なら前の面。めくれる紙は、いつも若いほうの面
  const begin=d=>{const a=d>0?i:i-1;if(a<0||a+1>=n)return null;const up=P[a],F=mk('fl'),C=up.cloneNode(true),I=mk('fli',[C]),D=mk('fs');C.style.clipPath='';F.setAttribute('aria-hidden','true');C.inert=true;C.classList.add('on');F.append(I);P[a+1].classList.add('on');up.classList.add('on');up.style.zIndex=2;A.append(D,F);return T={d,a,up,F,I,D,p:d>0?0:1,s:1}};
  // p:めくれた割合。折り目の線で紙を切り、折り目の左を線対称に折り返す
