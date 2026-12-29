@@ -1,6 +1,6 @@
 // 将軍のパッシブスキル150種類のテスト。使い方: node --test tools/passives.test.js
 // 150種類すべてが、条件がそろったときだけ戦いの結果を変えるか。習得・忘れる・入れ替え・修行・費用・保存・コンピューターの国が、決まりどおりか
-const test=require('node:test'),A=require('node:assert');for(const f of['map','data','generals','passives','demodata','demography','engine','politicsData','partiesData','election','politics','politicsAI'])require(`../game/js/${f}.js`);
+const test=require('node:test'),A=require('node:assert');for(const f of['map','data','generals','passives','demodata','demography','engine','politicsData','partiesData','partyNames','election','politics','politicsAI'])require(`../game/js/${f}.js`);
 const W=WU,P=W.PS,{CFG,LIST,BY,RAR,POOL,EFF,CND}=P,ng=(n='JPN',s=1)=>W.newGame(n,1,s),copy=o=>JSON.parse(JSON.stringify(o)),near=(a,b,e=1e-9,m='')=>A.ok(Math.abs(a-b)<e,`${m} ${a} と ${b}`),K=(a,b)=>a<b?a+'|'+b:b+'|'+a;
 const G=(pa=[],o={})=>({id:9e5,c:'GER',x:0,tr:'people',lv:1,xp:0,at:0,f:-1,h:0,b:0,w:0,k:0,pa,...o}),C={terr:'x',fort:0,def:0,home:false,sea:0,far:0,dirs:1};W.TERR.x=['',1,1];
 const next=()=>{W.endTurn();W.S.of.length=W.S.ev.length=W.S.nw.length=W.S.wd.length=0};

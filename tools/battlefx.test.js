@@ -1,7 +1,7 @@
 // 戦闘の演出に渡す情報のテスト。使い方: node --test tools/battlefx.test.js
 // 絵そのものは tools/battlefx.browser.js(ブラウザ)で確かめる。ここでは「効いたスキルだけを渡すか」「計算と乱数を変えないか」を見る
 const test=require('node:test'),A=require('node:assert'),fs=require('fs'),path=require('path'),JS=path.join(__dirname,'../game/js/');
-for(const f of['map','data','generals','passives','demodata','demography','engine','politicsData','partiesData','election','politics','politicsAI'])require(JS+f+'.js');
+for(const f of['map','data','generals','passives','demodata','demography','engine','politicsData','partiesData','partyNames','election','politics','politicsAI'])require(JS+f+'.js');
 globalThis.document={createElement:()=>({getContext:()=>({})})};for(const f of['battlefx','passivefx'])require(JS+f+'.js');
 const W=globalThis.WU,PS=W.PS,F=W.fx;
 W.newGame('GER',1,7);{const S=W.S;S.N.GER.mo=1e8;W.declare('GER','POL');for(const k in S.wp)delete S.wp[k];S.war['GER|POL']=S.t;W.refresh()}const snap=JSON.stringify(W.S);
