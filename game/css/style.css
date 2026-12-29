@@ -279,7 +279,7 @@ input[type=range]::-moz-range-thumb{width:26px;height:34px;border:0;border-radiu
 .pbar{display:block;position:relative;height:13px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--edge)}.pbar i{position:absolute;inset:0 auto 0 0;background:var(--blue)}.pbar i.to{background:var(--blue);opacity:.35}.pbar u{position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--ink)}
 .pbs>div{display:grid;grid-template-columns:74px 1fr 30px;gap:10px;align-items:center;padding:5px 0;font-size:14px}.pbs b{text-align:right}
 .mrow.pab{grid-template-columns:minmax(96px,1.3fr) 1fr auto}.mrow.pab>b small{font-family:var(--body)}.pfc{line-height:2}.gfd{width:100%;text-align:left}.gfd span{font-weight:500}
-.find:has(#gso){grid-template-columns:1fr auto}.find:has(#gso) select{max-width:none}
+.find:has(#gso){grid-template-columns:1fr auto}.find:has(#gso) select,.find:has(#dns) select{max-width:none;min-width:0}.find:has(#dns){grid-template-columns:minmax(0,1fr)}.find:has(#dns)>.btn{white-space:nowrap}.find:has(#dns):has(.btn){grid-template-columns:minmax(0,1fr) auto}
 
 /* ---- タイトル ---- 暗い作戦地図の上に題字と兵器、下に操作台と国の調書 */
 .pl .seal{--c:currentColor;font-size:17px;padding:1px 7px 0}#title{position:absolute;inset:0;background:var(--bg);overflow-y:auto;overscroll-behavior:contain;z-index:4}
