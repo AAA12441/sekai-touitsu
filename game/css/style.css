@@ -141,7 +141,7 @@ input[type=range]::-moz-range-thumb{width:26px;height:34px;border:0;border-radiu
 /* 書類の種別と日付の行 */
 .dt0{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;line-height:1.4;padding-top:9px;color:var(--dim)}.dt0:has(+h2){padding:0 0 6px}.dt0 b{font:700 13px/20px var(--body);letter-spacing:.08em;border:1px solid var(--ink);padding:0 7px;color:var(--ink)}
 .head{display:flex;align-items:center;gap:10px;margin-bottom:8px}.head>div{flex:1}.head h2{margin:0;font:400 24px/1.2 var(--ttl)}.head p{margin:1px 0 0;font-size:13px;line-height:1.4;color:var(--dim)}
-#sheet,#panel,#modal>div{background:var(--tx),var(--panel);background-attachment:local;color:var(--ink)}#panel[data-doc=plan],#panel[data-doc=plan] .stop{background-size:20px 20px}
+#sheet,#panel,#modal>div{background:var(--tx),var(--panel);color:var(--ink)}#panel[data-doc=plan],#panel[data-doc=plan] .stop{background-size:20px 20px}
 #sheet{position:absolute;inset:auto 0 calc(var(--navh) + var(--sb));max-height:62%;overflow-y:auto;overscroll-behavior:contain;padding:0 var(--pad);border:4px solid #2a302c;border-bottom-width:0;box-shadow:0 0 0 1px var(--k),0 -5px 12px #0008}#sheet:not(:has(.sbar))::after{content:"";display:block;height:14px}
 #panel .facts+h3{margin-top:14px}#sheet h3,#panel h3,#modal h3{font:400 18px/1.3 var(--ttl);border-bottom:2px solid var(--ink)}#sheet h3{margin:16px 0 4px;padding-bottom:3px}#sheet h3+p{margin-top:4px}
 /* つまみ。押すか上下に払うと、詳しい情報を開け閉めする */
