@@ -45,9 +45,10 @@ function clip(S,o){const q=PS.BY[o.id],r=q.rarity,C=RAR[r],T=TM[r],hi=r==='SSR'|
 /* q:{id:スキル, full:枠がいっぱいか, have:いま持つスキル} gen:{c,x,n,nm} */
 let cur=null; // 続けて呼ばれたら、前の演出は結果へ進めずに取り消す
 F.learn=(q,gen,next)=>{if(cur)cur.stop();const O=F.opt();if(!O.lrn||!PS.BY[q.id]){next();return null}
+ const rr=PS.BY[q.id].rarity,own=['fxgather','fxslot',rr==='UR'?'fxlearnur':rr==='SSR'?'fxlearnssr':'fxlearn'];WU.snd&&WU.snd.prep&&WU.snd.prep(own);
  const el=document.createElement('div');el.id='fxlearn';el.tabIndex=0;el.setAttribute('role','button');el.setAttribute('aria-label',`将軍${gen.nm}が「${PS.BY[q.id].name}」を習得した。押すと進む`);(document.getElementById('app')||document.body).append(el);
  const S=F.stage(el,null),c=S.add(clip(S,{id:q.id,full:!!q.full,have:q.have||[],gen})),T=TM[PS.BY[q.id].rarity];let dead=false,last=performance.now(),raf=0;F.face(gen.c,gen.x,gen.n);
- const stop=()=>{if(dead)return false;dead=true;cur=null;cancelAnimationFrame(raf);document.removeEventListener('keydown',key,true);S.destroy();el.remove();return true},end=()=>{if(stop())next()},key=e=>{if(e.key==='Escape'||e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();tap()}};
+ const stop=()=>{if(dead)return false;dead=true;cur=null;cancelAnimationFrame(raf);document.removeEventListener('keydown',key,true);S.destroy();el.remove();WU.snd&&WU.snd.free&&WU.snd.free(own);return true},end=()=>{if(stop())next()},key=e=>{if(e.key==='Escape'||e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();tap()}};
  // 途中で押すと、すぐ結果へ
  const tap=()=>end();el.onclick=tap;document.addEventListener('keydown',key,true);el.focus({preventScroll:true});
  const st=cur={S,clip:c,end,stop,el};const loop=now=>{if(dead)return;S.step(F.tick(Math.min(.1,Math.max(0,(now-last)/1000))));last=now;if(c.t>T.e+(O.calm?1:0)+1.200)return end();raf=requestAnimationFrame(loop)};raf=requestAnimationFrame(loop);return st};

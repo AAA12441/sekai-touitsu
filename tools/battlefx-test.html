@@ -5,7 +5,10 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Zen+Antique&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
 <link rel="stylesheet" href="../game/css/style.css"><link rel="stylesheet" href="../game/css/battlefx.css">
 <style>
-html,body{height:100%;overflow:auto;background:#1a1f1c}body{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}#app{position:relative!important;inset:auto!important;overflow:hidden;flex:none;margin:0}
+html{overflow:auto;background:#1a1f1c}body{height:auto;min-height:100%;overflow:visible;background:#1a1f1c}body{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}#app{position:relative!important;inset:auto!important;overflow:hidden;flex:none;margin:0}
+@media(min-width:900px){body:not(.solo) #app{position:sticky!important;top:0!important}}
+/* 横長の配置はブラウザの幅で決まるので、縦長の大きさを選んだときは、縦の配置に戻す */
+#app.tall #battle{display:flex;flex-direction:column;padding:0}#app.tall .arena{flex:1;height:auto;min-height:0}#app.tall #battle .bb{grid-template-columns:repeat(4,1fr);align-content:normal;overflow:visible}#app.tall #battle .bb:has(.res){grid-template-columns:1fr;max-height:66%;overflow-y:auto}
 body.solo #lab{display:none}body.solo{display:block}
 #lab{flex:1 1 320px;padding:14px;color:#e9e3d2;font:500 15px/1.5 "Zen Kaku Gothic New",sans-serif;display:grid;gap:10px;max-width:640px}#lab h1{font:400 24px/1.2 "Zen Antique",serif;margin:0}#lab fieldset{border:1px solid #59605a;padding:10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 12px;margin:0;min-width:0}#lab legend{padding:0 6px;color:#dcc27c}#lab label{display:grid;gap:2px;font-size:13px}#lab label.c{display:flex;align-items:center;gap:6px;min-height:36px}#lab select,#lab button{font:inherit;min-height:40px;min-width:0;width:100%;background:#2c332f;color:inherit;border:1px solid #6f776f;padding:4px 8px}#lab button{background:#c4a96f;color:#1b1a12;border-color:#e2cf9d;font-weight:700;cursor:pointer}#lab button.s{background:#39413c;color:inherit;border-color:#6f776f}#lab input{width:20px;height:20px}#lab output{font-size:13px;white-space:pre-wrap;color:#b9bfb4}#lab :focus-visible{outline:3px solid #ffd257;outline-offset:2px}
 </style>
