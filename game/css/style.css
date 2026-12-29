@@ -128,7 +128,7 @@ input[type=range]::-moz-range-thumb{width:26px;height:34px;border:0;border-radiu
 /* 案内。紙にはさんだ付箋 */
 .tip{display:flex;align-items:center;gap:6px;background:#efe2a6;color:#22251f;--focus:#22251f;--panel3:#d9c87c;padding:4px 0 4px 10px;margin:8px 0;font-size:14px;line-height:1.5}.tip>span{flex:1}.tip .x{margin:0}
 /* 知らせ。.alarm=危険 .patr=祖国防衛 .ntc=国勢の注意事項(押すと、対応できる画面へ) */
-.alarm,.patr{display:flex;align-items:center;gap:10px;border:1px solid var(--c,var(--foe));border-left-width:6px;padding:8px 10px;margin:8px 0}:is(.alarm,.patr)>div{flex:1}:is(.alarm,.patr) strong{display:block;font-size:15px;line-height:1.4;color:var(--bad)}:is(.alarm,.patr) span{display:block;font-size:13px;line-height:1.5}.patr{--c:var(--good)}.patr strong{color:var(--good)}.patr>svg{color:var(--good);width:24px;height:24px}
+.alarm,.patr{display:flex;align-items:center;gap:10px;border:1px solid var(--c,var(--foe));border-left-width:6px;padding:8px 10px;margin:8px 0}:is(.alarm,.patr)>div{flex:1}:is(.alarm,.patr) strong{display:block;font-size:15px;line-height:1.4;color:var(--bad)}:is(.alarm,.patr) span{display:block;font-size:13px;line-height:1.5}.patr{--c:var(--good)}.patr strong{color:var(--good)}.patr>svg{color:var(--good);width:24px;height:24px}button.alarm{width:100%;text-align:left;font-weight:500}button.alarm:active{background:var(--panel3)}button.alarm>.goto{flex:none}
 .ntc{--c:var(--warn);display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;width:100%;min-height:50px;text-align:left;border-bottom:1px solid var(--line);padding:6px 0;line-height:1.35}.ntc:active{background:var(--panel3)}.ntc>svg.gi{width:24px;height:24px;margin:0;padding:4px;background:var(--c);color:var(--panel)}.ntc small{display:block;font-size:13px;font-weight:500;color:var(--dim)}.ntc.l3{--c:var(--foe)}.ntc.l2{--c:var(--alert)}.ntc.l0{--c:var(--blue)}
 .empty{padding:22px 8px;text-align:center;color:var(--dim)}
 .why{list-style:none;margin:6px 0;padding:0;font-size:14px;display:flex;flex-wrap:wrap;gap:2px 14px}.why li::before{content:"▲ ";color:var(--good)}.why .m::before{content:"▼ ";color:var(--bad)}
@@ -361,7 +361,7 @@ input[type=range]::-moz-range-thumb{width:26px;height:34px;border:0;border-radiu
  #modal{padding-block:8px}#modal>div:not(:has(.np)){max-width:560px}
 }
 @media(min-width:1200px){#modal>div:not(:has(.np)){max-width:520px}#legend,#modes{font-size:14px}}
-@media(hover:hover){:is(.btn,.stp,.qp button,#hint button,.tri button,.pick button,#nav button,#tools button):hover:not(:disabled){filter:brightness(1.12)}:is(button.row,button.wcard,button.src,.ntc,.tiles button,.chips button,#modes button):hover:not(:disabled):not(.on){background:var(--panel2)}}
+@media(hover:hover){:is(.btn,.stp,.qp button,#hint button,.tri button,.pick button,#nav button,#tools button):hover:not(:disabled){filter:brightness(1.12)}:is(button.row,button.wcard,button.src,button.alarm,.ntc,.tiles button,.chips button,#modes button):hover:not(:disabled):not(.on){background:var(--panel2)}}
 
 /* ---- 動き ---- 操作を待たせない長さだけ。紙は下から差し込み、印は押し、鍵は沈む */
 @media(prefers-reduced-motion:no-preference){
