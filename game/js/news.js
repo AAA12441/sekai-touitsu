@@ -79,7 +79,7 @@ function history(r,E,p){const n=me(),N=nm(n),B=r.b||[],got=Object.keys(r.z||{}).
 const ordk=n=>`第${kan(n)}次`;
 const camps=q=>{const[x,y]=q.a.n===WU.SIDES[0]?[q.a,q.b]:[q.b,q.a];return x.b&&x.n===WU.SIDES[0]?`宣戦した${x.b}の側は枢軸国、宣戦された${y.b}の側は同盟国と呼ばれ${q.ww===2?'た':'る'}。`:''};
 function world(q){const s=S(),n=me(),N=nm(n),end=q.ww===2,all=[...q.a.L,...q.b.L],live=c=>s.N[c]&&s.N[c].al,mine=q.a.L.includes(n)?q.a:q.b.L.includes(n)?q.b:null,foe=mine===q.a?q.b:q.a,men=L=>sum(L.filter(live),WU.men),list=X=>`${names(X.L.slice().sort((a,b)=>s.N[b].v-s.N[a].v).map(nm))}${kan(X.L.length)}か国`,gone=all.filter(c=>!live(c)),d=q.t-q.t0,free=WU.alive().filter(c=>!all.includes(c)),[big,sml]=men(q.a.L)>=men(q.b.L)?[q.a,q.b]:[q.b,q.a],W=ordk(q.n)+'世界大戦';
- const x=end?`${W}は${ym(q.t)}、終わった。${d?`${kan(d)}か月にわたり、`:''}${kan(all.length)}か国が戦った。この間の世界の戦死者は${kanm(Math.max(0,q.dd))}人にのぼる。${gone.length?`${names(gone.map(nm))}${gone.length>3?`${kan(gone.length)}か国`:''}が独立を失った。`:'地図から消えた国はなかった。'}`
+ const x=end?`${W}は${ym(q.t)}、終わった。${d?`${kan(d)}か月にわたり、`:''}${kan(all.length)}か国が戦った。世界大戦になってからの世界の戦死者は${kanm(Math.max(0,q.dd))}人にのぼる。${gone.length?`${names(gone.map(nm))}${gone.length>3?`${kan(gone.length)}か国`:''}が独立を失った。`:'地図から消えた国はなかった。'}`
   :`${q.a.b||q.a.n}と${q.b.b||q.b.n}の大戦は${ym(q.t)}、${kan(all.length)}か国を巻き込む${W}となった。いま存在する国の${kan(Math.round(all.filter(live).length/WU.alive().length*100))}パーセントが戦っている。中立を守る国は、もう少ない。`;
  const own=end?mine?`${N}は${mine.n}の側で大戦を戦った。${WU.enemies(n).length?'だが、わが国の戦争はまだ終わっていない。':'兵士たちの帰りを待つ家族が、駅や港に集まりはじめている。'}`:`${N}は最後まで大戦に加わらなかった。戦火を避けた国として、国々の立て直しにどう力を貸すかが問われる。`
   :mine?`${N}は${mine.n}の側で戦っている。相手は${foe.n}の側の${kan(foe.L.length)}か国。敵も味方もこれから増える恐れがあり、一つの前線だけを見ていては戦えない。`:`${N}はまだ、どちらの側にも加わっていない。両方の陣営から誘いが来ることも考えられる。中立を守るにも、国境の備えは欠かせない。`;
@@ -93,7 +93,7 @@ const bigNow=E=>{const f=WU.formTop(),i=f?f.L.findIndex(l=>l.includes(me())):-1;
 // q:S.nw の bf が付いた1件。大戦が続くあいだ、毎年7月に形勢を伝える。自国が中立でも出る
 function bulletin(q){const s=S(),n=me(),N=nm(n),f=q.bf,all=f.L.flat(),mine=f.L.findIndex(l=>l.includes(n)),d=q.t-f.t0,[a,b]=f.n,rest=WU.alive().filter(c=>!all.includes(c)),out=f.L.map(l=>l.filter(c=>s.N[c].al)),E=mine<0?[]:out[1-mine];
  return{k:'大戦特報',no:q.no,b:f.x?'世界大戦の形勢':'大戦の形勢',h:D_().balHead(f),s:f.lv===3?'勝敗は見えたか':f.lv===2?'差が開く戦場':f.lv?'わずかに傾く天秤':'決め手を欠く両陣営',p:null,
-  x:`${ym(q.t)}、${WU.warName(f)}は${d?`${f.x?'始まって':'開戦'}から${kan(d)}か月を迎えた`:'なお続いている'}。${f.lv?`本紙が両陣営の力を比べたところ、${WU.formX(f)}とわかった。`:'本紙が両陣営の力を比べたところ、差はほとんどなかった。'}戦っているのは合わせて${kan(all.length)}か国。`,
+  x:`${ym(q.t)}、${WU.warName(f)}は${d?`開戦から${kan(d)}か月を迎えた`:'なお続いている'}。${f.lv?`本紙が両陣営の力を比べたところ、${WU.formX(f)}とわかった。`:'本紙が両陣営の力を比べたところ、差はほとんどなかった。'}戦っているのは合わせて${kan(all.length)}か国。`,
   map:{b:[-172,-92,192,62],mk:[],ink:i=>{const o=s.R[i].o;return f.L[0].includes(o)?'#1c1b18':f.L[1].includes(o)?'hatch':'#fbfaf5'},lab:[]},mc:`黒が${a}の側、斜線が${b}の側、白は中立の国`,mw:1,
   L:[{k:'map'},...D_().form(f),{k:'photo',ph:{p:'war',n:f.h[0],foe:f.h[1],i:-1},c:`戦う${nm(f.h[0])}軍と${nm(f.h[1])}軍`},{k:'note',h:'中立の国々',x:rest.length?`いまも中立を守る国は${kan(rest.length)}か国。どちらの側につくかで、形勢は変わりうる。`:'中立を守る国は、もうない。'},voices('open',all,q.t),...WU.news.voice('ww',q.no,E.length?{E}:{base:f.h}),column('open',q.t+q.no),{k:'ads',L:ads(q.no+q.t)}].filter(Boolean)}}
 /* ---- 年始の特別号 ---- */

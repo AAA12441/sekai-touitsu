@@ -976,7 +976,7 @@ function sideMap(){const K=bigKeys();if(!K.length)return null;const of={},P=k=>k
 /* ---- 世界大戦 ---- */
 // 陣営どうしの大戦には、加わっていなかった国も、縁の深い側・憎い敵の反対側について次々に参戦する。加盟国にはならず、大戦のあいだだけその側の味方になる(参戦国)
 // 参戦国が増え、いま存在する国の6割以上が戦うと、世界大戦になる。盟主どうしの講和で、参戦国の戦争も終わる
-// S.bj={参戦国:ついた陣営の番号}(属国は入れず、宗主国に従う) S.ww=いまの世界大戦 {k:S.bw の組,t:始まった月,no:第何次か,d:そのときの世界の戦死者,a,b:{n:側の呼び名(sideNm),b:陣営の名前,h:盟主,L:加わった国},M:[a の主要国,b の主要国],f:終わらせられるようになったら1} S.wn:前の世界大戦が第何次か S.wi:自国が最後に参戦を求められた月
+// S.bj={参戦国:ついた陣営の番号}(属国は入れず、宗主国に従う) S.ww=いまの世界大戦 {k:S.bw の組,t:世界大戦になった月,t0:もとの大戦の始まった月,no:第何次か,d:そのときの世界の戦死者,a,b:{n:側の呼び名(sideNm),b:陣営の名前,h:盟主,L:加わった国},M:[a の主要国,b の主要国],f:終わらせられるようになったら1} S.wn:前の世界大戦が第何次か S.wi:自国が最後に参戦を求められた月
 // n:世界大戦とみなす、存在する国のうち戦っている国の割合(属国も数える) want:参戦する気持ちの強さの下限[始まったころ,n に届くころ] add:広がるほど1か月に増える参戦の数 late:世界大戦になってからの want(残る国の多くは中立を守る) end:広がっているあいだ、講和をまとめない月数 luck:国ごとのくじの幅 ask:自国に参戦を求める間隔 min:世界大戦が講和で終わるまでの、少なくともかかる月数 calm:終わったあと、陣営が次の大戦を始めない月数(S.wz まで) top:それぞれの側の主要国の数 over:一方の主要国がすべて降伏したあと、1か月に講和がまとまりかける割合 sway:そのとき、投票で賛成しやすくなる点 ax:[枢軸国,同盟国]の側へ参戦する気持ちに足す点
 const WW={n:.6,want:[10,-12],late:14,add:18,end:24,luck:8,ask:6,first:3,min:12,calm:30,top:3,over:.35,sway:45,ax:[-1,1]};
 const joiners=b=>Object.keys(S.bj).filter(n=>S.bj[n]===b.id),foeB=b=>S.bl.filter(x=>bigWar(b,x)),ordn=n=>'第'+('〇一二三四五六七八九十'[n]||n)+'次',wwName=()=>S.ww?ordn(S.ww.no)+'世界大戦':'';
@@ -1067,21 +1067,23 @@ function wwStep(k){const LL=lostLand(),P=()=>k.split('|').map(i=>blocId(+i)),[a,
  if(on&&!S.ww.M)S.ww.M=[majors(A),majors(B)]; // 主要国の決まりがなかったころの保存データ
  if(on&&!S.ww.f){const i=wwLost();if(i>=0){S.ww.f=1;const X=now[i?'b':'a'];log(`${X.n}の側の主要国がすべて降伏し、${wwName()}を終わらせる講和が結べるようになった`,1,[...S.ww.a.L,...S.ww.b.L].filter(n=>S.N[n].al))}}
  if(on)return void Object.assign(S.ww,{a:{...now.a,L:[...new Set([...S.ww.a.L,...A])]},b:{...now.b,L:[...new Set([...S.ww.b.L,...B])]}});
- if(S.ww||A.length+B.length<alive().length*WW.n)return;S.wn=(S.wn||WW.first-1)+1;S.ww={k,t:S.t,no:S.wn,d:S.dd||0,...now,M:[majors(A),majors(B)]};tension(20);log(`${a.n}と${b.n}の戦いが世界に広がり、${wwName()}が始まった`,1,[...A,...B]);wwNews()}
+ if(S.ww||A.length+B.length<alive().length*WW.n)return;S.wn=(S.wn||WW.first-1)+1;S.ww={k,t:S.t,t0:S.bw[k],no:S.wn,d:S.dd||0,...now,M:[majors(A),majors(B)]};tension(20);log(`${a.n}と${b.n}の戦いが世界に広がり、${wwName()}が始まった`,1,[...A,...B]);wwNews()}
+// 世界大戦のもとになった大戦の始まった月。続いた期間はここから数える(S.ww.t は世界大戦になった月で、主要国の降伏と講和の決まりに使う)
+const wwFrom=()=>S.ww.t0??S.bw[S.ww.k]??S.ww.t;
 // 世界大戦の始まりと終わりの号外。自国が加わっていなくても出る
-function wwNews(end){const w=S.ww;S.nw.push({ww:end?2:1,t:S.t,no:issue(),E:[],n:w.no,t0:w.t,a:w.a,b:w.b,dd:(S.dd||0)-w.d,M:w.M,f:(end?S.bf[w.k]:formNote(w.k))?.f})}
+function wwNews(end){const w=S.ww;S.nw.push({ww:end?2:1,t:S.t,no:issue(),E:[],n:w.no,t0:wwFrom(),a:w.a,b:w.b,dd:(S.dd||0)-w.d,M:w.M,f:(end?S.bf[w.k]:formNote(w.k))?.f})}
 /* 大戦の形勢 */
 // どちらの側が優勢か。公開されている数(総兵力・経済力・占領した土地・降伏した主要国)だけで決めるので、見えない部隊の手がかりにはならない
 // S.bf={S.bw の組:{L:{陣営の番号:その側で戦った国(滅んだ国も)},f:今月の形勢,w:最後に優勢だった陣営の番号,H:[[月,点]](3か月ごと)}}
 // men・eco:総兵力と経済力の割合の重み land・cap:奪われた土地の割合の重みと上限 top:降伏した主要国1つの点 lv:やや優勢・優勢・圧倒的優勢になる点 every:月の報告に載せる間隔 paper:特報を出す月(0が1月)
 const FORM={men:45,eco:35,land:60,cap:20,top:8,lv:[5,14,26],every:3,paper:6};
-// 組 k の形勢 {x:世界大戦ならその名前,t0:始まった月,p:点(-50〜50、プラスなら1つ目の側が優勢),lv:0〜3,w:優勢な側(0・1、互角なら-1),n,b,h,L:[それぞれの側の呼び名(sideNm)・陣営の名前・盟主・いま戦っている国],men,eco,got:奪った敵の地域の数,out:降伏した主要国,since:[比べた月,そのときの点]}
+// 組 k の形勢 {x:世界大戦ならその名前,t0:大戦の始まった月(世界大戦になっても変わらない),p:点(-50〜50、プラスなら1つ目の側が優勢),lv:0〜3,w:優勢な側(0・1、互角なら-1),n,b,h,L:[それぞれの側の呼び名(sideNm)・陣営の名前・盟主・いま戦っている国],men,eco,got:奪った敵の地域の数,out:降伏した主要国,since:[比べた月,そのときの点]}
 function form(k){const X=k.split('|').map(i=>blocId(+i));if(!(k in S.bw)||!X[0]||!X[1])return null;const L=wwSides(...X);if(!L[0].length||!L[1].length)return null;
  const r=S.bf[k],was=X.map((b,i)=>new Set([...((r&&r.L[b.id])||[]),...L[i]].filter(n=>!L[1-i].includes(n)))),tot=f=>L.map(l=>l.reduce((a,n)=>a+f(n),0)),m=tot(men),v=tot(n=>S.N[n].v),got=[0,0],all=[0,0],gone=[0,0];
  for(let i=0;i<M.length;i++)for(const s of[0,1])if(was[s].has(S.own0[i])){const w=M[i].v+.5;all[s]+=w;if(L[1-s].includes(S.R[i].o)){gone[s]+=w;got[1-s]++}}
  const part=x=>x[0]/Math.max(1e-9,x[0]+x[1])-.5,out=S.ww&&S.ww.k===k&&S.ww.M?S.ww.M.map(l=>l.filter(fallen)):[[],[]],lost=s=>gone[s]/Math.max(1,all[s]);
  const p=clamp(part(m)*FORM.men+part(v)*FORM.eco+clamp((lost(1)-lost(0))*FORM.land,-FORM.cap,FORM.cap)+(out[1].length-out[0].length)*FORM.top,-50,50),lv=FORM.lv.filter(x=>Math.abs(p)>=x).length,since=r&&r.H.filter(h=>S.t-h[0]>=6).slice(-1)[0];
- return{k,x:S.ww&&S.ww.k===k?wwName():'',t0:S.ww&&S.ww.k===k?S.ww.t:S.bw[k],t:S.t,p,lv,w:lv?+(p<0):-1,n:X.map(b=>sideNm(b,k)),b:X.map(b=>b.n),h:X.map(b=>b.h),L,men:m,eco:v,got,out,since:since||null}}
+ return{k,x:S.ww&&S.ww.k===k?wwName():'',t0:S.ww&&S.ww.k===k?wwFrom():S.bw[k],t:S.t,p,lv,w:lv?+(p<0):-1,n:X.map(b=>sideNm(b,k)),b:X.map(b=>b.n),h:X.map(b=>b.h),L,men:m,eco:v,got,out,since:since||null}}
 function formNote(k){const f=form(k);if(!f)return null;const r=S.bf[k]=S.bf[k]||{L:{},w:0,H:[]};k.split('|').forEach((id,i)=>r.L[id]=[...new Set([...(r.L[id]||[]),...f.L[i]])]);r.f=f;return r}
 // いま一番大きな大戦の形勢。世界大戦があればその組
 const formTop=()=>(S.ww&&form(S.ww.k))||Object.keys(S.bw).map(form).filter(Boolean).sort((a,b)=>b.L.flat().length-a.L.flat().length)[0]||null;
@@ -1887,7 +1889,7 @@ const RANK={pw:(n,V)=>est(V,n),men:n=>men(n),pop:n=>regs(n).reduce((a,i)=>a+S.R[
 WU.sideList=(b,V=S.me)=>[...new Set(sideN(b).flatMap(camp))].map(n=>({n,pw:est(V,n),men:men(n),eco:RANK.eco(n),ty:n===b.h?'head':b.m.includes(n)?'own':S.N[n].vs?'vs':'join'})).sort((x,y)=>y.pw-x.pw);
 WU.ranking=(k,V=S.me)=>{const L=alive().map(n=>[n,RANK[k](n,V),0]).sort((a,b)=>b[1]-a[1]);L.forEach((x,i)=>x[2]=i&&L[i-1][1]===x[1]?L[i-1][2]:i+1);return L};
 // 大戦 k で陣営 b の側が出した損害の合計 {c:[戦死,負傷,捕虜],N:{国:その国の分},p:途中からの記録}
-WU.bigCas=(k,b)=>{const r=S.bt[k]||{L:{}},N=r.L[b.id]||{};return{c:[0,1,2].map(j=>Object.values(N).reduce((a,c)=>a+c[j],0)),N,p:!!r.p}};
+WU.wwFrom=wwFrom;WU.bigCas=(k,b)=>{const r=S.bt[k]||{L:{}},N=r.L[b.id]||{};return{c:[0,1,2].map(j=>Object.values(N).reduce((a,c)=>a+c[j],0)),N,p:!!r.p}};
 // skip:この大戦(S.bw の組)の両側どうしの戦いを除く
 WU.wars=skip=>{const L=[],pwr=n=>est(S.me,n),pw=X=>X.reduce((a,n)=>a+pwr(n),0),fits=(n,X,Y)=>X.includes(n)||!Y.includes(n)&&!X.some(x=>war(x,n))&&X.some(x=>friend(x,n));
  const P=Object.keys(S.war).map(k=>[S.war[k],...k.split('|')]).filter(p=>S.N[p[1]].al&&S.N[p[2]].al&&!(skip&&bigPair(p[1],p[2])===skip)).sort((a,b)=>a[0]-b[0]||pwr(b[1])+pwr(b[2])-pwr(a[1])-pwr(a[2]));
@@ -2136,7 +2138,7 @@ function toParts(o){const sh=(x,L,w)=>{const W=L.reduce((a,i)=>a+w(i),0),z=L.map
  for(const k in FAM){const L=FAM[k],r=o.R[k];if(L.length<2)continue;const w=i=>(M[i].v+.5)*(o.N[r.o].cap===i?1.4:1),m=sh(r.m||0,L,w),fm=sh(r.fm||0,L,w),z={...r};num[r.o]=(num[r.o]||0)+L.length-1;
   L.forEach((i,j)=>{const t=j?{o:z.o,f:0,b:{},w:0,od:0}:r;t.m=m[j];t.fm=Math.min(fm[j],m[j]);for(const p of['pop','dr','dv'])t[p]=(z[p]||0)*part(i);if(j){if(z.oc!==undefined)t.oc=z.oc&&z.oc.slice();o.R[i]=t;o.own0[i]=o.own0[k]}})}
  if(o.yr&&o.yr.r)for(const n in num)if(n in o.yr.r)o.yr.r[n]+=num[n];o.cut=1}
-const load=o=>{if(o&&o.v===2&&Array.isArray(o.R)&&o.R.length===OLDN&&OLDN<M.length&&NAT[o.me])toParts(o);if(!o||o.v!==2||!Array.isArray(o.R)||o.R.length!==M.length||!NAT[o.me])throw Error('保存データを読めません');oc=null;vc={};ec={};o.mv=o.mv||[];S=fill(o);const born=!o.dm;DM.open(S,n=>men(n)+wounded(n)+(captive()[n]||0));if(born){demoClose();for(const n of alive())S.N[n].hy=[demoRow(n)]}if(!o.wr)warFill();if(!o.wv)wearFill();if(!o.bd)bdFill();if(!o.bt)btFill();if(!o.G){Object.assign(o,{G:{},gu:{},gk:0,gd:[],ev:[],co:null,cx:o.t+6});genInit()}S.p0=S.p0||{};if(S.ms===undefined)S.ms=avgMs();if(!S.yr)yearStart();if(S.old){delete S.old;S.p0={};refresh();for(const n of alive())S.p0[n]=Math.round(power(n)/(S.N[n].v||1));log('装備がなくなり、国ごとのスキルに変わった。これまでの兵器の世代に応じたスキルを持っている',1,[S.me])}if(S.cut){delete S.cut;refresh();log('地図の区切りが細かくなり、広かった地域が州や都市に分かれた。兵と人口も、それぞれの地域に分けた',1,[S.me])}// 前の版で、滅んだ国に残ってしまった地域を、隣り合う地域がいちばん多い国に渡す
+const load=o=>{if(o&&o.v===2&&Array.isArray(o.R)&&o.R.length===OLDN&&OLDN<M.length&&NAT[o.me])toParts(o);if(!o||o.v!==2||!Array.isArray(o.R)||o.R.length!==M.length||!NAT[o.me])throw Error('保存データを読めません');oc=null;vc={};ec={};o.mv=o.mv||[];S=fill(o);const born=!o.dm;DM.open(S,n=>men(n)+wounded(n)+(captive()[n]||0));if(born){demoClose();for(const n of alive())S.N[n].hy=[demoRow(n)]}if(!o.wr)warFill();if(!o.wv)wearFill();if(!o.bd)bdFill();if(!o.bt)btFill();if(S.ww)S.ww.t0=wwFrom();if(!o.G){Object.assign(o,{G:{},gu:{},gk:0,gd:[],ev:[],co:null,cx:o.t+6});genInit()}S.p0=S.p0||{};if(S.ms===undefined)S.ms=avgMs();if(!S.yr)yearStart();if(S.old){delete S.old;S.p0={};refresh();for(const n of alive())S.p0[n]=Math.round(power(n)/(S.N[n].v||1));log('装備がなくなり、国ごとのスキルに変わった。これまでの兵器の世代に応じたスキルを持っている',1,[S.me])}if(S.cut){delete S.cut;refresh();log('地図の区切りが細かくなり、広かった地域が州や都市に分かれた。兵と人口も、それぞれの地域に分けた',1,[S.me])}// 前の版で、滅んだ国に残ってしまった地域を、隣り合う地域がいちばん多い国に渡す
  for(const n of CODES)if(!S.N[n].al)for(let L=regs(n),k=L.length;k;){for(const i of L){const c={};for(const j of nb(i)){const o=S.R[j].o;if(S.N[o].al)c[o]=(c[o]||0)+1}const o=Object.keys(c).sort((a,b)=>c[b]-c[a])[0];if(o)own(S.R[i],o)}oc=null;L=regs(n);if(L.length===k)break;k=L.length}
  bigFold();WU.pol.init();return S};
 Object.defineProperty(WU,'S',{get:()=>S});
