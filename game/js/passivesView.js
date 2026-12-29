@@ -60,7 +60,7 @@ function dex(){const n=got(),ch=(k,L)=>L.map(([v,t])=>`<button data-a="pdf" data
  return`<div class="head">${C.bk('pback')}<div><h2>パッシブ図鑑</h2><p>習得済み ${n} / ${LIST.length}</p></div>${C.close('shut')}</div>${WU.psv.bar(n/LIST.length*100)}
  <div class="find"><input type="search" id="pdq" value="${esc(px.q)}" placeholder="名前や効果で探す" aria-label="名前や効果で探す"><select id="pdc" aria-label="分類"><option value="">すべての分類</option>${Object.entries(CAT).map(([k,t])=>`<option value="${k}" ${px.c===k?'selected':''}>${t}</option>`).join('')}</select></div>
  <div class="chips wrap" role="group" aria-label="レア度">${ch('r',[['','すべて'],...RAR.map(r=>[r,r])])}</div><div class="chips" role="group" aria-label="習得の状況">${ch('g',[['','すべて'],['y','習得済み'],['n','未習得']])}</div>
- ${C.fold('podd','<span>習得のしかたと確率</span>',`<p class="lab">戦いを率いた将軍は、勝つと${pc(CFG.win.win)}、負けても${pc(CFG.win.lose)}の確率で習得する。自軍の1.5倍以上の戦力の敵に勝つと+5ポイント、2倍以上なら+10ポイント。敵将がいると+2ポイント、守りきると+3ポイント。上限は${pc(CFG.win.top)}。修行を${CFG.months}か月すると、必ず1つ習得する。</p>${oddsX()}<p class="lab">1人が持てるのは${CFG.max}つまで。同じ種類の効果は足し合わせる。戦力は+${pc(CFG.cap.power)}、損害の軽減は${pc(CFG.cap.loss)}、獲得経験値は+${pc(CFG.cap.exp)}、海を渡る不利の軽減は${pc(CFG.cap.sea)}が上限。</p>`)}<div id="pdl">${dexL()}</div>`}
+ ${C.fold('podd','<span>習得のしかたと確率</span>',`<p class="lab">戦いを率いた将軍は、勝っても負けても${pc(CFG.learn)}の確率で習得する。修行を${CFG.months}か月すると、必ず1つ習得する。</p>${oddsX()}<p class="lab">1人が持てるのは${CFG.max}つまで。同じ種類の効果は足し合わせる。戦力は+${pc(CFG.cap.power)}、損害の軽減は${pc(CFG.cap.loss)}、獲得経験値は+${pc(CFG.cap.exp)}、海を渡る不利の軽減は${pc(CFG.cap.sea)}が上限。</p>`)}<div id="pdl">${dexL()}</div>`}
 const list=()=>{const e=document.querySelector('#pdl');if(e)e.innerHTML=dexL()};
 /* ---- 他国の将軍 ---- */
 function foreign(id){for(const n in S().G){const g=S().G[n].find(g=>g.id===+id);if(g)return[n,g]}return null}

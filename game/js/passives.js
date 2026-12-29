@@ -5,8 +5,7 @@
 const CFG={
  max:3, // 1人が持てる数
  rate:{N:.5,R:.3,SR:.14,SSR:.05,UR:.01}, // レア度ごとの排出確率。戦いと修行で共通
- // 戦いでの習得確率。いまの戦いには引き分けがないので draw は使われない。gap:敵の戦力が自軍の何倍以上なら足すか(高い方だけ) duel:敵将がいる hold:守りきった top:上限
- win:{win:.1,lose:.05,draw:.05,gap:[[2,.1],[1.5,.05]],duel:.02,hold:.03,top:.25},
+ learn:.1, // 戦いのあと、率いた将軍が習得する確率。勝ち負け・戦力の差・敵将の有無・攻めか守りかに関わらず同じ
  months:6, // 修行の月数
  // 修行の費用=base×(国力÷ref)^pow。ref と base は、ゲーム開始時の中ほどの国の国力と、その国の収入の約3か月分
  // lo・hi:費用が、国の1か月の基本の収入の何倍から何倍までに収まるか。軍だけが大きい貧しい国でも払え、豊かな国でも負担になる min・max:費用そのものの下限と上限
@@ -248,10 +247,8 @@ function accept(gid,k,drop){const n=WU.S.me,g=find(n,gid),q=g&&(g.pq||[]).find(q
  g.pq=g.pq.filter(x=>x!==q);if(!put(n,g,q.p))return false;WU.log(`将軍${WU.gname(g)}がパッシブスキル${tagX(q.p)}を習得した`,1,[n]);return true}
 function decline(gid,k){const n=WU.S.me,g=find(n,gid),q=g&&(g.pq||[]).find(q=>q.k===k);if(!q)return false;g.pq=g.pq.filter(x=>x!==q);WU.log(`将軍${WU.gname(g)}は、パッシブスキル${tagX(q.p)}の習得を見送った`,0,[n]);return true}
 const seenIt=k=>{const v=WU.S.pv;v.nw=v.nw.filter(q=>q.k!==k)};
-// 戦いで習得する確率。r:'win'|'lose'|'draw' gap:敵の戦力÷自軍の戦力 duel:敵将がいる def:守る側
-const chance=(r,gap=1,duel,def)=>{const W=CFG.win;let p=W[r];if(r==='win'){p+=(W.gap.find(x=>gap>=x[0])||[0,0])[1];if(def)p+=W.hold}return Math.min(W.top,p+(duel?W.duel:0))};
 // 戦いが終わったあとの抽選。1回の戦いで、率いた将軍1人につき1回だけ。戦死した将軍、捕まった将軍、国がなくなった将軍は引かない
-const battle=(n,g,r,gap,duel,def)=>!g||g.tn||!WU.S.N[n].al||!WU.gens(n).includes(g)||rnd()>=chance(r,gap,duel,def)?null:learn(n,g,draw(g),'b');
+const battle=(n,g)=>!g||g.tn||!WU.S.N[n].al||!WU.gens(n).includes(g)||rnd()>=CFG.learn?null:learn(n,g,draw(g),'b');
 /* ---- 修行 ---- g.tn={t:始めた月,e:終わる月,c:払った費用} */
 // 費用は国力(ランキングと同じ値)で決まり、始めたときに払って確定する
 function cost(n){const F=CFG.fee,b=Math.max(0,WU.income(n).base)||0,pw=Math.max(1,+WU.pwr(n)||1);return Math.round(clamp(clamp(F.base*(pw/F.ref)**F.pow,b*F.lo,Math.max(F.min,b*F.hi)),F.min,F.max)/10)*10}
@@ -286,5 +283,5 @@ function ai(n){const S=WU.S,x=S.N[n],A=CFG.ai;if(n===S.me||!x.al)return;if((S.t+
 // 前の版の保存データに、空のスキル・修行なし・待ちなし・空の図鑑を足す。いまの版にないスキルのIDや、壊れた記録は捨てる
 function fill(o){const v=o.pv=o.pv&&typeof o.pv==='object'?o.pv:{};if(!Number.isFinite(v.sd))v.sd=((o.sd||0)^0x5bd1e995)|0;if(!Number.isFinite(v.k))v.k=0;if(!v.got||typeof v.got!=='object')v.got={};for(const id in v.got)if(!BY[id])delete v.got[id];v.nw=Array.isArray(v.nw)?v.nw.filter(q=>q&&BY[q.p]):[];
  for(const g of[...Object.values(o.G||{}).flat(),...(o.jl||[]).map(p=>p.g)]){g.pa=[...new Set(Array.isArray(g.pa)?g.pa:[])].filter(id=>BY[id]).slice(0,CFG.max);const t=g.tn;g.tn=t&&Number.isFinite(t.t)&&Number.isFinite(t.e)?t:null;g.pq=Array.isArray(g.pq)?g.pq.filter(q=>q&&BY[q.p]&&!g.pa.includes(q.p)):[]}}
-WU.PS={CFG,RAR,RNAME,CAT,CND,EFF,LIST,BY,POOL,NONE,own,rank,eff,fired,USED,scene,soften,draw,learn,forget,pending,accept,decline,seenIt,chance,battle,cost,trainNo,train,abort,left,step,ai,score,worst,fill,mark,full,find,tagX};
+WU.PS={CFG,RAR,RNAME,CAT,CND,EFF,LIST,BY,POOL,NONE,own,rank,eff,fired,USED,scene,soften,draw,learn,forget,pending,accept,decline,seenIt,battle,cost,trainNo,train,abort,left,step,ai,score,worst,fill,mark,full,find,tagX};
 })(globalThis);
