@@ -220,15 +220,16 @@ function carveEnd(next){const q=S().dv[0],n=nm(q.n),L=q.L.filter(x=>x[3]||x[0]==
 // 月の途中で見せることもあるので、そのときは保存しない
 function press(a,t,more,read,next){const h=WU.news.html(a,t,more);let off=null;modal(h,[['閉じる',()=>{off();if(bk)bk.stop();read();if(!busy)save();next()}]]);
  const q=$('#modal'),el=q.firstChild,row=document.createElement('div');row.className='pgn';row.innerHTML='<span class="pgno" aria-live="polite"></span><button class="btn sub" data-p="1"><i></i>めくる</button><button class="btn sub" data-p="-1">戻る<i></i></button>';row.insertBefore(el.lastChild,row.lastChild);el.append(row);
- let bk=null,flip=false,key='';const lay=()=>{if(q.firstChild!==el||q.hidden)return;const now=bk?bk.at():0;if(bk)bk.stop();bk=null;el.querySelector('.np').outerHTML=h;let n=0;
+ let bk=null,flip=false,key='';const lay=()=>{if(q.firstChild!==el||q.hidden)return;/* めくっている途中なら、めくり終えた面を開く。止める前に数えると、前の面へ戻ってしまう */if(bk)bk.stop();const now=bk?bk.at():0;bk=null;el.querySelector('.np').outerHTML=h;let n=0;
   // 組めなかったときは、記事を並べただけの紙面を上下に送って読む
   row.classList.remove('one');try{n=WU.news.fit(q,a,t,more)}catch(e){console.error(e);el.querySelector('.np').outerHTML=h}
   row.classList.toggle('one',!n);if(n)bk=WU.news.book(el,k=>snd.play(k==='page'&&(flip=!flip)?'flip':k),now);WU.news.draw(q,a);key=innerWidth+'x'+innerHeight};
  // スマホのブラウザは上下の帯が出入りするだけでも知らせてくるので、大きさが変わらなければ組み直さない
  const again=()=>{if(key!==innerWidth+'x'+innerHeight)lay()};
  lay();addEventListener('resize',again);off=()=>removeEventListener('resize',again);const hint=()=>{if(q.firstChild===el&&!q.hidden&&bk)bk.hint()};
- // 升目は字の幅によらないので、書体が届いても紙面の割り付けは変わらない。横書きの表の高さと地図の字だけは変わりうるので、届いたら1度だけ組み直す
- if(document.fonts&&document.fonts.status!=='loaded')document.fonts.ready.then(()=>{lay();setTimeout(hint,500)});else setTimeout(hint,500)}
+ // 升目は字の幅によらないので、書体が届いても紙面の割り付けは変わらない。横書きの表の高さと地図の字だけは変わりうるので、届いたら1度だけ組み直す。紙を指でつまんでいる間は、離すまで待つ
+ const ready=()=>{if(q.firstChild===el&&!q.hidden&&bk&&bk.held())return setTimeout(ready,100);lay();setTimeout(hint,500)};
+ if(document.fonts&&document.fonts.status!=='loaded')document.fonts.ready.then(ready);else setTimeout(hint,500)}
 // 最近の10号を、出たときの紙面のまま読み返す
 const pastX=()=>{const L=WU.news.past();return L.length?fold('past',`<span>過去の新聞<small>最近の${L.length}号</small></span>`,L.map((p,i)=>`<button class="row" data-a="oldnp" data-v="${i}">${GI('news')}<span>${esc(p.b)}<small>${2027+Math.floor(p.t/12)}年${p.t%12+1}月 第${p.no}号・${esc(p.k)}</small></span></button>`).join('')):''};
 function warStart(next){const q=S().nw[0];press(WU.news.open(q),q.t,'',()=>S().nw.shift(),next)}
