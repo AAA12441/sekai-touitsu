@@ -37,8 +37,8 @@ function color(i){const S=WU.S,r=S?S.R[i]:{o:M[i].o,pop:1},o=r.o;if(S&&r.rb&&reb
  if(V.mode===4){const b=WU.blocOf(o),w=WU.sideOf(o);return w&&w!==b?mix(BCOL[w.c],'#ffffff',.42):b?BCOL[b.c]:o===S.me?COL.lone:COL.mid}
  if(V.mode===3)return o===S.me?COL.me:WU.friend(o,S.me)?COL.fr:WU.seen(S.me,i)?COL.see:COL.hid;
  return mix(COL.few,COL.many,Math.min(1,Math.log10(1+r.pop*4)/2.3))}
-// 海のマス目。1マスの大きさは地図の座標で20・10・5・2.5の4段階(行き先を選ぶときは10から)で、拡大すると細かくなる。陸はあとから上に塗るので、海だけに見える
-const gridOf=z=>z<9?10:z<30?5:2.5,gridNow=z=>z<4.5&&!(V.tg||V.to||V.sp)?20:gridOf(z),TOP=-180,LOW=90,cellKey=(g,x,y)=>Math.floor((x-360*Math.floor((x+180)/360)+180)/g)+','+Math.floor((y-TOP)/g);
+// 海のマス目。1マスの大きさは地図の座標で20・10・5・2.5の4段階(行き先を選ぶときは10から。gridNow は、国旗と人数の札が入る広さを保つ)で、拡大すると細かくなる。陸はあとから上に塗るので、海だけに見える
+const gridOf=z=>z<9?10:z<30?5:2.5,gridNow=z=>V.tg||V.to||V.sp?gridOf(z):z<5.6?20:z<11.2?10:z<30?5:2.5,TOP=-180,LOW=90,cellKey=(g,x,y)=>Math.floor((x-360*Math.floor((x+180)/360)+180)/g)+','+Math.floor((y-TOP)/g);
 // 移動の出発地。行き先を選ぶ画面(V.tg)と、割合を決める画面(V.to)のときだけある。海の上の部隊を動かすときは、その座標(V.sf)
 const moveSrc=()=>V.sf&&!V.sl?V.sf:V.tg?V.sel:V.to&&V.src?V.src[0]:-1;
 // 地域の番号か海の上の座標を、座標に直す
@@ -135,14 +135,20 @@ function armies(S,hit,box,at){if(V.z<9)return;const by=new Map();for(const g of 
    plate(x,t,w,17,bg,'#d3b263');const f=flagOf(g.n);if(f.complete&&f.naturalWidth)cx.drawImage(f,x-w/2+7,t+4,12,9);cx.strokeStyle='#0008';cx.lineWidth=.7;cx.strokeRect(x-w/2+7,t+4,12,9);cx.fillStyle=ink;cx.fillText(s,x+9,t+9.5);t+=19}
   if(a)at.set(i,[a[0],t])}}
 let vis=[];
-// 海の上の船団。いるマスの真ん中に、陸の部隊と同じ四角い札で人数だけを出す。札はマスからはみ出さない
-// 同じマスにいる部隊は、敵・自国・ほかの国(味方も)ごとに1つの札にまとめ、合計の人数を出す。押すと一覧が開く。行き先を選んでいるときは、ほかの国の札を出さない。marks:押せる札の [船団の一覧,x,y,幅の半分,高さの半分]
+// 海の上の船団。いるマスの真ん中に、陸の部隊と同じ色の四角い札で、国旗と人数を出す。札はマスからはみ出さない
+// 同じマスにいる部隊は、敵・自国・ほかの国(味方も)ごとに1つの札にまとめ、合計の人数を出す。国旗は人数の多い国から、入るだけ並べ、入らない国があれば + を付ける。押すと一覧が開く。行き先を選んでいるときは、ほかの国の札を出さない。marks:押せる札の [船団の一覧,x,y,幅の半分,高さの半分]
 let marks=[];
 function convoys(S,box){marks=[];const go=!!(V.tg||V.to||V.sp),g=gridNow(base.z),c=g*V.z,Q=new Map();
  for(const{f,at}of fl){if(!S.mv.includes(f))continue;const k=WU.war(f.n,S.me)?0:f.n===S.me?1:2;if(go&&k>1)continue;const X=Math.floor((turn(at[0])+180)/g)*g-180+g/2,Y=Math.floor((at[1]-TOP)/g)*g+TOP+g/2,x=sx(X),y=sy(Y);if(x<-c||y<40-c/2||x>W+c||y>H-40+c/2)continue;const q=X+','+Y;Q.has(q)||Q.set(q,{x,y,L:[[],[],[]]});Q.get(q).L[k].push(f)}
- cx.lineJoin='miter';for(const{x,y,L}of Q.values()){const R=L.filter(l=>l.length),h=Math.min(20,(c-4)/R.length-1);R.forEach((l,j)=>{l.sort((a,b)=>b.m-a.m);const s=WU.man(l.reduce((a,f)=>a+f.m,0)),n=(l.find(f=>!WU.friend(f.n,S.me))||l[0]).n,[bg,ink,band]=tone(n,S),t=y+(j-(R.length-1)/2)*(h+1)-h/2,font=v=>{cx.font=`600 ${v}px Oswald,sans-serif`;return cx.measureText(s).width};
-  let z=Math.min(13,h-5),w=font(z);if(w>c-10){z*=(c-10)/w;w=font(z)}w=Math.min(c-4,w+12);
-  cx.fillStyle=bg;cx.fillRect(x-w/2,t,w,h);cx.fillStyle=band;cx.fillRect(x-w/2,t,w,Math.min(3,h/6));cx.strokeStyle='#0f1210';cx.lineWidth=1;cx.strokeRect(x-w/2,t,w,h);cx.fillStyle=ink;cx.fillText(s,x,t+h/2+1.5);box.push([x-w/2-2,t-1,x+w/2+2,t+h+1]);marks.push([l,x,t+h/2,w/2,h/2])})}}
+ cx.lineJoin='miter';for(const{x,y,L}of Q.values()){const R=L.filter(l=>l.length),H=(c-4)/R.length-1,up=R.length===1,e=Math.min(1,c/50),h=up?36*e:Math.min(20,H);R.forEach((l,j)=>{l.sort((a,b)=>b.m-a.m);const s=WU.man(l.reduce((a,f)=>a+f.m,0)),by={};for(const f of l)by[f.n]=(by[f.n]||0)+f.m;const N=Object.keys(by).sort((a,b)=>by[b]-by[a]),[bg,ink,band]=tone(N.find(n=>!WU.friend(n,S.me))||N[0],S),t=y+(j-(R.length-1)/2)*(h+1)-h/2,font=v=>{cx.font=`600 ${v}px Oswald,sans-serif`;return cx.measureText(s).width};
+  // up:国旗を上、人数を下に置く。2つ以上の札が並ぶマスでは、横に1つだけ置く
+  const fw=(up?18:14)*e,fh=fw*2/3,fit=up?Math.max(1,Math.min(4,Math.floor((c-14)/(fw+2)))):1,F=N.slice(0,fit),more=N.length>fit,fs=F.length*(fw+2)-2+(more?8*e:0),room=c-10-(up?0:fs+3);
+  let z=Math.min(13*(up?e:1),h-5),w=font(z);if(w>room){z*=room/w;w=font(z)}const bw=Math.min(c-4,(up?Math.max(w,fs):w+fs+3)+10*e);
+  cx.fillStyle=bg;cx.fillRect(x-bw/2,t,bw,h);cx.fillStyle=band;cx.fillRect(x-bw/2,t,bw,Math.min(3,h/6));cx.strokeStyle='#0f1210';cx.lineWidth=1;cx.strokeRect(x-bw/2,t,bw,h);cx.fillStyle=ink;
+  const fx=x-(up?fs:w+fs+3)/2,fy=up?t+5*e:t+h/2+1-fh/2;cx.fillText(s,up?x:x+(fs+3)/2,up?t+h-9.5*e:t+h/2+1.5);
+  F.forEach((n,i)=>{const g=flagOf(n),X=fx+i*(fw+2);if(g.complete&&g.naturalWidth)cx.drawImage(g,X,fy,fw,fh);cx.strokeStyle='#000a';cx.lineWidth=.7;cx.strokeRect(X,fy,fw,fh)});
+  if(more){const X=fx+fs-3*e,Y=fy+fh/2;cx.strokeStyle=ink;cx.lineWidth=1.5;cx.beginPath();cx.moveTo(X-3*e,Y);cx.lineTo(X+3*e,Y);cx.moveTo(X,Y-3*e);cx.lineTo(X,Y+3*e);cx.stroke()}
+  box.push([x-bw/2-2,t-1,x+bw/2+2,t+h+1]);marks.push([l,x,t+h/2,bw/2,h/2])})}}
 // 押した所の船団。まとめた札なら、船団の一覧(配列)を返す
 const fleetHit=(px,py)=>{let b=null,d=14;for(const[L,x,y,w,h]of marks){const q=Math.max(Math.abs(px-x)-w,0)+Math.max(Math.abs(py-y)-h,0)+Math.abs(py-y)/100;if(q<d){d=q;b=L.length>1?L:L[0]}}return b};
 function labels(S){const gm=new Set();for(const n in S.G)if(n===S.me||WU.war(n,S.me))for(const g of S.G[n])if(g.at>=0&&WU.seen(S.me,g.at))gm.add(g.at);const box=V.ui.slice(),at=new Map();vis=[];const hit=(a)=>box.some(b=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1]);cx.textAlign='center';cx.textBaseline='middle';convoys(S,box);const q=[],big=i=>V.z>=9&&(span[i]*V.z>30||V.z>90||(dot[i]&&V.z>=36));
