@@ -16,7 +16,7 @@ const V={x:10,y:-40,z:3,mode:0,sel:-1,tg:null,src:null,pk:null,to:null,fo:null,n
 // 地図は360度で一周する。turn:横の差を、近いほうの向き(-180〜180)に直す
 const turn=d=>d-Math.round(d/360)*360,xl=Math.min(...abox.map(b=>b[0])),xr=Math.max(...abox.map(b=>b[2]));
 const MODES=['国別','友好','人口','視界','陣営','大戦','政治体制','国家方針'],SCOL=['#b03a2a','#2f6ea8'],BCOL=['#3f6f9b','#a8442e','#5d8442','#7d5a94','#c08a2e']; // BCOL:陣営の色 SCOL:大戦の枢軸国と同盟国の色
-const COL={me:'#c79a45',foe:'#a93222',fr:'#4d7a99',mid:'#b9b292',good:'#5b8a55',bad:'#b06a3a',few:'#c6bf9f',many:'#2f4a3a',see:'#9aa67c',hid:'#41463d',lone:'#e8d48a',other:'#8d7a9c'};
+const COL={me:'#c79a45',foe:'#a93222',fr:'#4d7a99',mid:'#b9b292',good:'#5b8a55',bad:'#b06a3a',few:'#c6bf9f',many:'#2f4a3a',see:'#9aa67c',hid:'#41463d',lone:'#e8d48a',other:'#8d7a9c',sea:'#35606a',dark:'#1a282b'};
 // 反乱軍のいる地域は、反乱軍の色に塗り替える。人口と視界の表示では、もとの意味が分からなくなるので塗り替えない
 const REBC='#6f4585',rebOn=()=>V.mode!==2&&V.mode!==3;
 // 表示ごとの凡例。[名前,色]
@@ -26,7 +26,7 @@ const sideL=S=>{const m=WU.sideMap();if(!m)return[['いま大戦は起きてい�
 const legend=()=>[...legend0(),...(WU.S&&rebOn()&&WU.S.R.some(r=>r.rb)?[['反乱軍',REBC]]:[])];
 // 政治体制と、政権の方針の色分け。いまある色だけを説明に出す
 const polC=o=>{const S=WU.S;if(o===S.me)return COL.me;const c=WU.pol.C(o);return!c||!WU.pol.on(o)?COL.mid:V.mode===6?WU.REG[c.r].c:WU.IDEO[WU.pol.typeOf(c)].c},polL=S=>{const L=WU.alive().filter(n=>WU.pol.on(n)).map(n=>WU.pol.C(n));return[['自国',COL.me],...(V.mode===6?Object.keys(WU.REG).filter(k=>L.some(c=>c.r===k)).map(k=>[WU.REG[k].n,WU.REG[k].c]):WU.IDEO.map((x,i)=>[x.s,x.c,i]).filter(x=>L.some(c=>WU.pol.typeOf(c)===x[2])))]};
-const legend0=()=>{const S=WU.S;return!S||!V.mode?[]:V.mode===5?sideL(S):V.mode>5?polL(S):V.mode===1?[['自国',COL.me],['味方',COL.fr],['交戦中',COL.foe],['仲がよい',COL.good],['ふつう',COL.mid],['仲が悪い',COL.bad]]:V.mode===2?[['人口が多い',COL.many],['中くらい',mix(COL.few,COL.many,.5)],['人口が少ない',COL.few]]:V.mode===3?[['自国',COL.me],['味方',COL.fr],['兵力が見える',COL.see],['見えない',COL.hid]]:[...S.bl.flatMap(b=>[[b.n,BCOL[b.c]],...(WU.joiners(b).length?[['その側の参戦国',mix(BCOL[b.c],'#ffffff',.42)]]:[])]),...(WU.sideOf(S.me)?[]:[['自国',COL.lone]]),['陣営に入っていない',COL.mid]]};
+const legend0=()=>{const S=WU.S;return!S||!V.mode?[]:V.mode===5?sideL(S):V.mode>5?polL(S):V.mode===1?[['自国',COL.me],['味方',COL.fr],['交戦中',COL.foe],['仲がよい',COL.good],['ふつう',COL.mid],['仲が悪い',COL.bad]]:V.mode===2?[['人口が多い',COL.many],['中くらい',mix(COL.few,COL.many,.5)],['人口が少ない',COL.few]]:V.mode===3?[['自国',COL.me],['味方',COL.fr],['兵力が見える',COL.see],['見えない',COL.hid],['見える海',COL.sea],['見えない海',COL.dark]]:[...S.bl.flatMap(b=>[[b.n,BCOL[b.c]],...(WU.joiners(b).length?[['その側の参戦国',mix(BCOL[b.c],'#ffffff',.42)]]:[])]),...(WU.sideOf(S.me)?[]:[['自国',COL.lone]]),['陣営に入っていない',COL.mid]]};
 const mix=(a,b,t)=>{const h=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),p=h(a),q=h(b);return`rgb(${p.map((v,i)=>Math.round(v+(q[i]-v)*t))})`};
 // 国の色は、印刷した地図の調子にそろえるため、少しだけ土色を混ぜて使う
 const natC={},natOf=o=>natC[o]||(natC[o]=mix(WU.NAT[o][2],'#77735c',.2));
@@ -47,22 +47,29 @@ const ptOf=i=>typeof i==='number'?[M[i].x,M[i].y]:i;
 function route(i,to,g){const o=new Set(),[a,b]=ptOf(i);for(const j of to){const[u,v]=ptOf(j),dx=turn(u-a),dy=v-b,n=Math.ceil(Math.hypot(dx,dy)/g*12)+1;for(let k=0;k<=n;k++)o.add(cellKey(g,a+dx*k/n,b+dy*k/n))}return o}
 // マスの真ん中に数字を置けるか(陸にかからないか)
 const openC={},open=(g,x,y)=>openC[g+','+x+','+y]??(openC[g+','+x+','+y]=![[0,0],[-.2,-.15],[.2,-.15],[-.2,.15],[.2,.15]].some(([a,b])=>WU.onLand(x+a*g,y+b*g)));
+// 着くまでのターン数の色。1ターンが一番明るい
+const TURNC=['#5a9c9d','#417a80','#305d66','#264a53','#1f3b43'];
 // vx:見えている範囲 [左,上,右,下]
 function seaGrid(c,z,vx){const g=gridOf(z),px=1/z,x0=Math.max(-180,Math.floor(vx[0]/g)*g),x1=Math.min(180,vx[2]),y0=Math.max(TOP,Math.floor(vx[1]/g)*g),y1=Math.min(LOW,vx[3]),i=moveSrc();
- const line=()=>{c.beginPath();for(let x=x0;x<=x1;x+=g){c.moveTo(x,y0);c.lineTo(x,y1)}for(let y=y0;y<=y1;y+=g){c.moveTo(x0,y);c.lineTo(x1,y)}c.strokeStyle='#c9d6c42b';c.lineWidth=px;c.stroke()};
- // 部隊のいるマス。敵は赤、自国と味方は黄色
- const here=()=>{for(const{f,at:[x,y]}of fl){const X=x-360*Math.floor((x+180)/360);c.fillStyle=WU.war(f.n,WU.S.me)?'#e2331d70':'#e8b53c59';c.fillRect(Math.floor((X+180)/g)*g-180,Math.floor((y-TOP)/g)*g+TOP,g,g)}};
+ // 行き先を選んでいないとき:見える海だけを明るくして、見えない海との境に線を引く。見える範囲は WU.seaEye と同じマス
+ const eye=()=>{const E=WU.seaEye(WU.S.me),e=WU.EYEG,w=WU.EYEW,h=WU.EYEH,on=new Path2D(),rim=new Path2D();for(let r=0;r<h;r++)for(let k=0,s=-1;k<=w;k++){const v=k<w&&E[r*w+k];if(v&&s<0)s=k;if(!v&&s>=0){on.rect(s*e-180,r*e+TOP,(k-s)*e,e);s=-1}if(k===w)break;const x=k*e-180,y=r*e+TOP;if(!v!==!E[r*w+(k+1)%w]){rim.moveTo(x+e,y);rim.lineTo(x+e,y+e)}if(r+1<h&&!v!==!E[(r+1)*w+k]){rim.moveTo(x,y+e);rim.lineTo(x+e,y+e)}}
+  c.fillStyle=COL.sea;c.fill(on);c.strokeStyle='#8fb9ba';c.lineWidth=1.4*px;c.stroke(rim)};
+ const line=()=>{c.beginPath();for(let x=x0;x<=x1;x+=g){c.moveTo(x,y0);c.lineTo(x,y1)}for(let y=y0;y<=y1;y+=g){c.moveTo(x0,y);c.lineTo(x1,y)}c.strokeStyle='#c9d6c41f';c.lineWidth=px;c.stroke()};
+ // 部隊のいるマス。敵は赤、自国は黄色。ほかの国の部隊は、札だけにする
+ const here=()=>{for(const{f,at:[x,y]}of fl){const foe=WU.war(f.n,WU.S.me);if(!foe&&f.n!==WU.S.me)continue;const X=x-360*Math.floor((x+180)/360);c.fillStyle=foe?'#e2331d70':'#e8b53c59';c.fillRect(Math.floor((X+180)/g)*g-180,Math.floor((y-TOP)/g)*g+TOP,g,g)}};
  // 海の上の行き先のマス
  const goal=()=>{if(!V.sp)return;const x=Math.floor((turn(V.sp[0])+180)/g)*g-180,y=Math.floor((V.sp[1]-TOP)/g)*g+TOP;c.fillStyle='#e8b53c66';c.fillRect(x,y,g,g);c.strokeStyle='#ffe59a';c.lineWidth=2.6*px;c.strokeRect(x,y,g,g)};
- if(typeof i==='number'&&i<0){here();line();return goal()}
+ if(typeof i==='number'&&i<0){if(WU.S)eye();here();line();return goal()}
  // 移動のとき:着くまでのターン数で塗り分け、境目に太い線を引く。近いほど明るい
- const way=route(i,V.sp?[V.sp]:V.pk||V.to||[],g),T=(x,y)=>WU.seaTurns(i,x+g/2,y+g/2),edge=new Path2D(),on=new Path2D(),txt=[],every=Math.ceil(44/(g*z));
- for(let x=x0;x<x1;x+=g)for(let y=y0;y<y1;y+=g){const k=T(x,y),hit=way.has(cellKey(g,x+g/2,y+g/2));c.fillStyle=`rgba(104,178,186,${Math.max(.04,.56-k*.07)})`;c.fillRect(x,y,g,g);if(hit)on.rect(x,y,g,g);
+ const way=route(i,V.sp?[V.sp]:V.pk||V.to||[],g),T=(x,y)=>WU.seaTurns(i,x+g/2,y+g/2),edge=new Path2D(),on=new Path2D(),txt=[],spare=new Map(),every=Math.ceil(100/(g*z));
+ for(let x=x0;x<x1;x+=g)for(let y=y0;y<y1;y+=g){const k=T(x,y),hit=way.has(cellKey(g,x+g/2,y+g/2));c.fillStyle=TURNC[Math.min(k,TURNC.length)-1];c.fillRect(x,y,g,g);if(hit)on.rect(x,y,g,g);
   if(T(x+g,y)!==k){edge.moveTo(x+g,y);edge.lineTo(x+g,y+g)}if(T(x,y+g)!==k){edge.moveTo(x,y+g);edge.lineTo(x+g,y+g)}
-  if(Math.round((x+180)/g)%every===0&&Math.round((y-TOP)/g)%every===0&&open(g,x+g/2,y+g/2))txt.push([x+g/2,y+g/2,k])}
+  if(Math.round((x+180)/g)%every===0&&Math.round((y-TOP)/g)%every===0){if(open(g,x+g/2,y+g/2)){txt.push([x+g/2,y+g/2,k]);spare.set(k,null)}}else if(!spare.has(k)&&open(g,x+g/2,y+g/2))spare.set(k,[x+g/2,y+g/2,k])}
+ // 間を空けたために数字が1つも出ないターン数には、1か所だけ出す
+ for(const s of spare.values())if(s&&!txt.some(t=>Math.abs(t[0]-s[0])*z<60&&Math.abs(t[1]-s[1])*z<20))txt.push(s);
  here();line();c.fillStyle='#e8b53c66';c.fill(on);c.strokeStyle='#e8b53c';c.lineWidth=px;c.stroke(on);c.strokeStyle='#d9f0ee';c.lineWidth=2*px;c.stroke(edge);goal();
  c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';c.strokeStyle='#142425';c.lineJoin='round';
- for(const[x,y,k]of txt){c.save();c.translate(x,y);c.scale(px,px);c.font='600 14px Oswald,"Zen Kaku Gothic New",sans-serif';const s=g*z>=64?k+'ターン':k;c.lineWidth=3;c.strokeText(s,0,1);c.fillText(s,0,1);c.restore()}}
+ for(const[x,y,k]of txt){c.save();c.translate(x,y);c.scale(px,px);c.font='600 14px Oswald,"Zen Kaku Gothic New",sans-serif';const s=k+'ターン';c.lineWidth=3;c.strokeText(s,0,1);c.fillText(s,0,1);c.restore()}}
 const shape=i=>{if(dot[i]&&span[i]*V.z<14){const q=new Path2D();q.arc(M[i].x,M[i].y,dotR/V.z,0,7);return q}return cells[V.z>=9?1:0](i)};
 function drawBase(){sm=WU.S&&V.mode===5?WU.sideMap():null;const w=W*1.5,h=H*1.5;off.width=w*dp;off.height=h*dp;base={x:V.x,y:V.y,z:V.z,w,h};const c=ox,z=V.z;fl=WU.S?WU.fleets(WU.S.me):[];c.setTransform(dp,0,0,dp,0,0);const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#1e2f31');g.addColorStop(1,'#182629');c.fillStyle=g;c.fillRect(0,0,w,h);
  c.translate(w/2,h/2);c.scale(z,z);c.translate(-V.x,-V.y);c.lineJoin='round';const px=1/z,S=WU.S,A=z>=9?full:thin,cell=cells[z>=9?1:0];
@@ -128,15 +135,20 @@ function armies(S,hit,box,at){if(V.z<9)return;const by=new Map();for(const g of 
    plate(x,t,w,17,bg,'#d3b263');const f=flagOf(g.n);if(f.complete&&f.naturalWidth)cx.drawImage(f,x-w/2+7,t+4,12,9);cx.strokeStyle='#0008';cx.lineWidth=.7;cx.strokeRect(x-w/2+7,t+4,12,9);cx.fillStyle=ink;cx.fillText(s,x+9,t+9.5);t+=19}
   if(a)at.set(i,[a[0],t])}}
 let vis=[];
-// 海の上の船団。国旗と人数の札と、行き先の向きを指す三角。行き先そのものは、札を押したときに囲む。重なるときは下へずらす。marks:押せる札の [船団,x,y]
-let marks=[];
-function convoys(S,box){marks=[];const hit=a=>box.some(b=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1]);
- for(const{f,at}of fl.slice().sort((a,b)=>WU.war(b.f.n,S.me)-WU.war(a.f.n,S.me)||b.f.m-a.f.m)){if(!S.mv.includes(f))continue;const x=sx(at[0]),y=sy(at[1]);if(x<-30||y<40||x>W+30||y>H-40)continue;
-  const s=WU.man(f.m),[bg,ink]=tone(f.n,S);cx.font='600 13px Oswald,"Zen Kaku Gothic New",sans-serif';const w=cx.measureText(s).width+34;let t=y-10;for(let k=0;k<6&&hit([x-w/2,t,x+w/2,t+21]);k++)t+=23;
-  if(f.t>S.t||!f.q){const[u,v]=f.q||[M[f.j].x,M[f.j].y],a=Math.atan2(v-at[1],turn(u-at[0])),c=Math.cos(a),n=Math.sin(a),r=Math.min((w/2+4)/Math.max(Math.abs(c),.01),12/Math.max(Math.abs(n),.01)),p=(d,e)=>[x+c*d-n*e,t+10.5+n*d+c*e];cx.fillStyle=WU.war(f.n,S.me)?'#e5806b':'#ecd58f';cx.strokeStyle='#0c0e0a';cx.lineWidth=1;cx.beginPath();cx.moveTo(...p(r+13,0));cx.lineTo(...p(r+2,7));cx.lineTo(...p(r+2,-7));cx.closePath();cx.fill();cx.stroke()}
-  box.push([x-w/2-2,t-2,x+w/2+2,t+24]);marks.push([f,x,t+10]);cx.fillStyle=bg;cx.strokeStyle='#ece3cb';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(x-w/2-5,t);cx.lineTo(x+w/2+5,t);cx.lineTo(x+w/2-3,t+21);cx.lineTo(x-w/2+3,t+21);cx.closePath();cx.fill();cx.stroke();
-  const g=flagOf(f.n);if(g.complete&&g.naturalWidth)cx.drawImage(g,x-w/2+6,t+5,14,10.5);cx.fillStyle=ink;cx.fillText(s,x+9,t+11)}}
-const fleetHit=(px,py)=>{let b=null,d=24;for(const[f,x,y]of marks){const q=Math.max(Math.abs(px-x)-14,0)+Math.abs(py-y);if(q<d){d=q;b=f}}return b};
+// 海の上の船団。国旗と人数の札で、進む向きに矢印が出る。近くで重なる札は、敵・自国・味方・ほかの国ごとに1つにまとめ、隊の数と合計の人数を出す。拡大すると分かれる
+// 行き先を選んでいるときは、関係のない国の札を出さず、まとめもしない。marks:押せる札の [船団の一覧,x,y,幅の半分]
+let marks=[];const sideOf=(n,S)=>n===S.me?1:WU.war(n,S.me)?0:WU.friend(n,S.me)?2:3,EDGE=['#ffc2b4','#fff','#b9d9ea','#8f988a'];
+function convoys(S,box){marks=[];const go=!!(V.tg||V.to||V.sp),hit=a=>box.some(b=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1]),Q=[];
+ for(const{f,at}of fl.map(q=>({...q,k:sideOf(q.f.n,S)})).sort((a,b)=>a.k-b.k||b.f.m-a.f.m)){if(!S.mv.includes(f))continue;const k=sideOf(f.n,S);if(go&&k>1)continue;const x=sx(at[0]),y=sy(at[1]);if(x<-30||y<40||x>W+30||y>H-40)continue;
+  const me=V.at&&V.at[0]===at[0]&&V.at[1]===at[1],g=!go&&!me&&Q.find(q=>q.k===k&&!q.me&&Math.abs(q.x-x)<84&&Math.abs(q.y-y)<34);if(g)g.L.push(f);else Q.push({k,x,y,at,me,L:[f]})}
+ for(const{k,x,y,at,L}of Q){const f=L[0],many=L.length>1,same=L.every(g=>g.n===f.n),s=(many?L.length+'隊 ':'')+WU.man(L.reduce((a,g)=>a+g.m,0)),[bg,ink]=tone(f.n,S);cx.font='600 13px Oswald,"Zen Kaku Gothic New",sans-serif';const w=cx.measureText(s).width+36;let t=y-11;for(let j=0;j<6&&hit([x-w/2,t,x+w/2,t+23]);j++)t+=25;
+  if(!many&&(f.t>S.t||!f.q)){const[u,v]=f.q||[M[f.j].x,M[f.j].y],a=Math.atan2(v-at[1],turn(u-at[0])),c=Math.cos(a),n=Math.sin(a),r=Math.min((w/2+3)/Math.max(Math.abs(c),.01),11/Math.max(Math.abs(n),.01))+18,p=(d,e)=>[x+c*d-n*e,t+11+n*d+c*e];cx.beginPath();[[0,-4],[r-9,-4],[r-9,-8],[r,0],[r-9,8],[r-9,4],[0,4]].forEach((q,j)=>j?cx.lineTo(...p(...q)):cx.moveTo(...p(...q)));cx.closePath();cx.lineJoin='round';cx.strokeStyle='#0c0e0a';cx.lineWidth=3;cx.stroke();cx.fillStyle=k?EDGE[k]:'#ff8d78';cx.fill()}
+  box.push([x-w/2-5,t-2,x+w/2+5,t+25]);marks.push([L,x,t+11,w/2]);const hull=(d)=>{cx.beginPath();cx.moveTo(x-w/2-5,t+d);cx.lineTo(x+w/2+5,t+d);cx.lineTo(x+w/2-3,t+22+d);cx.lineTo(x-w/2+3,t+22+d);cx.closePath()};
+  if(many){hull(-4);cx.fillStyle=bg;cx.fill();cx.strokeStyle='#0c0e0a';cx.lineWidth=3;cx.stroke();cx.strokeStyle=EDGE[k];cx.lineWidth=1.2;cx.stroke()}
+  hull(0);cx.lineJoin='miter';cx.strokeStyle='#0c0e0a';cx.lineWidth=3.6;cx.stroke();cx.fillStyle=bg;cx.fill();cx.strokeStyle=EDGE[k];cx.lineWidth=1.5;cx.stroke();
+  const g=flagOf(f.n);if(!same){cx.save();cx.translate(x-w/2+5,t+3);cx.scale(16/24,16/24);cx.fillStyle=ink;cx.fill(chipP('ship'),'evenodd');cx.restore()}else if(g.complete&&g.naturalWidth)cx.drawImage(g,x-w/2+6,t+6,15,11);cx.fillStyle=ink;cx.fillText(s,x+10,t+12)}}
+// 押した所の船団。まとめた札なら、船団の一覧(配列)を返す
+const fleetHit=(px,py)=>{let b=null,d=24;for(const[L,x,y,w]of marks){const q=Math.max(Math.abs(px-x)-w+8,0)+Math.abs(py-y);if(q<d){d=q;b=L.length>1?L:L[0]}}return b};
 function labels(S){const gm=new Set();for(const n in S.G)if(n===S.me||WU.war(n,S.me))for(const g of S.G[n])if(g.at>=0&&WU.seen(S.me,g.at))gm.add(g.at);const box=V.ui.slice(),at=new Map();vis=[];const hit=(a)=>box.some(b=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1]);cx.textAlign='center';cx.textBaseline='middle';convoys(S,box);const q=[],big=i=>V.z>=9&&(span[i]*V.z>30||V.z>90||(dot[i]&&V.z>=36));
  M.forEach((r,i)=>{const x=sx(r.x),y=sy(r.y);if(x<-30||y<40||x>W+30||y>H-40)return;const o=S.R[i].o,cap=S.N[o].cap===i;const p=(i===V.sel?1e4:0)+(cap?S.N[o].v+30:0)+(o===S.me?(cap?999:25):WU.war(o,S.me)?12:0)+M[i].v*2;if(big(i)||cap||i===V.sel)q.push([p,i,x,y,cap,o])});
  q.sort((a,b)=>b[0]-a[0]);for(const[,i,x,y,cap,o]of q){const r=S.R[i],near=V.z>=9&&(big(i)||i===V.sel);if(!near){const t=WU.nm(o);cx.font=`400 ${S.N[o].v>30?17:14}px "Zen Antique","Zen Kaku Gothic New",serif`;const w=cx.measureText(t).width/2+3,b=[x-w,y-10,x+w,y+10];if(hit(b))continue;box.push(b);at.set(i,[y-10,y+10]);cx.strokeStyle='#12150fb0';cx.lineWidth=4;cx.lineJoin='round';cx.strokeText(t,x,y);cx.fillStyle=o===S.me?'#f0d68c':'#f3efe1';cx.fillText(t,x,y);continue}
