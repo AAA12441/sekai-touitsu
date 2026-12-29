@@ -716,9 +716,9 @@ const fmt=x=>Math.round(x).toLocaleString('ja-JP');
 
 /* ---- 将軍 ---- */
 // S.G[国]=[{id,c:名前の国,x:名前の番号,tr:特性,lv,xp,at:いる地域(-1は移動中),to,t:着く月,f:行動した月,h:負傷が治る月,b:戦った数,w:勝った数,k:いま続いている連勝}]
-const GSLOT=[5,8],LVX=[0,4,10,20,34],GHURT=3;
+const GSLOT=[5,10],LVX=[0,4,10,20,34],GHURT=3;
 const gens=n=>S.G[n]||[],gname=g=>genName(g.c,g.x),ready=g=>g.at>=0&&g.h<=S.t&&g.f!==S.t;
-// 将軍枠。はじめは5人まで、他国の領土だった地域を12得るごとに1人増える
+// 将軍枠。はじめは5人まで、他国の領土だった地域を12得るごとに1人増え、10人が上限
 const slots=n=>{let k=0;for(const i of regs(n))if(M[i].g!==n)k++;return Math.min(GSLOT[1],GSLOT[0]+Math.floor(k/12))};
 const genAt=i=>gens(S.R[i].o).filter(g=>g.at===i);
 function newGen(n,x,tr,at,lv=1){(S.gu[n]=S.gu[n]||[]).push(x);return{id:++S.gk,c:n,x,tr,lv,xp:LVX[lv-1],at,to:-1,t:0,f:-1,h:0,b:0,w:0}}
@@ -735,11 +735,11 @@ const top=(L,c,at)=>L.sort((a,b)=>{const p=genMod(a,c,at),q=genMod(b,c,at);retur
 // 守りは、その地域にいる将軍のうち一番向いた1人が自動で率いる
 const guardOf=t=>top(genAt(t).filter(g=>g.h<=S.t),ctxOf(t,0),false);
 const genBest=(n,L,t)=>{const g=top(gens(n).filter(g=>ready(g)&&L.includes(g.at)),ctxOf(t,L.every(i=>crosses(i,t))?1:0),true);return g?g.id:undefined};
-// 戦死する確率。負けて損害が大きいほど高い。負傷はその2倍の確率で起きる
-const genRisk=(win,loss)=>win?.01+.07*clamp(loss,0,1):.03+.17*clamp(loss,0,1);
-function fate(g,n,t,win,loss,real,duel){const r={id:g.id,nm:gname(g),c:g.c,x:g.x,tr:g.tr,st:'ok',up:0,win,k0:g.k||0,k:0},p=genRisk(win,loss)*(real?1:.4),z=rnd();g.b++;if(win)g.w++;r.k=g.k=!win?0:r.k0+(real?1:0); // 小さすぎる戦いの勝ちは連勝に数えない
+// 将軍が倒れる確率。負けて損害が大きいほど高い。genHurt:負傷 genRisk:戦死(負傷の6分の1)
+const genHurt=(win,loss)=>win?.02+.14*clamp(loss,0,1):.06+.34*clamp(loss,0,1),genRisk=(win,loss)=>genHurt(win,loss)/6;
+function fate(g,n,t,win,loss,real,duel){const r={id:g.id,nm:gname(g),c:g.c,x:g.x,tr:g.tr,st:'ok',up:0,win,k0:g.k||0,k:0},q=real?1:.4,p=genRisk(win,loss)*q,z=rnd();g.b++;if(win)g.w++;r.k=g.k=!win?0:r.k0+(real?1:0); // 小さすぎる戦いの勝ちは連勝に数えない
  if(z<p){r.st='dead';r.lv=g.lv;S.G[n]=gens(n).filter(q=>q!==g);if(n===S.me){S.gd.push({nm:r.nm,c:g.c,x:g.x,tr:g.tr,lv:g.lv,b:g.b,w:g.w,t:S.t,i:t});log(`将軍${r.nm}が${M[t].n}の戦いで戦死した`,1,[n])}return r}
- if(z<p*3){r.st='hurt';g.h=S.t+GHURT}
+ if(z<p+genHurt(win,loss)*q){r.st='hurt';g.h=S.t+GHURT}
  if(real){g.xp+=(win?3:1)+(duel?1:0);while(g.lv<LVX.length&&g.xp>=LVX[g.lv]){g.lv++;r.up=1}}r.lv=g.lv;return r}
 /* 捕虜 */
 // 自国が関わる大きな戦いでは、勝った側が、負けた側を率いた将軍を捕らえることがある。確率は[勝っただけ,占領もした]
