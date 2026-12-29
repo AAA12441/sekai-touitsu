@@ -89,6 +89,10 @@ async function run(b,url,size){
   // ターン終了。守りは任せて、最後まで進むこと
   await ev(()=>{WU.S.auto.def=true});const t0=await ev(()=>WU.S.t);await p.tap('#end');for(let k=0;k<160&&await ev(t=>WU.S.t===t||document.querySelector('#end').disabled,t0);k++){await w(250);await ev(()=>document.querySelector('#battle:not([hidden]) [data-s]')?.click());if(await ev(()=>!document.querySelector('#modal').hidden))await paper()}
   await w(300);const t1=await ev(()=>WU.S.t);ok(t1===t0+1,`ターン終了で${t1-t0}か月進んだ`);await look('月のはじめ');await paper();
+  // 月の報告の国境の警告。2件目の枠を押すと、2件目の国の地域へ動く
+  await ev(()=>{const f=WU.alarms,L=['CHN','RUS'].map(n=>({n,t:WU.S.t+1,a:1e3,z:9e3,up:true,at:[WU.S.R.findIndex(r=>r.o===n)]}));WU.alarms=()=>L;window.alBack=()=>{WU.alarms=f}});const al=p.locator('#modal button.alarm'),alN=()=>ev(()=>document.querySelectorAll('#modal:not([hidden]) button.alarm').length);await p.tap('#end');
+  for(let k=0;k<160&&!await alN();k++){await w(250);await ev(()=>{document.querySelector('#battle:not([hidden]) [data-s]')?.click();const L=[...document.querySelectorAll('#modal:not([hidden]) button')];if(L.length&&!document.querySelector('#modal .alarm'))(L.find(b=>/^(閉じる|続ける|断る|やめる|あとで)/.test(b.textContent.trim()))||L.at(-1)).click()})}
+  ok(await alN()===2,'国境の警告が押せない');await look('国境の警告');await al.nth(1).tap();await w(600);ok(await ev(()=>WU.map.V.sel===WU.alarms()[1].at[0]),'警告を押しても、その国境へ動かない');await ev(()=>alBack());await paper();
   // セーブと再開
   const sig=()=>ev(()=>{const S=WU.S;return JSON.stringify([S.t,S.me,Math.round(S.N.JPN.mo),S.R.map(r=>r.o+r.m).join()])}),s0=await sig();await p.reload();await p.waitForFunction(()=>document.querySelector('#title [data-a=cont],#title .row'));await look('続きのタイトル');await p.locator('#title .row:visible',{hasText:'続ける'}).first().tap();await w(700);await paper();ok(s0===await sig(),'再開すると中身が変わる');
  }catch(e){const f=path.join(require('os').tmpdir(),`uitest-${size}.png`);await p.screenshot({path:f}).catch(()=>{});say(`途中で止まった ${e.message.split('\n').slice(0,3).join(' ')} (${f})`)}
