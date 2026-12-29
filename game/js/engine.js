@@ -717,7 +717,11 @@ function attack(n,src,t,land,gid,{tac,sp,dtac,dsp,help,paid,stay}={}){const g=ga
  if(took&&S.N[o].al&&S.N[o].cl&&t===seat(o)&&o!==S.me){const p=surrender(o),ok=rnd()*100<p;res.sur={p,ok};if(ok)capitulate(o);else log(`${nm(o)}は首都を失っても降伏せず、${M[S.N[o].cap].n}へ政府を移した`,1,[n,o])}
  // 率いた将軍が、パッシブスキルを習得するかの抽選。両軍の将軍が1人1回ずつ。守る兵がいなかった地域への進駐では引かない
  if(D.tm>0&&(GA||GD)){for(const[k,z,g]of[['a',n,GA],['d',o,GD]]){const v=PS.battle(z,g);if(v&&z===S.me)gr[k].pv=v}}
- res.dead=!S.N[o].al;recall();return res}
+ res.dead=!S.N[o].al;recall();
+ // 画面で見せるための、この戦いで実際に効いたパッシブスキル。計算はもう終わっていて、ここでは書き出すだけ(くじも引かない)
+ const bed=g=>{const r=S.R[g.at];return!!r&&gens(r.o).includes(g)&&r.w>=20},low=TERR[c.terr][1]>1,wall=!!(c.fort||c.def),mk=(q,E,F,H,x)=>D.tm>0&&q?PS.fired(E,{lost:x.lost,won:x.won,real,duel:!!H.gen,sp:!!F.sp,esp:!!H.sp,took,fort:wall,rough:low,sea:g.sea>0,vs:x.vs,at:x.at,exp:real&&!!x.r&&x.r.st!=='dead',hurt:x.r&&x.r.st==='hurt',k:x.r?x.r.k0:0,jam:x.foe.power>0,care:bed(q)}).map(z=>({type:'passive',side:x.at?'a':'d',g:q.id,...z})):[];
+ res.fx=[...mk(GA,ea,g.A,D,{at:true,won:s.win,vs:res.tac.v,lost:lossA,foe:ed,r:gr.a}),...mk(GD,ed,D,g.A,{at:false,won:!s.win,vs:-res.tac.v,lost:lossD+lossH,foe:ea,r:gr.d})];
+ return res}
 const fmt=x=>Math.round(x).toLocaleString('ja-JP');
 
 /* ---- 将軍 ---- */

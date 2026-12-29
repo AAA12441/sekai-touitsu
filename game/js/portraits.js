@@ -72,6 +72,8 @@ G.customElements.define('gen-face',class extends HTMLElement{
 });
 // 将軍 c:x の顔。n:軍を去った将軍の所属国 使える画像がないときと、読めないときは、軍帽の印だけを出す
 WU.face=(c,x,s,n)=>`<gen-face class="face ${s||''}" data-c="${c}" data-x="${x}"${n?` data-n="${n}"`:''} aria-hidden="true"></gen-face>`;
+// 演出用の顔の画像(正方形の canvas)を渡す。画像がない将軍なら失敗する
+WU.facePic=(c,x,n)=>{const q=P[portrait(c,x,n)];return q?load(q.sheet).then(m=>{const e=document.createElement('canvas');e.width=e.height=311;const t=e.getContext('2d');t.imageSmoothingQuality='high';t.drawImage(m,...cut(m,q.cell),0,0,311,311);return e}):Promise.reject()};
 // 出ている顔を、いまの領土に合わせて描き直す
 WU.reface=()=>{for(const e of document.querySelectorAll('gen-face'))e.show()};
 })(globalThis);
