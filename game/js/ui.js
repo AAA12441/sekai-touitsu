@@ -738,9 +738,9 @@ const blocRow=b=>`<button class="wcard ${b.m.includes(me())?'on':''}" data-a="bl
 // 陣営への働きかけ1つ。できないときは理由を出す
 const blocBtn=(ty,g,t,x,{v,arg,c,p}={})=>{const no=WU.blocNo(ty,arg);return`<button class="row" data-a="bact" data-v="${ty}" data-x="${v??''}" ${no?'disabled':''}>${GI(g)}<span>${t}<small>${no||x}${c&&!no?` 資金${fmt(c)}`:''}</small></span><span class="r">${!no&&p!==undefined?`約${p()}%`:''}</span></button>`};
 const blocList=()=>{const L=S().bl.slice().sort((a,b)=>b.m.includes(me())-a.m.includes(me())||b.m.length-a.m.length);return`${wwCard()}<div class="lab">同じ陣営の国は味方になり、1国が攻められると、全員に参戦を求める。陣営どうしの対立が高まると大戦になり、ほかの国も加わって世界大戦に広がることがある。大戦は同時に1つだけで、あとから戦争を始めた陣営は、その大戦のどちらかの側に加わる。仲間割れで亀裂が広がると、脱退や分裂、解散が起こる。</div>${L.map(blocRow).join('')||'<p>まだ陣営はない。仲のよい国どうしが、やがて陣営を作る。</p>'}${WU.member(me())?'':blocBtn('found','ally','自国を盟主に陣営を作る',`同盟国${WU.founders(me()).map(nm).join('、')}が加わる。`,{c:WU.blocCost.found()})}`};
-// いま見せる大戦。世界大戦か、いちばん広がっている大戦。w:世界大戦 X:両方の陣営 L:それぞれの側の国 d:始まってからの月数 ax:X[0] の側(0:枢軸国 1:同盟国 -1:わからない) q:国力の割合 f:形勢。なければ null
+// いま見せる大戦。世界大戦か、いちばん広がっている大戦。w:世界大戦 X:両方の陣営 L:それぞれの側の国 d:大戦が始まってからの月数(世界大戦になっても続けて数える) ax:X[0] の側(0:枢軸国 1:同盟国 -1:わからない) q:国力の割合 f:形勢。なければ null
 const wwNow=()=>{const w=S().ww,k=WU.bigKeys()[0];if(!k)return null;const X=k.split('|').map(i=>WU.blocId(+i));
- const L=X.map(b=>WU.sideList(b)),p=L.map(l=>wwSum(l,'pw'));return{k,w,X,L,C:X.map(b=>WU.bigCas(k,b)),ax:WU.sideAx(X[0],k),d:S().t-(w?w.t:S().bw[k]),q:p[0]/Math.max(1,p[0]+p[1]),f:WU.form(k)}};
+ const L=X.map(b=>WU.sideList(b)),p=L.map(l=>wwSum(l,'pw'));return{k,w,X,L,C:X.map(b=>WU.bigCas(k,b)),ax:WU.sideAx(X[0],k),d:S().t-(w?WU.wwFrom():S().bw[k]),q:p[0]/Math.max(1,p[0]+p[1]),f:WU.form(k)}};
 // 大戦の表示と重ならない戦争。大戦の両側どうしの戦いは、大戦の表示にまとめる
 const othW=L=>{const k=WU.bigKeys()[0];return k?WU.wars(k):L||WU.wars()};
 // 大戦の損害3つの、アイコンと呼び名
