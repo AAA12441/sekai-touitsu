@@ -22,5 +22,7 @@ globalThis.NEWSFIX={
  bf:['大戦特報',()=>{const[,f]=ww('FRA');S().nw=[{bf:f,t:42,no:5,E:[]}]}],
  year:['年始特別号(5年目)',()=>years('GER',60,3)],
  calm:['年始特別号(静かな年)',()=>{start('KNA');S().t=12;S().nw=[{y:1,t:12,no:1,E:[],p:S().yr,ev:[]}]}],
- pol:['政治特集',()=>{start('JPN');for(let t=0;t<9;t++){S().auto={econ:true,move:true,res:true,def:true};S().of=[];WU.endTurn()}S().nw=[];S().wd=[]}]};
+ pol:['政治特集',()=>{start('JPN');for(let t=0;t<9;t++){S().auto={econ:true,move:true,res:true,def:true};S().of=[];WU.endTurn()}S().nw=[];S().wd=[]}],
+ uni:['世界統一特別号',()=>{start('JPN');const s=S();s.t=100;let q=0;for(const c of WU.alive())if(c!=='JPN'&&q<30&&WU.regs(c).length>3){s.N[c].vs='JPN';q++}for(let i=0;i<WU.M.length;i++)if(s.R[i].o!=='JPN'&&s.N[s.R[i].o].vs!=='JPN')WU.capture(i,'JPN');s.nw=[];s.wd=[];WU.check();only('nw')}],
+ past:['過去の新聞(開戦号外を読み返す)',()=>{start('GER');WU.declare('GER','POL');only('nw');WU.news.open(S().nw[0]);S().nw=[];S().wd=[]}]};
 })();

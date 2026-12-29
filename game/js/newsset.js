@@ -74,7 +74,7 @@ function bands(I,i,c,g){const o=[],a=I[i],b=I[i+1],K=[1,2,3,4,5,6].filter(k=>ris
   else for(const k of K){const r=block(a,g.W,bh(k),k,g);if(r)put(1,bh(k),0,r.z,[{it:a,x:0,w:g.W,b:r}]);if(b&&b.ty==='pic'&&!b.world&&a.pics!==false){const q=block(a,g.W,bh(k),k,g,b);if(q)put(2,bh(k),0,q.z-1.6,[{it:a,x:0,w:g.W,b:q}])}}
  }else if(a.ty==='pic'){const lo=Math.round(g.W*(a.world?.42:.4)),hi=Math.round(g.W*(a.world?.66:.7)),e=capH(a,g.W);if(lo+e<=g.H)put(1,lo+e,Math.max(0,Math.min(hi+e,g.H)-lo-e),1.2,[{it:a,x:0,w:g.W}]);
   if(b&&b.ty==='text'&&!b.box&&!a.world&&b.pics!==false)for(const k of K){const q=block(b,g.W,bh(k),k,g,a);if(q)put(2,bh(k),0,q.z-1.2,[{it:b,x:0,w:g.W,b:q}])}
- }else{const h=a.nh(g.W);if(h<=g.H)put(1,h,Math.min(a.rows*(a.cls==='force'?26:13),g.H-h),.3,[{it:a,x:0,w:g.W}])}
+ }else{const h=a.nh(g.W);if(h<=g.H)put(1,h,Math.min(a.rows*(a.cls==='force'?26:a.cls==='num'?20:13),g.H-h),.3,[{it:a,x:0,w:g.W}])}
  if(!b)return o;
  // 右と左に並べる。間は g.X の2倍で、まん中に縦の罫線を引く
  const gap=2*g.X-2,n=Math.floor((g.W-gap)/g.P);for(let r=4;r<=n-4;r++){const wa=r*g.P,wb=g.W-gap-wa,at=[0,wa+gap],P=[a,b],w=[wa,wb];if(P.some((p,j)=>p.ty==='fig'&&w[j]<p.min||p.ty==='pic'&&(p.world||w[j]<(p.map?150:118))||p.solo))continue;

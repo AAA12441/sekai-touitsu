@@ -66,28 +66,30 @@ const banner=(W,h)=>{const nn=N.NAME[me()],n=len(nn),s=Math.min(h*.62,Math.floor
 const strip=(a,t,k=1)=>`<div class="npd"><span>${ymd(t)}</span><span>${a.no?`第${a.no}号`:''}</span>${k?`<b>${a.k}</b>`:'<span>臨時発行</span>'}</div>`;
 // 縦の見出しの列。L:heads の L s:字の大きさ
 const cols=(q,c='')=>`<h3 class="vh ${c}" style="font-size:${q.s}px;width:${q.tw||q.w}px">${q.L.map(([x,i])=>`<span${i?` style="padding-top:${i}em"`:''}>${show(x)}</span>`).join('')}</h3>`;
-function front(a,t,I,g){const W=g.W,H=g.H,ext=a.k==='号外',H2=a.h2||a.h,out=[],lost=a.p==='lost',calm=a.p==='calm',st=26,big=Math.min(1.25,H/560);
+function front(a,t,I,g){const W=g.W,H=g.H,ext=a.k==='号外',H2=a.h2||a.h,out=[],kind=a.p||a.f,lost=kind==='lost',calm=kind==='calm',st=26,big=Math.min(1.25,H/560);
  const lead=(head,o={})=>({...text([],a.x,{cls:'lead',...o}),head,hmax:3,min:3});
  // 前文の組み方の候補。字は本文より一回り大きい。高さごとに一番よいものを残し、あとの記事と合うものを plan が選ぶ
- const gls=[1,2,3].map(k=>({...g,F:g.F+k,P:W/Math.floor(W/((g.F+k)*1.46))})),leads=(it,ks=[1,2,3])=>{const o=new Map;gls.forEach((gl,j)=>{for(const k of ks)for(let c=8;c<=17;c++){const h=rise(k,c,gl);if(h>H*.8)break;const b=block(it,W,h,k,gl);if(!b)continue;const z=b.z+Math.abs(c-12)*.1+j*.9,m=Math.round(h/16),q=o.get(m);if(!q||z<q.z)o.set(m,{h,z,b,it})}});return[...o.values()].sort((p,q)=>p.z-q.z).slice(0,18)};
+ const gls=(H<340?[0,1,2,3]:a.p||a.map?[1,2,3]:[1,2,3,4,5]).map(k=>({...g,F:g.F+k,P:W/Math.floor(W/((g.F+k)*1.46))})),leads=(it,ks=[1,2,3])=>{const o=new Map;gls.forEach((gl,j)=>{for(const k of ks)for(let c=8;c<=17;c++){const h=rise(k,c,gl);if(h>H*(H<340?.88:.8))break;const b=block(it,W,h,k,gl);if(!b)continue;const z=b.z+Math.abs(c-12)*.1+j*.9,m=Math.round(h/16),q=o.get(m);if(!q||z<q.z)o.set(m,{h,z,b,it})}});return[...o.values()].sort((p,q)=>p.z-q.z).slice(0,18)};
  const world=I[0]&&I[0].world?I[0]:null;
  // 上から順に積む。P:[[高さ,描く関数]]
  const stack=(P,L,n=0,fx=0,z=0)=>{for(const l of L){const h=P.reduce((s,p)=>s+p[0],0)+l.h;if(h<=H)out.push({n,h,fx:Math.max(0,Math.min(fx,H-h)),z:l.z+z,draw:(el,hh)=>{let y=0;const add=hh-h;for(const[q,f,flex]of P){const e=q+(flex?add:0);f(el,y,e);y+=e}cell(el,l.it,0,W,y,l.h,l.b,g)}})}};
  const strp=[st+10,(el,y)=>put(el,'fx',strip(a,t,!ext),{top:y,left:0,width:W,height:st})];
  // 黒地に白抜きの横見出し。小さい行の下に、大きい行を置く
- const slab=(x,y2,c='',cap=96)=>{const n1=len(x),n2=len(y2),in_=W-26,s1=Math.min(28*Math.min(1,big+.1),Math.floor(in_/n1/1.02)),s2=Math.min(cap*Math.min(1,big),Math.floor(in_/n2/1.03)),h=Math.round(s1*1.25+s2*1.14+22);return[h+11,(el,y)=>put(el,'slab '+c,`<h2><span style="font-size:${s1}px">${x}</span><strong style="font-size:${s2}px;letter-spacing:${Math.min(.28,(in_/s2-n2)/Math.max(1,n2)*.6).toFixed(3)}em">${y2}</strong></h2>`,{top:y,left:0,width:W,height:h})]};
+ const slab=(x,y2,c='',cap=96)=>{const n1=len(x),n2=len(y2),in_=W-26,s1=x&&Math.min(28*Math.min(1,big+.1),Math.floor(in_/n1/1.02)),s2=Math.min(cap*Math.min(1,big),Math.floor(in_/n2/1.03)),h=Math.round(s1*1.25+s2*1.14+22);return[h+11,(el,y)=>put(el,'slab '+c,`<h2>${x?`<span style="font-size:${s1}px">${x}</span>`:''}<strong style="font-size:${s2}px;letter-spacing:${Math.min(.28,(in_/s2-n2)/Math.max(1,n2)*.6).toFixed(3)}em">${y2}</strong></h2>`,{top:y,left:0,width:W,height:h})]};
  const title=(h=52)=>[h+5,(el,y)=>put(el,'fx',banner(W,h),{top:y,left:0,width:W,height:h})];
  const mapAt=h=>[h+capH(world,W)+12,(el,y,e)=>picture(el,world,0,W,y,e-12),1];
  // 題字と見出しを右に立て、左と下に前文を流す
- const hd=(tag,f)=>once(h=>{const q=f(h),tiny=tag!==null&&(h-54)/len(N.NAME[me()])/1.1<17;return{...q,z:q.z+(tiny?6:0),w:q.w+(tag===null?0:NW+10),html:(tag===null?'':`<div class="mast">${plate(h,tag)}</div>`)+q.html}});
+ const hd=(tag,f)=>once(h=>{const q=f(h),ts=tag===null?99:(h-(tag?54:26))/len(N.NAME[me()])/1.1;return{...q,z:q.z+(ts<13?60:ts<17?6:0),w:q.w+(tag===null?0:NW+10),html:(tag===null?'':`<div class="mast">${plate(h,tag)}</div>`)+q.html}});
  const sub=(h,m=24)=>{const q=heads([tate(a.s)],h,m,16,14);return{...q,html:cols(q,'nsub')}};
- if(ext&&a.L&&a.p==='go'){ // 開戦:横の大見出しを黒くつぶし、すぐ下に題字と前文
+ // 横向きのスマホのように背の低い画面では、見出しも題字と同じ高さに立てて、紙面の幅を使う
+ if(H<340)for(const[m,n,z]of[[40,20,0],[26,17,12]])stack([strp],leads(lead(hd(ext?'号外':'',h=>{const q=heads((lost||calm||a.p==='won'||!a.h2?a.h:H2).map(tate),h,m,m/2,10),u=sub(h,n);return{w:q.w+u.w,z:q.z,fill:q.fill,html:cols(q,lost?'lost':calm?'calm':'won')+u.html}}))),0,0,z);
+ else if(ext&&a.L&&(kind==='go'||!kind&&/宣戦|参戦/.test(a.b))){ // 開戦:横の大見出しを黒くつぶし、すぐ下に題字と前文
   stack([strp,slab(H2[0],H2[1])],leads(lead(hd('号外',h=>sub(h)))));
  }else if(ext){ // 終戦:縦の大見出し。勝てば太いゴシック、講和なら静かな明朝、負ければ黒い枠
   const face=lost?'lost':calm?'calm':'won',giant=(h,room,cap)=>{const[x,y]=[tate(H2[0]),tate(H2.slice(1).join(''))],q=heads([x],h,Math.min(38,cap*.5),19,8),s=Math.min(cap,Math.floor(h/len(y)/1.03),room-q.w-8),u=sub(h,22);return s<34?{w:9e3,z:99,s:0,html:''}:{w:q.w+s*1.08+8+u.w,z:q.z*.6,s,fill:Math.min(1,len(y)*s/h),html:cols(q,face)+`<h2 class="vh giant ${face}" style="font-size:${s}px;width:${s*1.08+8}px"><span>${y}</span></h2>`+u.html}};
   const one=lead(hd('号外',h=>giant(h,W*.62,92)));stack([strp],leads(one,[2,3]),0,0,2);
   const two=lead(()=>({w:0,z:0,fill:1,html:''}));for(const r of[.3,.36,.42,.48]){const h=Math.round(H*r),q=giant(h,W-NW-10-44,170);if(!q.s)continue;stack([strp,[h+15,(el,y)=>put(el,'crown '+face,`<div class="mast">${plate(h,'号外')}</div>${q.html}`,{top:y,left:0,width:W,height:h})]],leads(two,[1,2]),0,0,(1-q.fill)*3+Math.abs(r-.42)*4)}
- }else if(/世界大戦/.test(a.k)){ // 世界大戦:横の題字、黒い大見出し、世界地図
+ }else if(/世界大戦|世界統一/.test(a.k)){ // 世界大戦と世界統一:横の題字、黒い大見出し、世界地図
   const P=[title(48),strp,slab(H2[0],H2[1],/終/.test(a.b)?'end':'')];for(const r of world?[.4,.46]:[0])stack(world?[...P,mapAt(Math.round(W*r))]:P,leads(lead(hd(null,h=>sub(h,26)))),world?1:0,W*.14);
   if(world)stack(P,leads(lead(hd(null,h=>sub(h,26)))),0,0,6); // 背の低い画面では、地図を2面へ回す
  }else{ // 特報、年始の特別号、政治特集:横の題字の下に、縦の見出しを立てる
@@ -97,7 +99,7 @@ function front(a,t,I,g){const W=g.W,H=g.H,ext=a.k==='号外',H2=a.h2||a.h,out=[]
 /* ---- 紙面に置く ---- x:右からの位置 */
 function picture(el,p,x,w,y,h){const ch=capH(p,w),f=document.createElement('figure');at(f,{right:x,top:y,width:w,height:h});f.innerHTML=`<canvas class="${p.map?'mapc':'pic'}" role="img" aria-label="${p.map?'地図。':''}${p.cap}" style="height:${h-ch}px"></canvas><figcaption>${caps(p,w).map(l=>`<span>${l}</span>`).join('')}</figcaption>`;if(!p.map)f.firstChild.dataset.p=JSON.stringify(p.o);el.append(f)}
 function cell(el,it,x,w,y,h,b,g){if(b)g=b.g;if(it.ty==='pic')return picture(el,it,x,w,y,h);
- if(it.ty==='fig'){const s=document.createElement('section');s.className='fg '+(it.cls||'');s.innerHTML=it.at?it.at(w):it.x;at(s,{right:x,top:y,width:w,height:h});phrases(s);if(it.rows)s.style.setProperty('--row',Math.max(0,Math.min(it.cls==='force'?13:7,(h-it.nh(w))/it.rows/2))+'px');el.append(s);return}
+ if(it.ty==='fig'){const s=document.createElement('section');s.className='fg '+(it.cls||'');s.innerHTML=it.at?it.at(w):it.x;at(s,{right:x,top:y,width:w,height:h});phrases(s);if(it.rows)s.style.setProperty('--row',Math.max(0,Math.min(it.cls==='force'?13:it.cls==='num'?10:7,(h-it.nh(w))/it.rows/2))+'px');el.append(s);return}
  const s=document.createElement('section'),B=b.bx;s.className=`tx ${it.box?'box '+it.box:''} ${it.cls||''} ${it.list?'li':''}`;at(s,{right:x,top:y,width:w,height:h});const span=n=>n*b.th+(n-1)*g.T,iw=w-2*B;
  // 見出し
  if(b.hd.html!==undefined)put(s,'nhd',b.hd.html,{right:B,top:B,width:b.hw,height:span(b.hk)});else put(s,'nhd',(b.hd.tag?`<b class="edl">${b.hd.tag}</b>`:'')+cols(b.hd),{right:B,top:B,width:b.hw,height:span(b.hk)});
@@ -108,9 +110,11 @@ function cell(el,it,x,w,y,h,b,g){if(b)g=b.g;if(it.ty==='pic')return picture(el,i
 // 横書きの文。文節の切れ目に、行を変えてよい印を入れる
 function phrases(A){const L=[];for(const q of A.querySelectorAll('h3,p,small,.ads :is(span,strong),.kv span'))for(const t of q.childNodes)if(t.nodeType===3&&len(t.data)>4)L.push(t);for(const t of L){const f=[];phrase(t.data).forEach((x,i)=>{if(i)f.push(document.createElement('wbr'));f.push(x)});t.replaceWith(...f)}}
 // 入りきらない記事を2つに分ける。文章は文の終わりで、一覧と表は1件ごとに切る
-function halve(it){const h=[[].concat(it.h||[]).join('')+'（続き）'];
- if(it.list&&it.L.length>1){const k=Math.ceil(it.L.length/2),f=(H,L)=>({...it,...list(H,L,it.one,{max:22,min:16}),cls:it.cls,k:it.k});return[{...it,...f(it.h,it.L.slice(0,k)),head:it.head},f(h,it.L.slice(k))]}
+function halve(it,r=.5){const h=[[].concat(it.h||[]).join('').replace(/（続き）$/,'')+'（続き）'];
+ if(it.list&&it.L.length>1){const k=Math.ceil(it.L.length*r),f=(H,L)=>({...it,...list(H,L,it.one,{max:22,min:16}),cls:it.cls,k:it.k});return[{...it,...f(it.h,it.L.slice(0,k)),head:it.head},f(h,it.L.slice(k))]}
  if(it.ty==='text'&&!it.list){const P=it.x.match(/[^。]*。[」』]?|[^。]+$/g)||[],n=len(it.x);let k=0,q=0;while(k<P.length-1&&q+len(P[k])<n*.55)q+=len(P[k++]);if(!k)return null;const o={box:it.box,tag:it.tag,hmax:it.hmax,k:it.k};return[{...text(it.h,P.slice(0,k).join(''),o),head:it.head},text(h,P.slice(k).join(''),{...o,max:20,min:15})]}
+ // 左右に並ぶ2つの陣営の国の一覧。どちらの列も、同じ段で分ける
+ if(it.k==='roll'&&!it.at){const[d,e]=[0,1].map(()=>{const x=document.createElement('div');x.innerHTML=it.x;return x}),C=x=>[...x.querySelectorAll('.roll>div')].map(c=>[...c.querySelectorAll(':scope>span')]),n=Math.max(...C(d).map(c=>c.length)),k=Math.ceil(n/2);if(n<4)return null;d.querySelectorAll('.roll>div').forEach(c=>{const L=[...c.querySelectorAll(':scope>span')];if(L.length>k){L.slice(k).forEach(x=>x.remove());const m=c.querySelector(':scope>small');if(m)m.remove()}});C(e).forEach(c=>c.length>k?c.slice(0,k).forEach(x=>x.remove()):c[0]&&c[0].parentNode.replaceChildren());const t=e.querySelector('h3');if(t)t.textContent=t.textContent.replace(/（続き）$/,'')+'（続き）';return[{...it,x:d.innerHTML,rows:k,nh:null},{...it,x:e.innerHTML,rows:n-k,nh:null}]}
  if(it.ty==='fig'&&!it.at&&it.rows>3){const d=document.createElement('div');d.innerHTML=it.x;const R=[...d.querySelectorAll('tr,.kv')],k=Math.ceil(R.length/2);if(R.length<4)return null;const e=d.cloneNode(true),Q=[...e.querySelectorAll('tr,.kv')];R.slice(k).forEach(r=>r.remove());Q.slice(R[0].tagName==='TR'?1:0,k).forEach(r=>r.remove());for(const x of d.querySelectorAll('p.lab'))x.remove();const t=e.querySelector('h3');if(t)t.textContent+='（続き）';return[{...it,x:d.innerHTML,rows:k,nh:null},{...it,x:e.innerHTML,rows:Q.filter(r=>e.contains(r)).length,nh:null}]}
  return null}
 /* 新聞を組む。el:紙面の入れもの。返すのは面の数。組めないときは 0 を返し、元の記事をそのまま残す */
@@ -127,8 +131,8 @@ function fit(el,a,t,more){const A=el.querySelector('.np'),box=A.parentNode;box.s
  const spare=q=>Math.max(0,q.e-q.rows.reduce((u,r)=>u+(r.fx||0)+9,0))/H,rate=P=>P.reduce((s,q)=>s+spare(q)+spare(q)**2*4,0)/P.length,set=(I,big=0)=>plan(I,small,front(a,t,I,g1),g,g1,big);let P=set(I),big=0;const loose=P=>P&&P.some(q=>spare(q)>.13);
  // 余白の目立つ面があれば、面ごとに本文の字を少し大きくすることも考えて選び直す
  if(loose(P)){const Q=set(I,big=2);if(Q&&rate(Q)<rate(P))P=Q}
- // 大きな余白が残る面があれば、次の面の頭の記事を2つに分けて、前の半分をそこへ流す。最後の面なら、前の面の終わりの記事を分けて、後ろの半分をもらう。1つの記事を分けるのは1度だけで、同じ面に前後が並ぶなら分けない。よくならなければ元のまま。3回まで
- for(let k=0,no=new Set;P&&k<3;k++){const j=P.findIndex((q,i)=>P.length>1&&spare(q)>.13&&!no.has(i));if(j<0)break;const last=j===P.length-1,R=P[last?j-1:j+1].rows,E=R[last?R.length-1:0].cells||[],c=(E[last?E.length-1:0]||{}).it,i=c?I.indexOf(c):-1,q=i>=0&&!c.box&&!c.cut&&c.ty!=='pic'&&halve(c);if(!q){no.add(j);continue}q.forEach(x=>{x.cut=1;if(x.ty==='fig')x.nh=size(x)});const J=[...I.slice(0,i),...q,...I.slice(i+1)],Q=set(J,big);if(Q&&rate(Q)<rate(P)-.01&&Q.length<=P.length&&!Q.some(p=>q.every(x=>p.rows.some(r=>(r.cells||[]).some(e=>e.it===x))))){I=J;P=Q}else no.add(j)}
+ // 大きな余白が残る面があれば、次の面の頭の記事を2つに分けて、前の半分をそこへ流す。最後の面なら、前の面の終わりの記事を分けて、後ろの半分をもらう。1つの記事を分けるのは1度だけで、同じ面に前後が並ぶなら分けない。声の一覧は人数が残っていればもう一度分けてよい。よくならなければ元のまま。6回まで
+ for(let k=0,no=new Set;P&&k<6;k++){const j=P.findIndex((q,i)=>P.length>1&&spare(q)>.13&&!no.has(i));if(j<0)break;const last=j===P.length-1,R=P[last?j-1:j+1].rows,E=R[last?R.length-1:0].cells||[],c=(E[last?E.length-1:0]||{}).it,i=c?I.indexOf(c):-1;let ok=0;for(const r of c&&c.list&&c.L.length>4?[.5,last?.7:.3]:[.5]){const q=i>=0&&!c.box&&(!c.cut||c.list&&c.L.length>3)&&c.ty!=='pic'&&halve(c,r);if(!q)break;q.forEach(x=>{x.cut=1;if(x.ty==='fig')x.nh=size(x)});const J=[...I.slice(0,i),...q,...I.slice(i+1)],Q=set(J,big);if(Q&&rate(Q)<rate(P)-.01&&Q.length<=P.length&&!Q.some(p=>q.every(x=>p.rows.some(r=>(r.cells||[]).some(e=>e.it===x))))){I=J;P=Q;ok=1;break}}if(!ok)no.add(j)}
  if(loose(P)&&I.length<8){const Q=set(I,4);if(Q&&rate(Q)<rate(P))P=Q}
  room.remove();return P&&{P,g}};
  const best=make(F0);if(!best)return 0;const{P,g}=best;
@@ -146,7 +150,7 @@ function fit(el,a,t,more){const A=el.querySelector('.np'),box=A.parentNode;box.s
 /* 紙をめくる。縦書きの新聞は右とじなので、左の端を右へめくると次の面が出る。el:紙面の入れもの snd:音を鳴らす(つまむと 'lift'、めくれると 'page') now:開いておく面 */
 function book(el,snd,now=0){const A=el.querySelector('.np'),P=[...A.querySelectorAll('.pg')],n=P.length,W=()=>A.clientWidth,H=()=>A.clientHeight,calm=matchMedia('(prefers-reduced-motion:reduce)').matches,nav=el.querySelector('.pgn');let i=Math.min(now,n-1),T=null,raf=0;
  const next=nav&&nav.querySelector('[data-p="1"]'),prev=nav&&nav.querySelector('[data-p="-1"]'),no=nav&&nav.querySelector('.pgno');
- const show=()=>{P.forEach((q,k)=>{q.style.clipPath='';q.style.zIndex='';q.classList.toggle('on',k===i);q.inert=k!==i});if(nav){nav.classList.toggle('one',n<2);const f=document.activeElement;next.disabled=i===n-1;prev.disabled=i===0;if(f===next&&next.disabled)prev.focus();if(f===prev&&prev.disabled)next.focus();no.innerHTML=`<span><b>${i+1}</b>面<small>/全${n}面</small></span>${P.map((q,k)=>`<i class="${k===i?'on':''}"></i>`).join('')}`}};
+ const show=()=>{P.forEach((q,k)=>{q.style.clipPath='';q.style.zIndex='';q.classList.toggle('on',k===i);q.inert=k!==i});if(nav){nav.classList.toggle('one',n<2);const f=document.activeElement;next.disabled=i===n-1;prev.disabled=i===0;if(f===next&&next.disabled)prev.focus();if(f===prev&&prev.disabled)next.focus();no.innerHTML=`<span><b>${i+1}</b>面<small>/全${n}面</small></span>${n>12?'':P.map((q,k)=>`<i class="${k===i?'on':''}"></i>`).join('')}`}};
  // めくり始める。d:1なら次の面、-1なら前の面。めくれる紙は、いつも若いほうの面
  const begin=d=>{const a=d>0?i:i-1;if(a<0||a+1>=n)return null;const up=P[a],F=mk('fl'),C=up.cloneNode(true),I=mk('fli',[C]),D=mk('fs');C.style.clipPath='';F.setAttribute('aria-hidden','true');C.inert=true;C.classList.add('on');F.append(I);P[a+1].classList.add('on');up.classList.add('on');up.style.zIndex=2;A.append(D,F);return T={d,a,up,F,I,D,p:d>0?0:1,s:1}};
  // p:めくれた割合。折り目の線で紙を切り、折り目の左を線対称に折り返す

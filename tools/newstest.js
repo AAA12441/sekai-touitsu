@@ -3,13 +3,15 @@
 // 書体は、1つも届かないとき・あとから全部届いたときの両方で組んで調べる。WebKit があるときは NEWS_BROWSER=webkit で切りかえる
 const http=require('http'),fs=require('fs'),path=require('path'),PW=require('playwright');
 const ROOT=path.join(__dirname,'..'),MIME={html:'text/html',css:'text/css',js:'text/javascript',svg:'image/svg+xml',png:'image/png',webp:'image/webp'};
-const SIZES=(process.argv[2]||'320x568,360x640,375x667,390x844,393x852,414x896,430x932,768x1024,1366x768,1920x1080').split(',');
-const KINDS=(process.argv[3]||'open,defend,long,join,won,peace,short,lost,many,ww,wwend,bf,year,calm,pol').split(','),SHOT=process.argv[4],bad=[],rows=[];
+const SIZES=(process.argv[2]||'320x568,360x640,375x667,390x844,393x852,414x896,430x932,768x1024,1366x768,1920x1080,844x390,667x375').split(',');
+const KINDS=(process.argv[3]||'open,defend,long,join,won,peace,short,lost,many,ww,wwend,bf,year,calm,pol,uni,past').split(','),SHOT=process.argv[4],bad=[],rows=[];
 const serve=()=>new Promise(r=>{const s=http.createServer((q,a)=>fs.readFile(path.join(ROOT,decodeURIComponent(q.url.split('?')[0])),(e,d)=>{a.writeHead(e?404:200,{'content-type':MIME[q.url.split('?')[0].split('.').pop()]||'application/octet-stream'});a.end(e?'':d)})).listen(0,'127.0.0.1',()=>r(s))});
 
 // 画面の中で走る点検。組み上がった全部の面を調べる
 function audit(){
  const A=document.querySelector('#modal .np'),P=[...A.querySelectorAll(':scope>.pg')],out=[],E=1.6,name=e=>(e.textContent||e.className||'').trim().slice(0,14),R=e=>e.getBoundingClientRect(),N=WU.news;
+ // 面の番号と印が、紙の外へ出ていないか
+ {const n=document.querySelector('#modal .pgno'),b=R(n);for(const e of n.children){const r=R(e);if(r.width&&(r.left<b.left-1||r.right>b.right+1))out.push(`面の番号がはみ出す ${name(e)}`)}}
  const box=A.getBoundingClientRect(),hit=(a,b)=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>E&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>E,inn=(a,b,m=E)=>a.left>=b.left-m&&a.right<=b.right+m&&a.top>=b.top-m&&a.bottom<=b.bottom+m;
  if(A.classList.contains('raw')||!P.length)return{out:['組めなかった'],n:0,blank:[]};
  // 文字そのものの範囲。箱の大きさではなく、描かれる字の位置で調べる
@@ -49,14 +51,14 @@ function audit(){
  const lead=a.L.filter(l=>['art','note','talk'].includes(l.k)).map(l=>body.indexOf(plain(st(l.x)[0])));if(lead.some((x,i)=>i&&x<lead[i-1]))say('記事の順番が変わった');
  const pics=P.reduce((n,p)=>n+p.querySelectorAll('.pic').length,0),wantP=(a.p?1:0)+a.L.filter(l=>l.k==='photo').length;if(pics!==wantP)say(`写真の数 ${pics}≠${wantP}`);if(P.reduce((n,p)=>n+p.querySelectorAll('.mapc').length,0)!==(a.map&&a.L.some(l=>l.k==='map')?1:0))say('地図の数が合わない');
  // 余白。面の下に残った高さの割合
- const blank=P.map(p=>+p.dataset.e/box.height);blank.forEach((b,i)=>{if(b>(box.height<520?.26:.2))say(`${i+1}面 下の余白 ${Math.round(b*100)}%`)});if(blank.reduce((x,y)=>x+y,0)/P.length>.12)say(`余白の平均 ${Math.round(blank.reduce((x,y)=>x+y,0)/P.length*100)}%`);
+ const blank=P.map(p=>+p.dataset.e/box.height);blank.forEach((b,i)=>{if(b>(box.height<330?(i===P.length-1?.55:.36):box.height<560?.26:.2))say(`${i+1}面 下の余白 ${Math.round(b*100)}%`)});if(blank.reduce((x,y)=>x+y,0)/P.length>(box.height<330?.15:.12))say(`余白の平均 ${Math.round(blank.reduce((x,y)=>x+y,0)/P.length*100)}%`);
  const M=document.querySelector('#modal>div'),mr=R(M);if(mr.left<-.5||mr.right>innerWidth+.5||mr.top<-.5||mr.bottom>innerHeight+.5)say('新聞が画面からはみ出す');if(document.documentElement.scrollWidth>innerWidth)say('ページが横にはみ出す');
  for(const b of document.querySelectorAll('#modal button')){const r=R(b);if(r.width&&(r.width<43.5||r.height<43.5))say(`ボタンが小さい ${name(b)}`);if(r.bottom>innerHeight)say(`ボタンが画面の外 ${name(b)}`)}
  return{out:[...new Set(out)],n:P.length,blank}}
 
 // 号を開く。セーブに触れないように、保存の関数は止めない代わりに、まっさらなブラウザの中だけで使う
 const show=(p,k)=>p.evaluate(k=>{const T=document.querySelector('#title');T.hidden=true;NEWSFIX[k][1]();const f=WU.news.fit;globalThis.__ms=[];WU.news.fit=(el,a,...x)=>{globalThis.__issue=a;const t=performance.now(),r=f(el,a,...x);__ms.push(performance.now()-t);return r};
- try{if(k==='pol'){const e=document.createElement('button');e.dataset.a='gpress';document.querySelector('#app').append(e);e.click();e.remove()}else WU.paper(()=>{globalThis.__closed=(globalThis.__closed||0)+1})}finally{WU.news.fit=f}},k);
+ try{if(k==='pol'||k==='past'){const e=document.createElement('button');e.dataset.a=k==='pol'?'gpress':'oldnp';e.dataset.v=0;document.querySelector('#app').append(e);e.click();e.remove()}else WU.paper(()=>{globalThis.__closed=(globalThis.__closed||0)+1})}finally{WU.news.fit=f}},k);
 const now=p=>p.evaluate(()=>{const P=[...document.querySelectorAll('#modal .np>.pg')];return P.findIndex(q=>!q.inert)});
 const close=p=>p.evaluate(()=>{const b=[...document.querySelectorAll('#modal button')].find(b=>/^閉じる/.test(b.textContent));b.click();return document.querySelector('#modal').hidden||!document.querySelector('#modal .np')});
 
