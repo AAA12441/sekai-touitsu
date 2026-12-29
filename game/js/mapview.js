@@ -37,8 +37,8 @@ function color(i){const S=WU.S,r=S?S.R[i]:{o:M[i].o,pop:1},o=r.o;if(S&&r.rb&&reb
  if(V.mode===4){const b=WU.blocOf(o),w=WU.sideOf(o);return w&&w!==b?mix(BCOL[w.c],'#ffffff',.42):b?BCOL[b.c]:o===S.me?COL.lone:COL.mid}
  if(V.mode===3)return o===S.me?COL.me:WU.friend(o,S.me)?COL.fr:WU.seen(S.me,i)?COL.see:COL.hid;
  return mix(COL.few,COL.many,Math.min(1,Math.log10(1+r.pop*4)/2.3))}
-// 海のマス目。1マスの大きさは地図の座標で10・5・2.5の3段階で、拡大すると細かくなる。陸はあとから上に塗るので、海だけに見える
-const gridOf=z=>z<9?10:z<30?5:2.5,TOP=-180,LOW=90,cellKey=(g,x,y)=>Math.floor((x-360*Math.floor((x+180)/360)+180)/g)+','+Math.floor((y-TOP)/g);
+// 海のマス目。1マスの大きさは地図の座標で20・10・5・2.5の4段階(行き先を選ぶときは10から)で、拡大すると細かくなる。陸はあとから上に塗るので、海だけに見える
+const gridOf=z=>z<9?10:z<30?5:2.5,gridNow=z=>z<4.5&&!(V.tg||V.to||V.sp)?20:gridOf(z),TOP=-180,LOW=90,cellKey=(g,x,y)=>Math.floor((x-360*Math.floor((x+180)/360)+180)/g)+','+Math.floor((y-TOP)/g);
 // 移動の出発地。行き先を選ぶ画面(V.tg)と、割合を決める画面(V.to)のときだけある。海の上の部隊を動かすときは、その座標(V.sf)
 const moveSrc=()=>V.sf&&!V.sl?V.sf:V.tg?V.sel:V.to&&V.src?V.src[0]:-1;
 // 地域の番号か海の上の座標を、座標に直す
@@ -50,13 +50,13 @@ const openC={},open=(g,x,y)=>openC[g+','+x+','+y]??(openC[g+','+x+','+y]=![[0,0]
 // 着くまでのターン数の色。1ターンが一番明るい
 const TURNC=['#5a9c9d','#417a80','#305d66','#264a53','#1f3b43'];
 // vx:見えている範囲 [左,上,右,下]
-function seaGrid(c,z,vx){const g=gridOf(z),px=1/z,x0=Math.max(-180,Math.floor(vx[0]/g)*g),x1=Math.min(180,vx[2]),y0=Math.max(TOP,Math.floor(vx[1]/g)*g),y1=Math.min(LOW,vx[3]),i=moveSrc();
+function seaGrid(c,z,vx){const g=gridNow(z),px=1/z,x0=Math.max(-180,Math.floor(vx[0]/g)*g),x1=Math.min(180,vx[2]),y0=Math.max(TOP,Math.floor(vx[1]/g)*g),y1=Math.min(LOW,vx[3]),i=moveSrc();
  // 行き先を選んでいないとき:見える海だけを明るくして、見えない海との境に線を引く。見える範囲は WU.seaEye と同じマス
  const eye=()=>{const E=WU.seaEye(WU.S.me),e=WU.EYEG,w=WU.EYEW,h=WU.EYEH,on=new Path2D(),rim=new Path2D();for(let r=0;r<h;r++)for(let k=0,s=-1;k<=w;k++){const v=k<w&&E[r*w+k];if(v&&s<0)s=k;if(!v&&s>=0){on.rect(s*e-180,r*e+TOP,(k-s)*e,e);s=-1}if(k===w)break;const x=k*e-180,y=r*e+TOP;if(!v!==!E[r*w+(k+1)%w]){rim.moveTo(x+e,y);rim.lineTo(x+e,y+e)}if(r+1<h&&!v!==!E[(r+1)*w+k]){rim.moveTo(x,y+e);rim.lineTo(x+e,y+e)}}
   c.fillStyle=COL.sea;c.fill(on);c.strokeStyle='#8fb9ba';c.lineWidth=1.4*px;c.stroke(rim)};
  const line=()=>{c.beginPath();for(let x=x0;x<=x1;x+=g){c.moveTo(x,y0);c.lineTo(x,y1)}for(let y=y0;y<=y1;y+=g){c.moveTo(x0,y);c.lineTo(x1,y)}c.strokeStyle='#c9d6c41f';c.lineWidth=px;c.stroke()};
  // 部隊のいるマス。敵は赤、自国は黄色。ほかの国の部隊は、札だけにする
- const here=()=>{for(const{f,at:[x,y]}of fl){const foe=WU.war(f.n,WU.S.me);if(!foe&&f.n!==WU.S.me)continue;const X=x-360*Math.floor((x+180)/360);c.fillStyle=foe?'#e2331d70':'#e8b53c59';c.fillRect(Math.floor((X+180)/g)*g-180,Math.floor((y-TOP)/g)*g+TOP,g,g)}};
+ const here=()=>{const done=new Set();for(const{f,at:[x,y]}of fl){const foe=WU.war(f.n,WU.S.me);if(!foe&&f.n!==WU.S.me)continue;const X=x-360*Math.floor((x+180)/360);const q=foe+cellKey(g,x,y);if(done.has(q))continue;done.add(q);c.fillStyle=foe?'#e2331d70':'#e8b53c59';c.fillRect(Math.floor((X+180)/g)*g-180,Math.floor((y-TOP)/g)*g+TOP,g,g)}};
  // 海の上の行き先のマス
  const goal=()=>{if(!V.sp)return;const x=Math.floor((turn(V.sp[0])+180)/g)*g-180,y=Math.floor((V.sp[1]-TOP)/g)*g+TOP;c.fillStyle='#e8b53c66';c.fillRect(x,y,g,g);c.strokeStyle='#ffe59a';c.lineWidth=2.6*px;c.strokeRect(x,y,g,g)};
  if(typeof i==='number'&&i<0){if(WU.S)eye();here();line();return goal()}
@@ -135,24 +135,16 @@ function armies(S,hit,box,at){if(V.z<9)return;const by=new Map();for(const g of 
    plate(x,t,w,17,bg,'#d3b263');const f=flagOf(g.n);if(f.complete&&f.naturalWidth)cx.drawImage(f,x-w/2+7,t+4,12,9);cx.strokeStyle='#0008';cx.lineWidth=.7;cx.strokeRect(x-w/2+7,t+4,12,9);cx.fillStyle=ink;cx.fillText(s,x+9,t+9.5);t+=19}
   if(a)at.set(i,[a[0],t])}}
 let vis=[];
-// 海の上の船団。船の絵の下に、陸の部隊と同じ形の人数の札を付け、進む向きに矢印を出す。近くで重なるものは、敵・自国・味方・ほかの国ごとに1つにまとめ、隊の数と合計の人数を出す。拡大すると分かれる
-// 行き先を選んでいるときは、関係のない国の札を出さず、自国の部隊は1つずつ押せるように、まとめない。marks:押せる札の [船団の一覧,x,y,幅の半分]
-// 横から見た軍艦。右向きで、水面が y=0。KEEL:船体の下の影
-const SHIP=new Path2D('M-21-8L-17 0H15L22-9H13V-12H9V-9H7V-15H3V-21H1V-15H-3V-18H-8V-9H-10V-12H-15V-8Z'),KEEL=new Path2D('M-19-4L-17 0H15L18.200-4Z'),HULL=['#d9563f','#ece3cb','#6fa3c0','#9aa097'];
-let marks=[];const sideOf=(n,S)=>n===S.me?1:WU.war(n,S.me)?0:WU.friend(n,S.me)?2:3,EDGE=['#ffc2b4','#fff','#b9d9ea','#8f988a'];
-function convoys(S,box){marks=[];const go=!!(V.tg||V.to||V.sp),hit=a=>box.some(b=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1]),Q=[];
- for(const{f,at}of fl.map(q=>({...q,k:sideOf(q.f.n,S)})).sort((a,b)=>a.k-b.k||b.f.m-a.f.m)){if(!S.mv.includes(f))continue;const k=sideOf(f.n,S);if(go&&k>1)continue;const x=sx(at[0]),y=sy(at[1]);if(x<-30||y<40||x>W+30||y>H-40)continue;
-  const me=V.at&&V.at[0]===at[0]&&V.at[1]===at[1],g=(!go||!k)&&!me&&Q.find(q=>q.k===k&&!q.me&&Math.abs(q.x-x)<76&&Math.abs(q.y-y)<44);if(g)g.L.push(f);else Q.push({k,x,y,at,me,L:[f]})}
- for(const{k,x,y,at,L}of Q){const f=L[0],same=L.every(g=>g.n===f.n),s=(L.length>1?L.length+'隊 ':'')+WU.man(L.reduce((a,g)=>a+g.m,0)),[bg,ink,band]=tone(f.n,S),go=f.t>S.t||!f.q;cx.font='600 13px Oswald,"Zen Kaku Gothic New",sans-serif';
-  const w=cx.measureText(s).width+(same?32:14),n=Math.min(3,L.length),hw=Math.max(w/2,22+(n-1)*7);let o=0;for(let j=0;j<8&&hit([x-hw,y-24+o,x+hw,y+24+o]);j++)o+=12;const t=y+o,[u,v]=f.q||[M[Math.max(0,f.j)].x,M[Math.max(0,f.j)].y],dx=turn(u-at[0]),dir=go&&dx<0?-1:1;
-  // 進む向きの矢印。船の絵と札のまわりを避けて、その外に出す
-  if(L.length===1&&go){const a=Math.atan2(v-at[1],dx),c=Math.cos(a),q=Math.sin(a),r=Math.min((hw+4)/Math.max(Math.abs(c),.01),(q<0?26:25)/Math.max(Math.abs(q),.01))+15,P=(d,e)=>[x+c*d-q*e,t+q*d+c*e];cx.beginPath();[[r-14,-3],[r-8,-3],[r-8,-7],[r,0],[r-8,7],[r-8,3],[r-14,3]].forEach((z,j)=>j?cx.lineTo(...P(...z)):cx.moveTo(...P(...z)));cx.closePath();cx.lineJoin='round';cx.strokeStyle='#0c0e0a';cx.lineWidth=3;cx.stroke();cx.fillStyle=EDGE[k];cx.fill()}
-  // 船。まとめたものは、3隻までずらして重ねる
-  for(let j=n-1;j>=0;j--){cx.save();cx.translate(x+(j-(n-1)/2)*14*dir,t-1-j*3);cx.scale(dir,1);cx.lineJoin='round';cx.strokeStyle='#0c0e0a';cx.lineWidth=3.4;cx.stroke(SHIP);cx.fillStyle=HULL[k];cx.fill(SHIP);cx.fillStyle='#0004';cx.fill(KEEL);cx.restore()}
-  cx.fillStyle='#0f121066';cx.fillRect(x-w/2+1.5,t+5,w,18);cx.fillStyle=bg;cx.fillRect(x-w/2,t+3,w,18);cx.fillStyle=band;cx.fillRect(x-w/2,t+3,w,3);cx.strokeStyle='#0f1210';cx.lineWidth=1;cx.strokeRect(x-w/2,t+3,w,18);
-  const g=flagOf(f.n);if(same&&g.complete&&g.naturalWidth)cx.drawImage(g,x-w/2+5,t+8,14,10);cx.fillStyle=ink;cx.fillText(s,x+(same?9:0),t+14);box.push([x-hw-2,t-24,x+hw+2,t+24]);marks.push([L,x,t,hw])}}
+// 海の上の船団。いるマスの真ん中に、陸の部隊と同じ四角い札で人数だけを出す。札はマスからはみ出さない
+// 同じマスにいる部隊は、敵・自国・ほかの国(味方も)ごとに1つの札にまとめ、合計の人数を出す。押すと一覧が開く。行き先を選んでいるときは、ほかの国の札を出さない。marks:押せる札の [船団の一覧,x,y,幅の半分,高さの半分]
+let marks=[];
+function convoys(S,box){marks=[];const go=!!(V.tg||V.to||V.sp),g=gridNow(base.z),c=g*V.z,Q=new Map();
+ for(const{f,at}of fl){if(!S.mv.includes(f))continue;const k=WU.war(f.n,S.me)?0:f.n===S.me?1:2;if(go&&k>1)continue;const X=Math.floor((turn(at[0])+180)/g)*g-180+g/2,Y=Math.floor((at[1]-TOP)/g)*g+TOP+g/2,x=sx(X),y=sy(Y);if(x<-c||y<40-c/2||x>W+c||y>H-40+c/2)continue;const q=X+','+Y;Q.has(q)||Q.set(q,{x,y,L:[[],[],[]]});Q.get(q).L[k].push(f)}
+ cx.lineJoin='miter';for(const{x,y,L}of Q.values()){const R=L.filter(l=>l.length),h=Math.min(20,(c-4)/R.length-1);R.forEach((l,j)=>{l.sort((a,b)=>b.m-a.m);const s=WU.man(l.reduce((a,f)=>a+f.m,0)),n=(l.find(f=>!WU.friend(f.n,S.me))||l[0]).n,[bg,ink,band]=tone(n,S),t=y+(j-(R.length-1)/2)*(h+1)-h/2,font=v=>{cx.font=`600 ${v}px Oswald,sans-serif`;return cx.measureText(s).width};
+  let z=Math.min(13,h-5),w=font(z);if(w>c-10){z*=(c-10)/w;w=font(z)}w=Math.min(c-4,w+12);
+  cx.fillStyle=bg;cx.fillRect(x-w/2,t,w,h);cx.fillStyle=band;cx.fillRect(x-w/2,t,w,Math.min(3,h/6));cx.strokeStyle='#0f1210';cx.lineWidth=1;cx.strokeRect(x-w/2,t,w,h);cx.fillStyle=ink;cx.fillText(s,x,t+h/2+1.5);box.push([x-w/2-2,t-1,x+w/2+2,t+h+1]);marks.push([l,x,t+h/2,w/2,h/2])})}}
 // 押した所の船団。まとめた札なら、船団の一覧(配列)を返す
-const fleetHit=(px,py)=>{let b=null,d=24;for(const[L,x,y,w]of marks){const q=Math.max(Math.abs(px-x)-w+8,0)+Math.max(Math.abs(py-y)-12,0);if(q<d){d=q;b=L.length>1?L:L[0]}}return b};
+const fleetHit=(px,py)=>{let b=null,d=14;for(const[L,x,y,w,h]of marks){const q=Math.max(Math.abs(px-x)-w,0)+Math.max(Math.abs(py-y)-h,0)+Math.abs(py-y)/100;if(q<d){d=q;b=L.length>1?L:L[0]}}return b};
 function labels(S){const gm=new Set();for(const n in S.G)if(n===S.me||WU.war(n,S.me))for(const g of S.G[n])if(g.at>=0&&WU.seen(S.me,g.at))gm.add(g.at);const box=V.ui.slice(),at=new Map();vis=[];const hit=(a)=>box.some(b=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1]);cx.textAlign='center';cx.textBaseline='middle';convoys(S,box);const q=[],big=i=>V.z>=9&&(span[i]*V.z>30||V.z>90||(dot[i]&&V.z>=36));
  M.forEach((r,i)=>{const x=sx(r.x),y=sy(r.y);if(x<-30||y<40||x>W+30||y>H-40)return;const o=S.R[i].o,cap=S.N[o].cap===i;const p=(i===V.sel?1e4:0)+(cap?S.N[o].v+30:0)+(o===S.me?(cap?999:25):WU.war(o,S.me)?12:0)+M[i].v*2;if(big(i)||cap||i===V.sel)q.push([p,i,x,y,cap,o])});
  q.sort((a,b)=>b[0]-a[0]);for(const[,i,x,y,cap,o]of q){const r=S.R[i],near=V.z>=9&&(big(i)||i===V.sel);if(!near){const t=WU.nm(o);cx.font=`400 ${S.N[o].v>30?17:14}px "Zen Antique","Zen Kaku Gothic New",serif`;const w=cx.measureText(t).width/2+3,b=[x-w,y-10,x+w,y+10];if(hit(b))continue;box.push(b);at.set(i,[y-10,y+10]);cx.strokeStyle='#12150fb0';cx.lineWidth=4;cx.lineJoin='round';cx.strokeText(t,x,y);cx.fillStyle=o===S.me?'#f0d68c':'#f3efe1';cx.fillText(t,x,y);continue}
@@ -167,7 +159,7 @@ function labels(S){const gm=new Set();for(const n in S.G)if(n===S.me||WU.war(n,S
  armies(S,hit,box,at);chips(S,hit,box,at);ticks(hit)}
 // 地図の縁の目盛り。経度は上、緯度は左。線は海のマス目と同じもの。V.fr:[左,上] 画面の部品を除いた地図の角
 const LATI=y=>2.5*(Math.atan(Math.exp(-.8*y*Math.PI/180))-Math.PI/4)*180/Math.PI;
-function ticks(hit){const g=gridOf(V.z),[l,t]=V.fr||[0,54],out=(s,x,y)=>{const w=cx.measureText(s).width/2+3;if(hit([x-w,y-7,x+w,y+7]))return;cx.strokeStyle='#12150fb0';cx.lineWidth=3;cx.strokeText(s,x,y);cx.fillStyle='#c9d1bf';cx.fillText(s,x,y)},n=v=>+Math.abs(v).toFixed(1);cx.font='500 12px Oswald,sans-serif';cx.lineJoin='round';let k=Math.ceil(64/(g*V.z));
+function ticks(hit){const g=gridNow(base.z),[l,t]=V.fr||[0,54],out=(s,x,y)=>{const w=cx.measureText(s).width/2+3;if(hit([x-w,y-7,x+w,y+7]))return;cx.strokeStyle='#12150fb0';cx.lineWidth=3;cx.strokeText(s,x,y);cx.fillStyle='#c9d1bf';cx.fillText(s,x,y)},n=v=>+Math.abs(v).toFixed(1);cx.font='500 12px Oswald,sans-serif';cx.lineJoin='round';let k=Math.ceil(64/(g*V.z));
  for(let a=Math.ceil(((-W/2)/V.z+V.x)/g/k)*g*k;(a-V.x)*V.z<W/2;a+=g*k){const x=(a-V.x)*V.z+W/2,v=turn(a);if(x>l+44&&x<W-12)out(n(v)+'°'+(v%180?v>0?'E':'W':''),x,t+11)}
  for(let a=Math.ceil(((t-H/2)/V.z+V.y)/g/k)*g*k;(a-V.y)*V.z<H/2;a+=g*k){const y=(a-V.y)*V.z+H/2,v=LATI(a);if(y>t+30&&y<H-70)out(n(v)+'°'+(n(v)?v>0?'N':'S':''),l+22,y)}}
 const req=()=>{if(!raf)raf=requestAnimationFrame(draw)};
