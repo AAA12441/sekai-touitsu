@@ -135,20 +135,24 @@ function armies(S,hit,box,at){if(V.z<9)return;const by=new Map();for(const g of 
    plate(x,t,w,17,bg,'#d3b263');const f=flagOf(g.n);if(f.complete&&f.naturalWidth)cx.drawImage(f,x-w/2+7,t+4,12,9);cx.strokeStyle='#0008';cx.lineWidth=.7;cx.strokeRect(x-w/2+7,t+4,12,9);cx.fillStyle=ink;cx.fillText(s,x+9,t+9.5);t+=19}
   if(a)at.set(i,[a[0],t])}}
 let vis=[];
-// 海の上の船団。国旗と人数の札で、進む向きに矢印が出る。近くで重なる札は、敵・自国・味方・ほかの国ごとに1つにまとめ、隊の数と合計の人数を出す。拡大すると分かれる
-// 行き先を選んでいるときは、関係のない国の札を出さず、まとめもしない。marks:押せる札の [船団の一覧,x,y,幅の半分]
+// 海の上の船団。船の絵の下に、陸の部隊と同じ形の人数の札を付け、進む向きに矢印を出す。近くで重なるものは、敵・自国・味方・ほかの国ごとに1つにまとめ、隊の数と合計の人数を出す。拡大すると分かれる
+// 行き先を選んでいるときは、関係のない国の札を出さず、自国の部隊は1つずつ押せるように、まとめない。marks:押せる札の [船団の一覧,x,y,幅の半分]
+// 横から見た軍艦。右向きで、水面が y=0。KEEL:船体の下の影
+const SHIP=new Path2D('M-21-8L-17 0H15L22-9H13V-12H9V-9H7V-15H3V-21H1V-15H-3V-18H-8V-9H-10V-12H-15V-8Z'),KEEL=new Path2D('M-19-4L-17 0H15L18.200-4Z'),HULL=['#d9563f','#ece3cb','#6fa3c0','#9aa097'];
 let marks=[];const sideOf=(n,S)=>n===S.me?1:WU.war(n,S.me)?0:WU.friend(n,S.me)?2:3,EDGE=['#ffc2b4','#fff','#b9d9ea','#8f988a'];
 function convoys(S,box){marks=[];const go=!!(V.tg||V.to||V.sp),hit=a=>box.some(b=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1]),Q=[];
  for(const{f,at}of fl.map(q=>({...q,k:sideOf(q.f.n,S)})).sort((a,b)=>a.k-b.k||b.f.m-a.f.m)){if(!S.mv.includes(f))continue;const k=sideOf(f.n,S);if(go&&k>1)continue;const x=sx(at[0]),y=sy(at[1]);if(x<-30||y<40||x>W+30||y>H-40)continue;
-  const me=V.at&&V.at[0]===at[0]&&V.at[1]===at[1],g=!go&&!me&&Q.find(q=>q.k===k&&!q.me&&Math.abs(q.x-x)<84&&Math.abs(q.y-y)<34);if(g)g.L.push(f);else Q.push({k,x,y,at,me,L:[f]})}
- for(const{k,x,y,at,L}of Q){const f=L[0],many=L.length>1,same=L.every(g=>g.n===f.n),s=(many?L.length+'隊 ':'')+WU.man(L.reduce((a,g)=>a+g.m,0)),[bg,ink]=tone(f.n,S);cx.font='600 13px Oswald,"Zen Kaku Gothic New",sans-serif';const w=cx.measureText(s).width+36;let t=y-11;for(let j=0;j<6&&hit([x-w/2,t,x+w/2,t+23]);j++)t+=25;
-  if(!many&&(f.t>S.t||!f.q)){const[u,v]=f.q||[M[f.j].x,M[f.j].y],a=Math.atan2(v-at[1],turn(u-at[0])),c=Math.cos(a),n=Math.sin(a),r=Math.min((w/2+3)/Math.max(Math.abs(c),.01),11/Math.max(Math.abs(n),.01))+18,p=(d,e)=>[x+c*d-n*e,t+11+n*d+c*e];cx.beginPath();[[0,-4],[r-9,-4],[r-9,-8],[r,0],[r-9,8],[r-9,4],[0,4]].forEach((q,j)=>j?cx.lineTo(...p(...q)):cx.moveTo(...p(...q)));cx.closePath();cx.lineJoin='round';cx.strokeStyle='#0c0e0a';cx.lineWidth=3;cx.stroke();cx.fillStyle=k?EDGE[k]:'#ff8d78';cx.fill()}
-  box.push([x-w/2-5,t-2,x+w/2+5,t+25]);marks.push([L,x,t+11,w/2]);const hull=(d)=>{cx.beginPath();cx.moveTo(x-w/2-5,t+d);cx.lineTo(x+w/2+5,t+d);cx.lineTo(x+w/2-3,t+22+d);cx.lineTo(x-w/2+3,t+22+d);cx.closePath()};
-  if(many){hull(-4);cx.fillStyle=bg;cx.fill();cx.strokeStyle='#0c0e0a';cx.lineWidth=3;cx.stroke();cx.strokeStyle=EDGE[k];cx.lineWidth=1.2;cx.stroke()}
-  hull(0);cx.lineJoin='miter';cx.strokeStyle='#0c0e0a';cx.lineWidth=3.6;cx.stroke();cx.fillStyle=bg;cx.fill();cx.strokeStyle=EDGE[k];cx.lineWidth=1.5;cx.stroke();
-  const g=flagOf(f.n);if(!same){cx.save();cx.translate(x-w/2+5,t+3);cx.scale(16/24,16/24);cx.fillStyle=ink;cx.fill(chipP('ship'),'evenodd');cx.restore()}else if(g.complete&&g.naturalWidth)cx.drawImage(g,x-w/2+6,t+6,15,11);cx.fillStyle=ink;cx.fillText(s,x+10,t+12)}}
+  const me=V.at&&V.at[0]===at[0]&&V.at[1]===at[1],g=(!go||!k)&&!me&&Q.find(q=>q.k===k&&!q.me&&Math.abs(q.x-x)<76&&Math.abs(q.y-y)<44);if(g)g.L.push(f);else Q.push({k,x,y,at,me,L:[f]})}
+ for(const{k,x,y,at,L}of Q){const f=L[0],same=L.every(g=>g.n===f.n),s=(L.length>1?L.length+'隊 ':'')+WU.man(L.reduce((a,g)=>a+g.m,0)),[bg,ink,band]=tone(f.n,S),go=f.t>S.t||!f.q;cx.font='600 13px Oswald,"Zen Kaku Gothic New",sans-serif';
+  const w=cx.measureText(s).width+(same?32:14),n=Math.min(3,L.length),hw=Math.max(w/2,22+(n-1)*7);let o=0;for(let j=0;j<8&&hit([x-hw,y-24+o,x+hw,y+24+o]);j++)o+=12;const t=y+o,[u,v]=f.q||[M[Math.max(0,f.j)].x,M[Math.max(0,f.j)].y],dx=turn(u-at[0]),dir=go&&dx<0?-1:1;
+  // 進む向きの矢印。船の絵と札のまわりを避けて、その外に出す
+  if(L.length===1&&go){const a=Math.atan2(v-at[1],dx),c=Math.cos(a),q=Math.sin(a),r=Math.min((hw+4)/Math.max(Math.abs(c),.01),(q<0?26:25)/Math.max(Math.abs(q),.01))+15,P=(d,e)=>[x+c*d-q*e,t+q*d+c*e];cx.beginPath();[[r-14,-3],[r-8,-3],[r-8,-7],[r,0],[r-8,7],[r-8,3],[r-14,3]].forEach((z,j)=>j?cx.lineTo(...P(...z)):cx.moveTo(...P(...z)));cx.closePath();cx.lineJoin='round';cx.strokeStyle='#0c0e0a';cx.lineWidth=3;cx.stroke();cx.fillStyle=EDGE[k];cx.fill()}
+  // 船。まとめたものは、3隻までずらして重ねる
+  for(let j=n-1;j>=0;j--){cx.save();cx.translate(x+(j-(n-1)/2)*14*dir,t-1-j*3);cx.scale(dir,1);cx.lineJoin='round';cx.strokeStyle='#0c0e0a';cx.lineWidth=3.4;cx.stroke(SHIP);cx.fillStyle=HULL[k];cx.fill(SHIP);cx.fillStyle='#0004';cx.fill(KEEL);cx.restore()}
+  cx.fillStyle='#0f121066';cx.fillRect(x-w/2+1.5,t+5,w,18);cx.fillStyle=bg;cx.fillRect(x-w/2,t+3,w,18);cx.fillStyle=band;cx.fillRect(x-w/2,t+3,w,3);cx.strokeStyle='#0f1210';cx.lineWidth=1;cx.strokeRect(x-w/2,t+3,w,18);
+  const g=flagOf(f.n);if(same&&g.complete&&g.naturalWidth)cx.drawImage(g,x-w/2+5,t+8,14,10);cx.fillStyle=ink;cx.fillText(s,x+(same?9:0),t+14);box.push([x-hw-2,t-24,x+hw+2,t+24]);marks.push([L,x,t,hw])}}
 // 押した所の船団。まとめた札なら、船団の一覧(配列)を返す
-const fleetHit=(px,py)=>{let b=null,d=24;for(const[L,x,y,w]of marks){const q=Math.max(Math.abs(px-x)-w+8,0)+Math.abs(py-y);if(q<d){d=q;b=L.length>1?L:L[0]}}return b};
+const fleetHit=(px,py)=>{let b=null,d=24;for(const[L,x,y,w]of marks){const q=Math.max(Math.abs(px-x)-w+8,0)+Math.max(Math.abs(py-y)-12,0);if(q<d){d=q;b=L.length>1?L:L[0]}}return b};
 function labels(S){const gm=new Set();for(const n in S.G)if(n===S.me||WU.war(n,S.me))for(const g of S.G[n])if(g.at>=0&&WU.seen(S.me,g.at))gm.add(g.at);const box=V.ui.slice(),at=new Map();vis=[];const hit=(a)=>box.some(b=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1]);cx.textAlign='center';cx.textBaseline='middle';convoys(S,box);const q=[],big=i=>V.z>=9&&(span[i]*V.z>30||V.z>90||(dot[i]&&V.z>=36));
  M.forEach((r,i)=>{const x=sx(r.x),y=sy(r.y);if(x<-30||y<40||x>W+30||y>H-40)return;const o=S.R[i].o,cap=S.N[o].cap===i;const p=(i===V.sel?1e4:0)+(cap?S.N[o].v+30:0)+(o===S.me?(cap?999:25):WU.war(o,S.me)?12:0)+M[i].v*2;if(big(i)||cap||i===V.sel)q.push([p,i,x,y,cap,o])});
  q.sort((a,b)=>b[0]-a[0]);for(const[,i,x,y,cap,o]of q){const r=S.R[i],near=V.z>=9&&(big(i)||i===V.sel);if(!near){const t=WU.nm(o);cx.font=`400 ${S.N[o].v>30?17:14}px "Zen Antique","Zen Kaku Gothic New",serif`;const w=cx.measureText(t).width/2+3,b=[x-w,y-10,x+w,y+10];if(hit(b))continue;box.push(b);at.set(i,[y-10,y+10]);cx.strokeStyle='#12150fb0';cx.lineWidth=4;cx.lineJoin='round';cx.strokeText(t,x,y);cx.fillStyle=o===S.me?'#f0d68c':'#f3efe1';cx.fillText(t,x,y);continue}
