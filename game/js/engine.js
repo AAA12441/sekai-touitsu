@@ -716,10 +716,10 @@ const fmt=x=>Math.round(x).toLocaleString('ja-JP');
 
 /* ---- 将軍 ---- */
 // S.G[国]=[{id,c:名前の国,x:名前の番号,tr:特性,lv,xp,at:いる地域(-1は移動中),to,t:着く月,f:行動した月,h:負傷が治る月,b:戦った数,w:勝った数,k:いま続いている連勝}]
-const GSLOT=[5,10],LVX=[0,4,10,20,34],GHURT=3;
+const GSLOT=10,LVX=[0,4,10,20,34],GHURT=3;
 const gens=n=>S.G[n]||[],gname=g=>genName(g.c,g.x),ready=g=>g.at>=0&&g.h<=S.t&&g.f!==S.t;
-// 将軍枠。はじめは5人まで、他国の領土だった地域を12得るごとに1人増え、10人が上限
-const slots=n=>{let k=0;for(const i of regs(n))if(M[i].g!==n)k++;return Math.min(GSLOT[1],GSLOT[0]+Math.floor(k/12))};
+// 将軍枠。どの国も最初から10人で、占領地の数では変わらない
+const slots=()=>GSLOT;
 const genAt=i=>gens(S.R[i].o).filter(g=>g.at===i);
 function newGen(n,x,tr,at,lv=1){(S.gu[n]=S.gu[n]||[]).push(x);return{id:++S.gk,c:n,x,tr,lv,xp:LVX[lv-1],at,to:-1,t:0,f:-1,h:0,b:0,w:0}}
 // 開戦前から各国に3人。特性は国ごとに決まっていて、同じ国では重ならない
