@@ -14,9 +14,9 @@ const CFG={
  // 効果の合計の上限
  cap:{power:.7,loss:.4,exp:1,sea:.8,tacLose:.7,rough:.6,siege:.6,wall:.6,first:.08,chase:.4,take:.15,keep:.2,wound:.2,safe:.6,slip:.8,snare:.15,heal:2,care:.15,scout:.15,dash:.5,spCool:2,spLuck:.15,spGuard:.5,streak:.5,jam:.5},
  spMin:4, // 必殺技の待ち月数は、これより短くならない
- // コンピューターの国。save:毎月の黒字のうち修行に積み立てる割合 pay:積み立てに足して使える、手持ちの資金の割合 keep:開始したあとに、軍の維持費と政策などの何か月分を手もとに残すか every:判断する間隔(月)
+ // コンピューターの国。save:毎月の黒字のうち修行に積み立てる割合 small:経済力の小さい国ほど、修行より開発を優先して、積み立てと手持ちから出す分を減らす強さ pay:積み立てに足して使える、手持ちの資金の割合 keep:開始したあとに、軍の維持費と政策などの何か月分を手もとに残すか every:判断する間隔(月)
  // peace・war:平時と戦時に、同時に修行できる将軍の割合 full:3つとも埋まっているときに修行するための、手持ちの資金(費用の何倍か) edge:入れ替えるのに、新しいスキルがどれだけ上回ればよいか
- ai:{save:.12,pay:.25,keep:2,every:3,peace:.5,war:.34,full:5,edge:1.05}};
+ ai:{save:.12,small:.9,pay:.25,keep:2,every:3,peace:.5,war:.34,full:5,edge:1.05}};
 const RAR=['N','R','SR','SSR','UR'],RNAME={N:'ノーマル',R:'レア',SR:'スーパーレア',SSR:'ダブルスーパーレア',UR:'ウルトラレア'};
 const CAT={atk:'攻撃強化',def:'防御強化',tac:'戦術強化',ter:'地形適応',los:'兵力・損害軽減',sea:'海上侵攻・遠征',und:'劣勢・逆転',cmd:'指揮・共同作戦',exp:'育成・経験値',sp:'必殺技補助',mix:'特殊・複合'};
 /* ---- 条件 ---- c は eff() に渡す戦いの状況。値は、効く割合(0〜1)。n:説明に出す言葉 */
@@ -272,9 +272,9 @@ const worst=(n,g)=>own(g).map(id=>[id,score(n,g,id)]).sort((a,b)=>a[1]-b[1])[0];
 // 毎月1回。平和なあいだに黒字の一部を積み立て(S.N[n].tv)、足りると将軍を1人修行に出す。戦争中は、前線にいない将軍だけを、手もとに多くを残して出す。難しさによる値引きや、確率の上乗せはない
 function ai(n){const S=WU.S,x=S.N[n],A=CFG.ai;if(n===S.me||!x.al)return;if((S.t+WU.CODES.indexOf(n))%A.every)return;const L=WU.gens(n);if(!L.length)return;
  const i=WU.income(n),back=()=>{if(x.tv){x.mo+=x.tv;x.tv=0}};if(i.net<=0)return back();
- const war=WU.enemies(n).length>0||WU.preps(n).length>0||!!S.rd[n],on=L.filter(g=>g.tn).length,lim=Math.floor(L.length*(war?A.war:A.peace));
- if(!war){const v=Math.min(x.mo*.5,i.net*A.save*A.every);x.mo-=v;x.tv=(x.tv||0)+v}if(on>=lim)return;
- const c=cost(n);x.tv=x.tv||0;const keep=(i.up+i.pol+i.land)*A.keep*(war?2:1),free=Math.min(x.mo*A.pay,x.mo-keep);if(x.tv+Math.max(0,free)<c)return;
+ const war=WU.enemies(n).length>0||WU.preps(n).length>0||!!S.rd[n],on=L.filter(g=>g.tn).length,lim=Math.floor(L.length*(war?A.war:A.peace)),big=1-Math.min(1,(1-WU.devRate(WU.devEco(n)))*A.small);
+ if(!war){const v=Math.min(x.mo*.5,i.net*A.save*A.every)*big;x.mo-=v;x.tv=(x.tv||0)+v}if(on>=lim)return;
+ const c=cost(n);x.tv=x.tv||0;const keep=(i.up+i.pol+i.land)*A.keep*(war?2:1),free=Math.min(x.mo*A.pay*big,x.mo-keep);if(x.tv+Math.max(0,free)<c)return;
  // 空きのある将軍を先に、同じなら段階の高い将軍から。3つとも埋まっている将軍は、資金がありあまっているときだけ
  const g=L.filter(g=>!g.tn&&g.at>=0&&g.h<=S.t&&g.f!==S.t&&(!war||!WU.threat(n,g.at))&&(!full(g)||x.mo+x.tv>c*A.full)).sort((a,b)=>own(a).length-own(b).length||b.lv-a.lv)[0];if(!g)return;
  x.mo+=x.tv;x.tv=0;train(n,g.id,c)}
