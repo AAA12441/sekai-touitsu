@@ -1816,7 +1816,7 @@ function act0(ty,a,b,cls){const no=can(ty,a,b,cls);if(no)return{ok:false,x:no};c
  agree(ty,a,b,cls);if(ty==='buy'||ty==='annex'||ty==='vassal')x.mo-=c;if(ty==='buy')y.mo+=c;return{ok:true,x:'受け入れられた'}}
 function agree(ty,a,b,cls){const k=K(a,b);if(ty==='trade'){S.tr[k]=1;addRel(a,b,8)}if(ty==='nap'){S.nap[k]=S.t+24;addRel(a,b,10)}if(ty==='ally'){S.al[k]=1;addRel(a,b,15);log(`${nm(a)}と${nm(b)}が同盟を結んだ`,1,[a,b])}
  if(ty==='call'&&sideOf(a)&&inBigWar(sideOf(a))&&sideOk(b,sideOf(a)))warJoin(b,sideOf(a));
- if(ty==='call')for(const e of enemies(a))if(!war(b,e)&&!friend(b,e)){setWar(b,e);for(const v of vassals(b))setWar(v,e);log(`${nm(b)}が${nm(a)}側で参戦した`,1,[a,b])}
+ if(ty==='call'){let on=0;for(const e of enemies(a))if(!war(b,e)&&!friend(b,e)){setWar(b,e);for(const v of vassals(b))setWar(v,e);on=1}if(on)log(`${nm(b)}が${nm(a)}側で参戦した`,1,[a,b])} // 敵が何か国いても、知らせは1件
  if(ty==='buy')gain(a,cls);if(ty==='peace')peace(a,b);
  if(ty==='vassal'){wearWin(a,b,WEAR.end.fall);blocOut(b,member(b)?`${nm(b)}が${member(b).n}から外れた`:'',true);delete S.bj[b];const y=S.N[b],V=[b,...vassals(b)];for(const v of vassals(b))S.N[v].vs=a;for(const T of[S.al,S.nap])for(const q in T)if(other(q,b))delete T[q];const E=V.flatMap(v=>enemies(v).map(e=>[v,e])),F=[...new Set(E.map(x=>x[1]))],bk=[...owedBy(V,F),...owedBy(F,V)]; // b の属国も、b と一緒に a の属国になる
   for(const[v,e]of E)endWar(K(v,e),`${nm(b)}が属国になり`);for(const v of V)warOver(v,`${nm(a)}の属国に`);y.vs=a;y.vt=S.t;giveBack(bk);giveBack([...landDrop(V,F),...landDrop(F,V)]);for(const v of V)if(!enemies(v).length)settle(v);
