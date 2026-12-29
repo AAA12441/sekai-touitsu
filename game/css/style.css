@@ -24,7 +24,8 @@
 /* ---- 土台 ---- */
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
 html,body{height:100%;margin:0;background:var(--bg);overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%}
-body{font:500 15px/1.5 var(--body);color:var(--ink);line-break:strict}
+/* iPhoneは縦横を切り替えるとページごと上へずれることがあるので、土台を画面に留める。残ったずれは ui.js の settle が戻す */
+body{position:fixed;inset:0;width:100%;font:500 15px/1.5 var(--body);color:var(--ink);line-break:strict}
 #app{position:relative;height:100vh;height:100dvh;background:#1b2a2d;overflow:hidden;user-select:none;-webkit-user-select:none}
 button{font:inherit;font-weight:700;color:inherit;border:0;background:none;min-height:44px;min-width:44px;cursor:pointer;touch-action:manipulation}
 button:disabled{cursor:default}
