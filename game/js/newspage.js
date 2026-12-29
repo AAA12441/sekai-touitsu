@@ -177,7 +177,7 @@ function book(el,snd,now=0){const A=el.querySelector('.np'),P=[...A.querySelecto
  el.onkeydown=e=>{const d=e.key==='ArrowLeft'?1:e.key==='ArrowRight'?-1:0;if(d&&n>1){e.preventDefault();go(d)}};
  show();
  // 開いたときに、左下の端を少し持ち上げて、めくれることを知らせる
- return{at:()=>i,stop:end,hint:()=>{if(!calm&&n>1&&!T&&!g&&begin(1))run(.13,2600,()=>{if(T)run(0,2600)})}}}
+ return{at:()=>i,held:()=>!!g,stop:end,hint:()=>{if(!calm&&n>1&&!T&&!g&&begin(1))run(.13,2600,()=>{if(T)run(0,2600)})}}}
 // 写真と地図を描く
 function draw(el,a){paper(el);for(const c of el.querySelectorAll('.pic'))photo(c,JSON.parse(c.dataset.p));const m=el.querySelector('.mapc');if(m)WU.map.print(m,a.map)}
 // 新聞紙の地。細かい斑と繊維を1度だけ描いて、敷きつめる
