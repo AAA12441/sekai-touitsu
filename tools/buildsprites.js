@@ -11,7 +11,9 @@ for(const[p,s]of[['',1],['x',8]]){for(let i=0;i<6;i++)add(p+'run'+i,s,i*256,0,25
 const V=[['arm',231,3.3,3.3,3.3,[448,95],[995,102],[1498,102]],['art',484,3.9,3.3,3.3,[460,322],[983,308],[1498,318]],['at',735,3.9,3.7,3.5,[453,634],[758,550],[1288,556]],['aa',997,3.3,3.3,3.3,[302,805],[798,788],[1336,826]]];
 V.forEach(([n,y,a,b,c,...m],j)=>[a,b,c].forEach((d,i)=>add(n+i,2,i*512,j*256,512,256,[[240,740,1260],[200,740,1255],[200,760,1270],[255,765,1278]][j][i],y,d,...m[i])));
 for(let i=0;i<3;i++)add('ftr'+i,3,i*512,0,512,256,i*512+256,130,3.5),add('bmb'+i,3,i*512,256,512,256,i*512+256,385,3.5);
-add('ship',3,0,512,1024,512,512,902,4);add('land0',3,1024,512,512,256,1272,716,3.5);add('land1',3,1024,768,512,256,1272,973,3.5);
+add('ship',3,0,512,1024,512,512,902,4);add('land0',3,1024,512,512,256,1272,716,3.5);
+// 海の戦いの軍艦。ship と同じ絵を小さくしたもの。色の組は、ほかの絵の色が変わらないように、いまの色から選ぶ(LATE)
+const LATE=new Set(['ship1']);add('ship1',3,0,512,1024,512,512,902,6.6,912,762);add('land1',3,1024,768,512,256,1272,973,3.5);
 [['big',5],['mid',7.5],['small',12.5]].forEach(([n,d])=>{for(let i=0;i<6;i++)add(n+i,4,i%3*512,(i/3|0)*512,512,512,i%3*512+256,(i/3|0)*512+370,d)});
 [[1185,625,170,105],[1190,640,145,115],[1310,725,155,100],[1095,783,140,85],[1280,845,110,65]].forEach(([x,y,w,h],i)=>i!==0&&add('puff'+(i-1),4,x,y,w,h,x+w/2,y+h/2,4));
 for(let i=0;i<4;i++)add('fire'+i,5,i*256,0,256,256,[140,393,634,882][i],238,4.6);
@@ -37,7 +39,7 @@ const A='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
  // マゼンタの混ざり具合から透明度を出し、混ざった分を取り除く
  const px=(s,x,y)=>{const o=(y*1536+x)*4,d=img[s],r=d[o],g=d[o+1],b=d[o+2],m=Math.max(0,Math.min(r,b)-g-14)/236;if(m>.5||s===4&&r>180&&b>g+8)return null;const u=c=>Math.max(0,Math.min(255,c/(1-m)));return[u(r-m*251),u(g-m*3),u(b-m*251)]};
  // 種類ごとに、絵1枚につき色を決める(k平均法)
- for(let s=1;s<=9;s++){const c=[[],[],[],[]];for(const e of L)if(grp(e[0],e[1])===s)for(let y=e[3];y<e[3]+e[5]&&y<1024;y+=2)for(let x=e[2];x<e[2]+e[4];x+=2){const q=px(e[1],x,y);if(q)c[kind(e[0],e[1],...q)].push(q)}
+ for(let s=1;s<=9;s++){const c=[[],[],[],[]];for(const e of L)if(grp(e[0],e[1])===s&&!LATE.has(e[0]))for(let y=e[3];y<e[3]+e[5]&&y<1024;y+=2)for(let x=e[2];x<e[2]+e[4];x+=2){const q=px(e[1],x,y);if(q)c[kind(e[0],e[1],...q)].push(q)}
   const pal=[];c.forEach((l,k)=>{if(l.length<20)return;const n=k===2?3:k===3?4:k===1?14:s>4?30:24;l.sort((a,b)=>a[0]+a[1]+a[2]-b[0]-b[1]-b[2]);// 半分は明るさの順に等間隔、残りはまだ無い色から選び、少ししか使われない色も残す
    const C0=Array.from({length:n+1>>1},(_,i)=>l[(i+.5)/(n+1>>1)*l.length|0].slice()),far=l.filter((_,i)=>i%Math.ceil(l.length/6000)===0);while(C0.length<n){let b=0,bd=-1;for(const q of far){const d=Math.min(...C0.map(p=>(p[0]-q[0])**2+(p[1]-q[1])**2+(p[2]-q[2])**2));if(d>bd)bd=d,b=q}C0.push(b.slice())}let C=C0;
    for(let t=0;t<14;t++){const z=C.map(()=>[0,0,0,0]);for(let i=0;i<l.length;i+=1+(l.length/30000|0)){const q=l[i];let b=0,bd=1e9;C.forEach((p,j)=>{const d=(p[0]-q[0])**2+(p[1]-q[1])**2+(p[2]-q[2])**2;if(d<bd)bd=d,b=j});z[b][0]+=q[0];z[b][1]+=q[1];z[b][2]+=q[2];z[b][3]++}C=C.map((p,j)=>z[j][3]?z[j].slice(0,3).map(v=>v/z[j][3]):p)}
