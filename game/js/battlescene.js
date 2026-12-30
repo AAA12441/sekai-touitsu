@@ -174,7 +174,7 @@ WU.battleScene=(cv,o)=>{const R=mo.rng(mo.seedOf(o.seed,o.t,nav0(o),...o.men,...
  function mortar(by,t,k,end){const x=(by?(cam??0)+vw0+18:(cam??0)-18),d=Math.abs(t.x-x),y=clamp(t.y-14,HZ+4,SH);arc(x,y,{...(t.s!==undefined?{q:t}:{X:t.x,Y:t.y}),h:46+d*.2,T:.62+d/420,z:t.y+3,end:end||((X,Y)=>blast(X,Y,k))})}
  function step1(dt){for(let i=shots.n-1;i>=0;i--){const b=shots.L[i],X=b.q?b.q.x+b.ox:b.X,Y=b.q?b.q.y+b.oy:b.Y,n=Math.hypot(X-b.x,Y-b.y)||1;b.s+=b.v*dt;b.dx=(X-b.x)/n;b.dy=(Y-b.y)/n;b.d=n;if(b.s>=n&&b.end){const f=b.end;b.end=null;f(X,Y)}if(b.s>n+b.len)shots.drop(i)}
   for(let i=arcs.n-1;i>=0;i--){const b=arcs.L[i];b.t+=dt/b.T;if(b.t>=1){arcAt(b,1,P1);const f=b.end,x=P1[0],y=P1[1];arcs.drop(i);f&&f(x,y);continue}
-   if(b.ty==='mis'){b.sm-=dt;if(b.sm<=0){b.sm=QL.smk<.6?.1:rnd(.022,.05);arcAt(b,Math.max(0,b.t-.05),P1);anim(pick(fx0.trail),P1[0]+rnd(-1.5,1.5),P1[1]+rnd(-1.5,1.5),b.z-1,rnd(5,13),{low:1,flip:rnd()<.5,vx:rnd(-4,4),vy:rnd(-6,3),drag:1.5,up:rnd(1,6),wk:rnd(.6,1.6)})}}}}
+   if(b.ty==='mis'){b.sm-=dt;while(b.sm<=0){const u=b.t-.05+b.sm/b.T;b.sm+=QL.smk<.6?.1:rnd(.011,.02);if(u<0)continue;arcAt(b,u,P1);anim(pick(fx0.trail),P1[0]+rnd(-1.5,1.5),P1[1]+rnd(-1.5,1.5),b.z-1,rnd(9,17),{low:1,flip:rnd()<.5,vx:rnd(-4,4),vy:rnd(-6,3),drag:1.5,up:rnd(1,6),wk:rnd(.6,1.6)})}}}}
 
  /* ---- 損害 ---- 失った割合に合わせて倒す兵を決め、相手の誰かに撃たせる。倒れるのは弾が着いたとき
     決めてから着くまでは1〜2秒。勝負がついたときに残っていた分だけ、その場で静かに合わせる */
