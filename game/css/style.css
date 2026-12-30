@@ -121,7 +121,7 @@ button.row:active,button.wcard:active,button.src:active{background:var(--panel3)
 .wbar{display:block;position:relative;height:13px;background:var(--foe);overflow:hidden;margin:7px 0 4px;box-shadow:0 0 0 1px var(--k)}.wbar i{display:block;height:100%;background:#4f86a6;border-right:3px solid #fff}
 .wbar.axl{background:#4f86a6}.wbar.axl i{background:#b8503f}.wbar.axr{background:#b8503f}.wbar.axr i{background:#4f86a6}
 /* 入力 */
-input[type=search],textarea,input[type=number],select{font:500 16px var(--body);color:var(--ink);background:#ffffff40;border:1px solid var(--edge);border-radius:var(--r)}input[type=search],textarea{width:100%;padding:10px 12px;user-select:text;-webkit-user-select:text}input::placeholder,textarea::placeholder{color:var(--off)}
+input[type=search],textarea,input[type=number],select{font:500 16px var(--body);color:var(--ink);background:#ffffff40;border:1px solid var(--edge);border-radius:var(--r)}input[type=search],textarea{width:100%;min-height:44px;padding:10px 12px;user-select:text;-webkit-user-select:text}input::placeholder,textarea::placeholder{color:var(--off)}
 input[type=number]{width:124px;height:46px;flex:none;font:600 20px/1 var(--num);text-align:right;padding:0 10px;user-select:text;-webkit-user-select:text;-moz-appearance:textfield}input[type=number]::-webkit-inner-spin-button{display:none}
 select{height:44px;font-weight:700;font-size:16px;padding:0 8px;background:var(--panel2)}
 /* つまみ。計器のレバー。左側を塗るのは、つまみの枠の画像を左右へ伸ばして描く */
