@@ -56,8 +56,10 @@ const hole=()=>{const m=$('#map'),W=m.clientWidth,H=m.clientHeight,nav=$('#nav')
 const centre=(x,y,z=V.z)=>{const h=hole();WU.map.go(x-h.cx/z,y-h.cy/z,z)},focus=(i,z)=>centre(M[i].x,M[i].y,z||Math.max(V.z,WU.map.fit(i)));
 // 点が隠れているときだけ、見える所へ動かす。[x,y] は地図の画面の上の位置
 const reveal=(p,x,y)=>{const h=hole(),m=40;if(p[0]<h.x0+m||p[0]>h.x1-m-20||p[1]<h.y0+m||p[1]>h.y1-m-24)centre(x,y)};
+// 地域のシートの高さ。ui.sh:上の帯からメニューまでの何割か(0なら中身に合わせる)。指で動かして決める
+const sizeS=(h=+ui.sh||0)=>{const s=$('#sheet');s.classList.toggle('sz',h>0);s.style.setProperty('--sh',h)};
 // シートを開く。閉じていたときだけ、動きをつける
-const openS=()=>{const s=$('#sheet');s.classList.toggle('in',s.hidden);s.hidden=false};
+const openS=()=>{const s=$('#sheet');sizeS();s.classList.toggle('in',s.hidden);s.hidden=false};
 /* 量を決める部品 */
 // つまみ・−と+・割合・数字の入力の4通りで決められる。id:つまみの名前 max:上限 step:刻み
 const qtyX=(id,max,step,x)=>`<div class="qty"><div class="qn"><label><input type="number" inputmode="numeric" id="${id}n" min="0" max="${max}" aria-label="${x}" ${max?'':'disabled'}> 人</label><span>最大 ${fmt(max)}人</span></div><div class="rstep"><button class="stp" data-qd="-1" aria-label="減らす" ${max?'':'disabled'}>−</button><input type="range" id="${id}" min="0" max="${max}" step="${step}" aria-label="${x}" ${max?'':'disabled'}><button class="stp" data-qd="1" aria-label="増やす" ${max?'':'disabled'}>+</button></div><div class="qp">${[10,25,50,100].map(p=>`<button data-qp="${p}" ${max?'':'disabled'}>${p===100?'最大':p+'%'}</button>`).join('')}</div></div>`;
@@ -375,7 +377,7 @@ function opOffer(o,f){const t=o.i,q=WU.opNo(o.f,t)?null:WU.opPlan(o.f,t,WU.opWhe
  modal(`<h2>${f}からの使者</h2><p>${f}が、<strong>${opKs(k)}</strong>に${nm(e)}の<strong>${M[t].n}</strong>を一緒に攻めようと誘ってきた。</p><div class="kv"><span>${f}が出す兵</span><b>約${fmt(q.m)}人</b></div><div class="kv"><span>隣にいる自国の兵</span><b>${fmt(mine)}人</b></div><div class="kv"><span>守る敵の兵</span><b>${see?fmt(S().R[t].m)+'人':'不明'}</b></div><p class="lab">取った土地と賠償金は、活躍に応じて分ける。約束の月に自国が攻めないと、友好度が${-WU.OPBAD[1]}下がる。</p>`,
  [['攻める場所を地図で見る',()=>opLook(t,f,q.at),'sub'],['一緒に攻める',()=>{snd.play('op');WU.answer(0,true);done();offer()},'red'],['断る',()=>{snd.play('refuse');WU.answer(0,false);done();offer()},'sub']])}
 /* 地域 */
-// シートの上のつまみ。押すか、上下に払うと、詳しい情報を開け閉めする
+// シートの上のつまみ。上下に動かすと高さが変わる。押すと、詳しい情報を開け閉めし、高さも中身に合わせた大きさへ戻す
 const grip=()=>`<button class="grip" data-a="grip" aria-label="詳しい情報を${fo.reg?'閉じる':'開く'}"></button>`;
 function region(i){const s=S(),r=s.R[i],o=r.o,mine=o===me(),w=WU.war(o,me()),gs=WU.seen(me(),i)?WU.genAt(i):[],src=mine?[]:[...WU.nb(i).filter(ours),...(w?WU.landSrc(me(),i):[])],y=sheet&&sheet.t==='region'&&sheet.i===i?$('#sheet').scrollTop:0;V.sel=i;V.src=V.tg=V.pk=V.to=V.at=V.sf=V.sp=null;V.sl=0;sheet={t:'region',i};const see=WU.seen(me(),i),q=mine?WU.quota(i):0,mv=canMove(i),guest=WU.guests(i).length;
  const why=w?(src.length?'':WU.coast(i)?'隣にも沿岸にも兵がいない':'隣に兵がなく、海もない'):WU.prepOf(me(),o)?`開戦まであと${WU.prepOf(me(),o).left}か月`:'交戦していない',G=gs.map(g=>mine?genRow(g):`<div class="row">${WU.face(g.c,g.x)}<span>${WU.gname(g)}<small>${trt(g)} ${lv(g)}</small><small>${psv.mini(g)}</small></span><span class="r">${w?'敵将':'将軍'}</span></div>`).join('');
@@ -1053,7 +1055,7 @@ async function pack(s){const b=new Uint8Array(await new Response(new Blob([s]).s
 async function unpack(c){const b=Uint8Array.from(atob(c.trim()),x=>x.charCodeAt(0));return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text()}
 const A={fgo:v=>{const f=S().mv[+v];if(!f)return;shut();fleetUI(f)},smv:v=>{const f=S().mv[+v];if(f)seaUI(f)},scancel:()=>{const f=sheet.f;$('#hint').hidden=true;fleetUI(f)},sok:seaOk,sgo:seaSend,sback:()=>{const{from,to}=sheet;if(typeof from==='number'){sheet.i=from;moveUI();if(moveFrom<0)return region(from);seaPick(to.q)}else{seaUI(from);seaTap(to.q?-1:to.j,to.q)}},
 sstop:v=>{const f=S().mv[+v],p=f&&WU.fleetAt(f);if(p)seaDone(WU.seaGo(f,{q:p},f.m),'海の上で止まった')},fleet:v=>{const f=S().mv[+v];if(f)fleetUI(f)},hopen:v=>{const f=S().mv[+v];if(f)huntOpen(f)},hback:()=>fleetUI(hf.f),hsel:v=>{hf.on.delete(+v)||hf.on.add(+v);huntUI()},hall:()=>{const H=WU.hunters(me(),hf.f),all=H.every(h=>hf.on.has(h.i));hf.on=new Set(all?[]:H.map(h=>h.i));huntUI()},hpd:(_,b)=>huntSet(hf.p+ +b.dataset.d),hq:(v,b)=>{hf.q[v]=pctBy(huntPct(v),+b.dataset.d);huntUI()},hunt:huntGo,toc:v=>{const el=$('#panel'),h=secs()[+v],t=$('#panel .toc');t.dataset.go=v;el.scrollTop=h.offsetTop-el.querySelector('.stop').offsetHeight-8},lf:v=>{P.lf=v;show('log')},tipx:()=>{tnow='';document.querySelectorAll('.tip').forEach(x=>x.remove())},zoom:v=>zoomBy(+v),home:()=>{const c=N().cap>=0?N().cap:WU.regs(me())[0];focus(c,WU.map.fit(c))},mode:()=>modes($('#modes').hidden),mset:v=>{V.mode=+v;label($('#modeb'),'layers',WU.map.MODES[V.mode]);modes(false);$('#modeb').focus({preventScroll:true});legend();WU.map.refresh()},
-open:v=>{if(panel===v&&!hist.length)return shut();keepY();hist=[];show(v);if(ys[v]&&v!=='nation'&&v!=='skill'&&v!=='log'){$('#panel').scrollTop=ys[v];spy()}},pback,sec:v=>nav(v==='coal'?'coal0':v),fxq:v=>{uiSet({fx:v});show('set',1)},fxs:v=>{uiSet({[v]:ui[v]===0?1:0});show('set',1)},uiset:v=>{uiSet({[v]:ui[v]?0:1,...(v==='on'&&!ui.on?{t:{}}:{})});show('set',1)},gf:v=>{P.gf=v;show('gen')},grip:()=>{const d=$('#sheet [data-f=reg]');if(d)d.open=!d.open},devo:devUI,apd:(v,b)=>apSet(pctBy(atk.p,+b.dataset.d)),mvs:(v,b)=>moveSet(+v,+b.dataset.d),shut,end:()=>{const J=S().jo.filter(o=>WU.opNow(o.i));if(J.length)return modal(`<h2>共同作戦の月</h2><p>今月は、${J.map(o=>`${Object.keys(o.z).map(nm).join('・')}と${M[o.i].n}`).join('、')}を攻める約束の月。攻めずに月を進めると、友好度が${-WU.OPBAD[1]}下がる。</p>`,[['攻める地域へ',()=>A.jump(J[0].i)],['このまま進める',A.end2,'sub']]);A.end2()},end2:()=>endTurn(),
+open:v=>{if(panel===v&&!hist.length)return shut();keepY();hist=[];show(v);if(ys[v]&&v!=='nation'&&v!=='skill'&&v!=='log'){$('#panel').scrollTop=ys[v];spy()}},pback,sec:v=>nav(v==='coal'?'coal0':v),fxq:v=>{uiSet({fx:v});show('set',1)},fxs:v=>{uiSet({[v]:ui[v]===0?1:0});show('set',1)},uiset:v=>{uiSet({[v]:ui[v]?0:1,...(v==='on'&&!ui.on?{t:{}}:{})});show('set',1)},gf:v=>{P.gf=v;show('gen')},grip:()=>{uiSet({sh:0});sizeS();const d=$('#sheet [data-f=reg]');if(d)d.open=!d.open},devo:devUI,apd:(v,b)=>apSet(pctBy(atk.p,+b.dataset.d)),mvs:(v,b)=>moveSet(+v,+b.dataset.d),shut,end:()=>{const J=S().jo.filter(o=>WU.opNow(o.i));if(J.length)return modal(`<h2>共同作戦の月</h2><p>今月は、${J.map(o=>`${Object.keys(o.z).map(nm).join('・')}と${M[o.i].n}`).join('、')}を攻める約束の月。攻めずに月を進めると、友好度が${-WU.OPBAD[1]}下がる。</p>`,[['攻める地域へ',()=>A.jump(J[0].i)],['このまま進める',A.end2,'sub']]);A.end2()},end2:()=>endTurn(),
 unsel,lookx:()=>look&&look(),back:()=>{atk=null;region(sheet.i)},op:()=>opUI(sheet.i),opgo:v=>{A.jump(v);opUI(+v)},cancel:()=>{const i=moveFrom;moveFrom=-1;genMv=0;$('#hint').hidden=true;region(i)},quell:()=>{const i=sheet.i,m=WU.quell(me(),i);if(m){snd.play('march');toast(`${fmt(m)}人が鎮圧に向かった`)}done();region(i)},draft:draftUI,mv:()=>moveUI(),mvq:moveQty,mvl:()=>strikeNow(sheet.tgt,[sheet.i]),mvb:()=>{const{at,tgt,p,gd,hand,view}=sheet;WU.map.go(...view);moveUI(tgt>=0?{at:[tgt],p,gd,hand}:{at,p,gd,hand})},mvp:(v,b)=>moveSet(+v,sheet.p[v]+ +b.dataset.d),mve:()=>{evenly(sheet,sheet.at,total(sheet)||80);sheet.hand=true;moveNum()},
 bld:bldUI,raise:v=>{if(WU.raise(me(),sheet.i,v)){snd.play('done');toast(`${BLD[v].n}が段階${WU.lvl(sheet.i,v)}になった`);done();bldUI()}},raze:v=>modal(`<h2>${BLD[v].n}を取り壊す</h2><p>使った資金は戻らない。</p>`,[['取り壊す',()=>{snd.play('build');WU.raze(me(),sheet.i,v);done();bldUI()},'red'],['やめる',null,'sub']]),
 fort:()=>{if(WU.fort(me(),sheet.i)){snd.play('arms');toast('砦を強化した');done();devUI()}},dev:k=>devGo(k,1),dev10:k=>devGo(k,DEVX),
@@ -1102,10 +1104,17 @@ const onTap=(i,f,p)=>{modes(false);if(sheet&&sheet.t==='smv')return seaTap(i,sea
  for(const k of['pointerup','pointercancel','contextmenu'])addEventListener(k,stop,true);
  // 押しつづけたあと、指を離したときの1回は数えない
  $('#app').addEventListener('click',e=>{if(ran&&e.isTrusted&&e.target.closest('.stp')){ran=false;e.stopPropagation()}},true)}
-// シートのつまみを払う。上で詳しく、下で小さく、もう一度下で閉じる
-{let y0=null;const s=$('#sheet');s.addEventListener('pointerdown',e=>{y0=e.target.closest('.grip')?e.clientY:null});
- addEventListener('pointercancel',()=>y0=null);addEventListener('pointerup',e=>{if(y0===null)return;const d=e.clientY-y0;y0=null;if(Math.abs(d)<24)return;const f=s.querySelector('[data-f=reg]');if(!f)return;swiped=true;setTimeout(()=>swiped=false,60);if(d<0)f.open=true;else if(f.open)f.open=false;else unsel()})}
-let swiped=false;$('#sheet').addEventListener('click',e=>{if(swiped&&e.target.closest('.grip'))e.stopPropagation()},true);
+// つまみか見出しを持って上下に動かすと、シートの高さが指についてくる。見出しより小さくなるまで下げて離すと閉じる
+let pull=null;
+{const s=$('#sheet'),room=()=>$('#nav').offsetTop-$('#top').offsetHeight,least=()=>s.querySelector('.head').offsetHeight+4;
+ s.addEventListener('pointerdown',e=>{if(!e.isPrimary)return;pull=null;if(e.button||wide()||!s.querySelector(':scope>.grip')||!e.target.closest('.grip,.head')||e.target.closest('button:not(.grip)'))return;pull={id:e.pointerId,y:e.clientY,h0:s.offsetHeight,h:0}});
+ addEventListener('pointermove',e=>{if(!pull||e.pointerId!==pull.id)return;const d=e.clientY-pull.y;if(!pull.h){if(Math.abs(d)<6)return;s.setPointerCapture(e.pointerId)}
+  pull.h=Math.max(24,Math.min(room()-48,pull.h0-d));sizeS(pull.h/room());
+  // 中身より大きくしたら、空いた所に詳しい情報を出す
+  const f=s.querySelector('[data-f=reg]');if(d<0&&f&&!f.open&&s.scrollHeight<=s.clientHeight)f.open=true});
+ const end=e=>{if(!pull||e.pointerId!==pull.id)return;const{h}=pull;pull=null;if(!h)return;swiped=true;setTimeout(()=>swiped=false,60);if(e.type==='pointerup'){if(h<least()-30)unsel();else uiSet({sh:Math.max(h,least())/room()})}sizeS();if(sheet)keepSel()};
+ addEventListener('pointerup',end);addEventListener('pointercancel',end)}
+let swiped=false;$('#sheet').addEventListener('click',e=>{if(swiped)e.stopPropagation()},true);
 // Escape は、開いている一番上のものを閉じる
 $('#app').addEventListener('keydown',e=>{if(e.key!=='Escape'||busy||!$('#modal').hidden||!$('#battle').hidden||!$('#title').hidden||!$('#modes').hidden)return;if(look)return look();if(panel){const t=tabOf();shut();const b=$(`#nav [data-v=${t}]`);if(b)b.focus({preventScroll:true})}else if(moveFrom>=0||sheet){if(moveFrom>=0&&sheet)A.cancel();else if(sheet&&sheet.t==='smv')A.scancel();else unsel();$('#map').focus({preventScroll:true})}});
 // 地図をキーで動かす。矢印で移動、+ と − で拡大と縮小、Enter で真ん中の印の地域を選ぶ
@@ -1113,7 +1122,8 @@ $('#app').addEventListener('keydown',e=>{if(e.key!=='Escape'||busy||!$('#modal')
  m.addEventListener('keydown',e=>{const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key],k={'+':1.6,';':1.6,'=':1.6,'-':.625}[e.key];if(d)WU.map.go(V.x+d[0]*90/V.z,V.y+d[1]*90/V.z);else if(k)zoomBy(k);else if(e.key==='Enter'||e.key===' '){aim();WU.onTap(WU.map.at(...V.cr),null,WU.map.sea(...V.cr))}else return;e.preventDefault();aim()});
  m.addEventListener('focus',()=>{if(m.matches(':focus-visible'))aim()});m.addEventListener('blur',()=>{V.cr=null;WU.map.req()})}
 // シートが伸びて、選んだ地域が下に隠れたら、見える所へ地図を動かす。自分で地図を遠くへ動かしたときは、何もしない
-if(G.ResizeObserver)new ResizeObserver(()=>{if(!sheet||panel||moveFrom>=0||!['region','draft','dev','dis','bld'].includes(sheet.t)||V.sel<0)return;const p=WU.map.toScreen(V.sel),c=$('#map'),h=hole();if(p[0]>0&&p[0]<c.clientWidth&&p[1]>0&&p[1]<c.clientHeight&&(p[1]>h.y1-30||wide()&&p[0]>h.x1-20))reveal(p,M[V.sel].x,M[V.sel].y)}).observe($('#sheet'));
+const keepSel=()=>{if(pull||!sheet||panel||moveFrom>=0||!['region','draft','dev','dis','bld'].includes(sheet.t)||V.sel<0)return;const p=WU.map.toScreen(V.sel),c=$('#map'),h=hole();if(p[0]>0&&p[0]<c.clientWidth&&p[1]>0&&p[1]<c.clientHeight&&(p[1]>h.y1-30||wide()&&p[0]>h.x1-20))reveal(p,M[V.sel].x,M[V.sel].y)};
+if(G.ResizeObserver)new ResizeObserver(keepSel).observe($('#sheet'));
 // 地図の札が、道具のボタンの下に隠れないようにする
 const uiRects=()=>{V.fr=[wide()?$('#nav').offsetWidth:0,$('#top').offsetHeight];V.ui=[$('#tools'),$('#legend')].filter(e=>!e.hidden&&e.offsetWidth).map(e=>[e.offsetLeft-3,e.offsetTop-3,e.offsetLeft+e.offsetWidth+3,e.offsetTop+e.offsetHeight+3])};
 addEventListener('resize',()=>{uiRects();if(S()&&$('#title').hidden)top()});uiRects();
