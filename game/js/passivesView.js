@@ -8,6 +8,8 @@ const badge=r=>`<i class="pr ${r}">${r}</i>`,bn=id=>`${badge(BY[id].rarity)}<str
 const count=g=>`${PS.own(g).length}/${CFG.max}`;
 // 一覧用の小さな表示。[R][空][空] 1/3
 const mini=g=>`<span class="pmi" role="img" aria-label="パッシブスキル ${PS.own(g).length}個${PS.own(g).length?'。'+PS.own(g).map(id=>BY[id].name+' '+BY[id].rarity).join('、'):''}">${Array.from({length:CFG.max},(_,i)=>g.pa&&g.pa[i]?badge(BY[g.pa[i]].rarity):'<i class="pr nil">空</i>').join('')} ${count(g)}</span>`;
+// 持っているスキルを、レア度の高い順に名前で並べる
+const names=g=>PS.own(g).filter(id=>BY[id]).sort((a,b)=>PS.rank(b)-PS.rank(a)).map(id=>`<small>${badge(BY[id].rarity)} ${BY[id].name}</small>`).join('');
 const tnX=g=>g.tn?`修行中 残り${PS.left(g)}か月`:'';
 // 1つのスキルのくわしい表示。b:右上のボタン
 const card=(id,b='',foot='')=>{const p=BY[id];return`<div class="psk ${p.rarity}"><div class="pskh"><span>${bn(id)}<small>${RNAME[p.rarity]}・${CAT[p.category]}</small></span>${b}</div><ul>${p.lines.map(x=>`<li>${x}</li>`).join('')}</ul><div class="lab">発動条件:${p.condition}</div>${foot}</div>`};
@@ -68,5 +70,5 @@ function fgen(){const x=foreign(C.P.fg);if(!x)return`<div class="head">${C.bk('p
  return`<div class="head">${C.bk('pback')}<div><h2>${WU.gname(g)}</h2><p>${WU.nm(n)}の将軍・${T.e}</p></div>${C.close('shut')}</div><div class="idc">${WU.face(g.c,g.x)}<div><div class="kv"><span>階級</span><span>第${g.lv}段階 ${C.lv(g)}</span></div><div class="kv"><span>戦歴</span><b>${g.w}勝${g.b-g.w}敗</b></div><div class="kv"><span>特性</span><span>${C.trt(g)}</span></div></div></div><p class="lab">${T.d}。必殺技は${WU.TAC[WU.spOf(g)].sp}。</p>${readOnly(g)}`}
 function init(ctx){C=ctx;C.P.pdex=dex;C.P.fgen=fgen;const el=document.querySelector('#panel');el.addEventListener('input',e=>{if(e.target.id==='pdq'){px.q=e.target.value.trim();list()}});el.addEventListener('change',e=>{if(e.target.id==='pdc'){px.c=e.target.value;list()}});
  return{tn:trainUI,tnx:abortUI,pdel:delUI,ppk:v=>{const[a,k]=String(v).split('|');pickUI(a,k)},pdex:()=>C.nav('pdex'),pdf:(v,b)=>{const[k,x]=v.split('|');px[k]=x;b.parentNode.querySelectorAll('button').forEach(q=>{const on=q===b;q.classList.toggle('on',on);q.setAttribute('aria-pressed',on)});list()},fgen:v=>C.navTo('fg',v,'fgen')}}
-WU.psv={init,badge,mini,tnX,card,section,readOnly,won,passUI,got,high,foreign,count,bar:p=>`<div class="bar"><i style="width:${Math.max(0,Math.min(100,p))}%"></i></div>`,reset:()=>{later.clear();played.clear();Object.assign(px,{r:'',c:'',g:'',q:''})}};
+WU.psv={init,badge,mini,names,tnX,card,section,readOnly,won,passUI,got,high,foreign,count,bar:p=>`<div class="bar"><i style="width:${Math.max(0,Math.min(100,p))}%"></i></div>`,reset:()=>{later.clear();played.clear();Object.assign(px,{r:'',c:'',g:'',q:''})}};
 })(globalThis);
