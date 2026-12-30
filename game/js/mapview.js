@@ -97,6 +97,8 @@ const sx=x=>turn(x-V.x)*V.z+W/2,sy=y=>(y-V.y)*V.z+H/2;
 // 指で動かして下絵の端が見えたら、指を離す前でも描き直す
 const bare=()=>P.size===1&&(Math.abs(turn(V.x-base.x))*V.z+W/2>base.w*V.z/base.z/2||Math.abs(V.y-base.y)*V.z+H/2>base.h*V.z/base.z/2);
 const title=document.getElementById('title');
+// 表紙を出しているあいだの空き時間に、地域の形を少しずつ作り、下絵を1回だけ描いておく。始めるを押したあとの最初の1枚を待たせないため
+let warmI=0;const warm=()=>{if(title.hidden||warmI<0)return;const t=performance.now();while(warmI<M.length&&performance.now()-t<8)cells[0](warmI++);if(warmI<M.length)return setTimeout(warm,16);warmI=-1;if(W&&!base){drawBase();dirty=true}};
 function draw(){raf=0;if(!W||!title.hidden)return; // 表紙に隠れているあいだは描かない
  if(!base||(dirty&&!moving)){scan();const s=look();if(base&&s&&s===base.sig&&near())dirty=false;else drawBase(false,s)}else if(bare()||held){scan();drawBase(true)}held=false;cx.setTransform(dp,0,0,dp,0,0);cx.fillStyle='#1b2a2d';cx.fillRect(0,0,W,H);const k=V.z/base.z;cx.drawImage(off,W/2+turn(base.x-V.x)*V.z-base.w*k/2,H/2+(base.y-V.y)*V.z-base.h*k/2,base.w*k,base.h*k);
  const S=WU.S;if(!S)return;
@@ -178,6 +180,7 @@ const req=()=>{if(!raf)raf=requestAnimationFrame(draw)};
 const refresh=()=>{dirty=true;req()};
 function lim(){V.z=Math.max(2.4,Math.min(260,V.z));V.x=turn(V.x);V.y=Math.max(-150,Math.min(62,V.y))}
 function size(){const r=cv.getBoundingClientRect();dp=Math.min(2.5,G.devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*dp;cv.height=H*dp;base=null;refresh()}
+setTimeout(warm,250);
 // 動きが止まったら、下絵をふつうの細かさで描き直す。指を置いているあいだは引っかかるので待ち、倍率が変わっていれば粗い下絵だけ作る
 const settle=()=>{clearTimeout(idle);idle=setTimeout(()=>{if(P.size){if(base&&V.z!==base.z){held=true;req()}return settle()}moving=false;dirty=true;req()},110)};
 let anim=0;function go(x,y,z,quick){cancelAnimationFrame(anim);z=z||V.z;const a={...V};x=a.x+turn(x-a.x);const t0=performance.now(),d=quick||matchMedia('(prefers-reduced-motion:reduce)').matches?0:380;moving=true;const f=t=>{const k=d?Math.min(1,(t-t0)/d):1,e=1-(1-k)**3;V.x=a.x+(x-a.x)*e;V.y=a.y+(y-a.y)*e;V.z=a.z*(z/a.z)**e;lim();req();if(k<1)anim=requestAnimationFrame(f);else settle()};f(performance.now())}
