@@ -111,14 +111,15 @@
 - 地域・開発・建物や、「国勢」「外交」などを開いたままターンを終えると、その画面のまま新しい月の内容に変わる
 
 ## 戦闘の表示
-攻撃すると、地形に合わせたドット絵の戦場で両軍が戦う様子が流れます。兵や車両は、実際の兵数と戦力の減り方に合わせて倒れます。
+攻撃すると、地形に合わせたドット絵の戦場で両軍が戦う様子が流れます。兵や車両は、実際の兵数と戦力の減り方に合わせて倒れます。兵は班ごとに走り、構えて撃ち、伏せ、よろめきます。倒れるのは、相手の弾や砲弾が届いてからです。戦車は止まるときに前へのめり、撃つと砲身が下がり、砲弾は飛んでから爆発し、煙と穴が残ります。
 - 必殺技は、将軍の名乗り(カットイン)のあと、実際の戦場の上で、電撃戦・集中砲火・包囲殲滅ごとに別の攻撃を見せる。大成功は名乗りも攻撃も大きくなり、両軍が使うと1つの画面でぶつかる
 - その戦いで実際に効いたパッシブスキルだけを、効く場面に合わせて見せる。レア度が高いほど大がかりで、SSRとURの30種類には専用の絵がある。効いたスキルは戦果報告書にもまとめる
 - 演出の豪華さ(豪華・標準・軽量・OFF)と、種類ごとの入り切り、画面の振動、閃光は、「国勢」の「設定・遊び方」で変えられる。端末で「視差効果を減らす」を選んでいれば、揺れ・閃光・拡大を止める
 
 ## 開発
-- 戦闘の絵:兵士・兵器・草木・爆発の点の並びは `game/js/sprites.js`、国や地形の色への塗り替えは `game/js/pixelart.js`、舞台と動きは `game/js/battlescene.js`、海面・海岸・船は `game/js/battlesea.js`。`sprites.js` は、背景がマゼンタの元の絵8枚から `node tools/buildsprites.js <元の絵のフォルダ>` で作る(`playwright` が必要)
+- 戦闘の絵:兵士・兵器・草木・爆発の点の並びは `game/js/sprites.js`、国や地形の色への塗り替えは `game/js/pixelart.js`、舞台と動きは `game/js/battlescene.js`、海面・海岸・船は `game/js/battlesea.js`。速さ・重さ・反動・爆発・揺れ・豪華さごとの粒の数は `game/js/battlemotion.js` の `CFG`、車体・砲塔・砲身の切り分けは同じファイルの `PART` で変えられる。動きのくじは戦いごとの種から作る専用の列で、同じ戦いは同じ動きになる。渡された兵力の割合より多く倒すことはなく、減った分だけ撃ち手と相手を決め、弾が届いたときに倒す。`sprites.js` は、背景がマゼンタの元の絵8枚から `node tools/buildsprites.js <元の絵のフォルダ>` で作る(`playwright` が必要)
 - 戦闘と習得の演出:設定・時間の管理・粒・絵の部品は `game/js/battlefx.js`、パッシブスキルは `passivefx.js`、必殺技と1つの戦いの進行は `specialfx.js`、習得は `learnfx.js`。どれも表示だけを受け持ち、効いたスキルは `engine.js` の `attack` が返す `fx`(`passives.js` の `fired`)から、大成功は同じ結果の `tac` から受け取る。演出のくじは専用の列で、ゲームの乱数は使わない。スキルの絵を変えるときは `passivefx.js` の表(N〜SR)か `U`(SSR・UR)を直す
+- 戦場の動きの確認:`node --test tools/battlemotion.test.js`(ばね・加速・乱数・粒・揺れの計算)と `node tools/battlemotion.browser.js [same|end|feet|bank|safe|game]`(同じ種で同じ動き、残る人数、足のすべり、停止と復帰、演出の有無で結果が同じか)
 - 海上の迎撃の戦闘シーンの確認:`node tools/seabattle.browser.js [画像の出力先か -] [scene|skip|game|fps]`。`tools/battlefx-test.html` の「海上の迎撃」でも再生できる
 - 演出の確認:`tools/battlefx-test.html` をブラウザで開くと、将軍・スキル・必殺技・地形などを選んで、本番と同じ演出を再生・停止・こま送りできる(セーブには触れない)。自動の確認は `node --test tools/battlefx.test.js`(渡す情報)と `node tools/battlefx.browser.js [画像の出力先]`(6種類の画面、全スキル、飛ばし、連続再生、コマ数)
 - スキル:名前・効果・費用・つながりは `game/js/data.js` の `SK`、計算は `game/js/engine.js` の「スキル」、画面は `game/js/ui.js` の `skill()`。合計の上限は `SKX`、効く条件は `engine.js` の `SIT`、コンピューターの国の選び方は `aiWant` と `pickRes`。設計の意図と90個の変更前後は `docs/skills/スキル再設計.md`。数値を変えたら `node tools/skillsim.js` で釣り合いを測り直す(1分ほど)
