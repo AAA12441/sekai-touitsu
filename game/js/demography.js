@@ -7,15 +7,17 @@
 const S=()=>WU.S,sum=a=>{let t=0;for(let j=0;j<a.length;j++)t+=a[j];return t},vec=()=>new Float64Array(AG),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 /* ---- 年齢ごとの値 ---- */
 // 平均寿命 e の生命表。m:1か月の死亡の強さ l:生まれた人のうち、その歳まで生きる割合。乳児の死亡、年齢によらない死亡、老化の3つを足した式で、平均寿命が合うように強さを決める
-const LT={};function lifeTable(e){const key=e.toFixed(1);if(LT[key])return LT[key];const at=k=>{const m=[],l=[1];let t=0;for(let x=0;x<=101;x++){const y=Math.min(.8,(x?.0012*Math.exp(-.35*x):.0035)*k**2.6+.00025*k**1.8+1.55e-5*k**.75*Math.exp(.1035*(x+.5)));m.push(y/12);l.push(l[x]*Math.exp(-y));t+=(l[x]+l[x+1])/2}return{m,l,t}};
- let lo=.02,hi=30;for(let i=0;i<50;i++){const k=Math.sqrt(lo*hi);if(at(k).t>e)lo=k;else hi=k}return LT[key]=at(Math.sqrt(lo*hi))}
+// k によらない分は先に計算しておく(国ごとに50回ずつ試すので重い)。掛ける順番は変えない(端数まで同じにするため)
+const LT={},L0=Array.from({length:102},(_,x)=>x?.0012*Math.exp(-.35*x):.0035),L1=Array.from({length:102},(_,x)=>Math.exp(.1035*(x+.5)));
+function lifeTable(e){const key=e.toFixed(1);if(LT[key])return LT[key];const at=(k,m,l)=>{const a=k**2.6,b=.00025*k**1.8,c=1.55e-5*k**.75;let t=0,p=1;for(let x=0;x<=101;x++){const y=Math.min(.8,L0[x]*a+b+c*L1[x]),q=p*Math.exp(-y);if(m){m.push(y/12);l.push(q)}t+=(p+q)/2;p=q}return{m,l,t}};
+ let lo=.02,hi=30;for(let i=0;i<50;i++){const k=Math.sqrt(lo*hi);if(at(k).t>e)lo=k;else hi=k}return LT[key]=at(Math.sqrt(lo*hi),[],[1])}
 // 15〜49歳の女性の、年齢ごとの産みやすさ。合計が1
 const FERT=(()=>{const a=Array.from({length:102},(_,x)=>x<15||x>49?0:Math.exp(-(((x-28.5)/6.6)**2)/2)),t=sum(a);return a.map(x=>x/t)})();
 const band=x=>x<18?null:AGEB.reduce((p,b)=>b.from<=x?b:p,AGEB[0]),byAge=f=>Array.from({length:102},(_,x)=>f(x)),inAge=(k,x)=>x>=AGEL[k].lo&&x<=AGEL[k].hi;
 const EFF=byAge(x=>x<18?1:x>65?.6:band(x).eff);
 // 年齢ごとの値 V を、いまの月の並びに直す。key を渡すと覚えておく
-const frac=()=>(S().t%12)/12,VC=new Map();
-function at(key,V){const f=frac(),k=key+'|'+S().t%12;let a=VC.get(k);if(a)return a;a=vec();if(typeof V==='function')V=byAge(V);a[0]=V[0];for(let j=1;j<AG;j++)a[j]=(1-f)*V[j-1]+f*V[Math.min(101,j)];VC.set(k,a);return a}
+const frac=()=>(S().t%12)/12,VC=Array.from({length:12},()=>new Map());
+function at(key,V){const m=VC[S().t%12];let a=m.get(key);if(a)return a;const f=frac();a=vec();if(typeof V==='function')V=byAge(V);a[0]=V[0];for(let j=1;j<AG;j++)a[j]=(1-f)*V[j-1]+f*V[Math.min(101,j)];m.set(key,a);return a}
 const between=(lo,hi)=>at(`n${lo}-${hi}`,x=>x>=lo&&x<hi?1:0),inLaw=k=>at('w'+k,x=>inAge(k,x)?1:0),fitLaw=k=>at('f'+k,x=>inAge(k,x)?band(x).fit:0),pref=()=>at('p',x=>x<18?0:band(x).p),dot=(a,b,o=0)=>{let t=0;for(let j=0;j<AG;j++)t+=a[o+j]*b[j];return t};
 // 徴兵の記録がない兵(始めからいる兵、反乱軍)の年齢の散らばり。18〜34歳で、若いほど多い
 const YOUNG=()=>at('y',x=>x>=18&&x<35?1-(x-18)*.035:0);

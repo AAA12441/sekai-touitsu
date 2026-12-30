@@ -195,7 +195,8 @@ function photo(cv,a){const s=S(),n=a.n||me(),foe=a.foe,R=WU.regs(n),near=R.find(
 function halftone(t,cv,w,h){const d=Math.min(3,G.devicePixelRatio||1),W=Math.round(w*d),H=Math.round(h*d),x=cv.getContext('2d',{willReadFrequently:true});cv.width=W;cv.height=H;x.imageSmoothingEnabled=false;x.drawImage(t,0,0,W,H);const I=x.getImageData(0,0,W,H),D=I.data,hist=new Uint32Array(256),L=new Uint8Array(W*H);
  for(let k=0,j=0;j<L.length;k+=4,j++){L[j]=(D[k]*77+D[k+1]*150+D[k+2]*29)>>8;hist[L[j]]++}
  let lo=0,hi=255,q=0;while((q+=hist[lo])<L.length*.02)lo++;q=0;while((q+=hist[hi])<L.length*.03)hi--;const f=2*Math.PI/(2.7*d)*Math.SQRT1_2,cu=new Float32Array(W+H),cv2=new Float32Array(W+H);for(let k=0;k<W+H;k++){cu[k]=Math.cos(k*f);cv2[k]=Math.cos((k-H)*f)}
- for(let y=0,j=0,k=0;y<H;y++)for(let X=0;X<W;X++,j++,k+=4){const v=Math.pow(Math.max(0,Math.min(1,(L[j]-lo)/(hi-lo||1))),.8),e=.5+.24*(cu[X+y]+cv2[X-y+H]),dot=Math.max(0,Math.min(1,(v-e)*4+.5)),z=v*.42+dot*.58;D[k]=30+z*206;D[k+1]=28+z*204;D[k+2]=25+z*198}
+ const tone=Float64Array.from({length:256},(_,l)=>Math.pow(Math.max(0,Math.min(1,(l-lo)/(hi-lo||1))),.8));
+ for(let y=0,j=0,k=0;y<H;y++)for(let X=0;X<W;X++,j++,k+=4){const v=tone[L[j]],e=.5+.24*(cu[X+y]+cv2[X-y+H]),dot=Math.max(0,Math.min(1,(v-e)*4+.5)),z=v*.42+dot*.58;D[k]=30+z*206;D[k+1]=28+z*204;D[k+2]=25+z*198}
  x.putImageData(I,0,0)}
 Object.assign(N,{html,fit,book,draw,items});
 })(globalThis);

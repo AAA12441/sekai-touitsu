@@ -12,7 +12,7 @@ const cells=[thin,full].map(A=>{const c=[];return i=>c[i]||(c[i]=(()=>{const q=n
 // 一番大きい陸のかたまりの大きさ(文字を出すかの目安)
 const span=M.map(r=>Math.max(...r.r.map(g=>{const p=ringPts(g,thin);let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const[x,y]of p){a=Math.min(a,x);b=Math.max(b,x);c=Math.min(c,y);d=Math.max(d,y)}return Math.sqrt((b-a)*(d-c))})));
 const lakes=D.lakes.map(poly),decor=D.decor.map(([i,L])=>[i,L.map(poly)]),dot=M.map((r,i)=>r.k===1),dotR=5;
-const V={x:10,y:-40,z:3,mode:0,sel:-1,tg:null,src:null,pk:null,to:null,fo:null,nx:null,at:null,sf:null,sp:null,sl:0,al:null,cr:null,ui:[],ready:false};let fl=[],W=0,H=0,dp=1,base=null,dirty=true,raf=0,idle=0,moving=false;
+const V={x:10,y:-40,z:3,mode:0,sel:-1,tg:null,src:null,pk:null,to:null,fo:null,nx:null,at:null,sf:null,sp:null,sl:0,al:null,cr:null,ui:[],ready:false};let fl=[],W=0,H=0,dp=1,base=null,dirty=true,raf=0,idle=0,moving=false,held=false;
 // 地図は360度で一周する。turn:横の差を、近いほうの向き(-180〜180)に直す
 const turn=d=>d-Math.round(d/360)*360,xl=Math.min(...abox.map(b=>b[0])),xr=Math.max(...abox.map(b=>b[2]));
 const MODES=['国別','友好','人口','視界','陣営','大戦','政治体制','国家方針'],SCOL=['#b03a2a','#2f6ea8'],BCOL=['#3f6f9b','#a8442e','#5d8442','#7d5a94','#c08a2e']; // BCOL:陣営の色 SCOL:大戦の枢軸国と同盟国の色
@@ -71,7 +71,11 @@ function seaGrid(c,z,vx){const g=gridNow(z),px=1/z,x0=Math.max(-180,Math.floor(v
  c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';c.strokeStyle='#142425';c.lineJoin='round';
  for(const[x,y,k]of txt){c.save();c.translate(x,y);c.scale(px,px);c.font='600 14px Oswald,"Zen Kaku Gothic New",sans-serif';const s=k+'ターン';c.lineWidth=3;c.strokeText(s,0,1);c.fillText(s,0,1);c.restore()}}
 const shape=i=>{if(dot[i]&&span[i]*V.z<14){const q=new Path2D();q.arc(M[i].x,M[i].y,dotR/V.z,0,7);return q}return cells[V.z>=9?1:0](i)};
-function drawBase(){sm=WU.S&&V.mode===5?WU.sideMap():null;const w=W*1.5,h=H*1.5;off.width=w*dp;off.height=h*dp;base={x:V.x,y:V.y,z:V.z,w,h};const c=ox,z=V.z;fl=WU.S?WU.fleets(WU.S.me):[];c.setTransform(dp,0,0,dp,0,0);const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#1e2f31');g.addColorStop(1,'#182629');c.fillStyle=g;c.fillRect(0,0,w,h);
+// 下絵に出るもの(地域の色と持ち主・交戦相手・船団・見える海)をまとめた文字列。前と同じなら描き直さない。行き先を選んでいるあいだは null(いつも描く)
+function look(){const S=WU.S;if(!S||V.tg||V.to||V.sp||V.sf)return null;const a=[V.mode,S.me],N=new Set(),rb=rebOn();S.R.forEach((r,i)=>{N.add(r.o);a.push(color(i),r.rb&&rb?WU.rebG(i):r.o)});for(const n of N)if(WU.war(n,S.me))a.push(n);for(const{f,at}of fl)a.push(f.n,at);return a.join()+WU.seaEye(S.me).join('')}
+const scan=()=>{sm=WU.S&&V.mode===5?WU.sideMap():null;fl=WU.S?WU.fleets(WU.S.me):[]},near=()=>V.z===base.z&&Math.abs(turn(V.x-base.x))*V.z<W*.15&&Math.abs(V.y-base.y)*V.z<H*.15;
+// lite:指で動かしている途中の下絵。半分の細かさで、岸の浅瀬と地域ごとのふちを省く。指が止まったら、ふつうに描き直す
+function drawBase(lite,sig=null){const w=W*1.5,h=H*1.5,q=lite?dp/2:dp;off.width=w*q;off.height=h*q;base={x:V.x,y:V.y,z:V.z,w,h,sig};const c=ox,z=V.z;c.setTransform(q,0,0,q,0,0);const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#1e2f31');g.addColorStop(1,'#182629');c.fillStyle=g;c.fillRect(0,0,w,h);
  c.translate(w/2,h/2);c.scale(z,z);c.translate(-V.x,-V.y);c.lineJoin='round';const px=1/z,S=WU.S,A=z>=9?full:thin,cell=cells[z>=9?1:0];
  // 一周した先も見えるように、360度ずらした同じ地図を並べる
  for(const o of[-360,0,360]){const vx=[V.x-w/2/z-o,V.y-h/2/z,V.x+w/2/z-o,V.y+h/2/z];if(vx[2]<Math.min(xl,-180)||vx[0]>Math.max(xr,180))continue;c.save();c.translate(o,0);const inv=b=>b[0]<vx[2]&&b[2]>vx[0]&&b[1]<vx[3]&&b[3]>vx[1];
@@ -80,19 +84,21 @@ function drawBase(){sm=WU.S&&V.mode===5?WU.sideMap():null;const w=W*1.5,h=H*1.5;
  D.arcs.forEach(([a,b],k)=>{if(!inv(abox[k]))return;if(b<0)return put(coast,A[k]);const p=own(a),q=own(b);put(p===q?inner:S&&(p===S.me||q===S.me)?isFoe(p)||isFoe(q)?hos:mine:nat,A[k])});
  const st=(p,col,lw)=>{c.strokeStyle=col;c.lineWidth=lw*px;c.stroke(p)};
  // 岸に沿って、海図の浅瀬のように3段の線を重ねる
- for(const[k,l]of z>=9?[['#26393a',17],['#2f4545',10],['#3b5352',4.6]]:[['#26393a',8],['#324847',3.6]])st(coast,k,l);st(coast,'#0f1615',2.4);
+ if(!lite)for(const[k,l]of z>=9?[['#26393a',17],['#2f4545',10],['#3b5352',4.6]]:[['#26393a',8],['#324847',3.6]])st(coast,k,l);st(coast,'#0f1615',2.4);
  for(const[i,L]of decor){c.fillStyle=color(i);for(const p of L)c.fill(p)}
- M.forEach((r,i)=>{if(!inv(box[i]))return;const p=cell(i);c.fillStyle=color(i);c.fill(p);st(p,c.fillStyle,.7)});
+ M.forEach((r,i)=>{if(!inv(box[i]))return;const p=cell(i);c.fillStyle=color(i);c.fill(p);if(!lite)st(p,c.fillStyle,.7)});
  st(inner,z>=6?'#0f12104d':'#0f121026',z>=6?.8:.5);if(z>=6)st(nat,'#0f121038',6);st(nat,'#12150f',z>=6?2:1.1);if(z>=6)st(mine,'#12150f',4.4);st(mine,'#ece0b8',z>=6?2.2:1.7);st(hos,'#2a0b09',z>=6?5:3.4);st(hos,'#ff6a5c',z>=6?2.8:1.9); // 交戦中の国との境は赤
 
  c.fillStyle='#20302f';for(const l of lakes){c.fill(l);st(l,'#131812',.8)}st(coast,'#131812',z>=6?1.3:.8);
  if(z>=6)M.forEach((r,i)=>{if(!dot[i]||span[i]*z>14)return;c.beginPath();c.arc(r.x,r.y,dotR*px,0,7);c.fillStyle=color(i);c.fill();c.strokeStyle=S&&S.R[i].o===S.me?'#ece0b8':'#10140f';c.lineWidth=1.4*px;c.stroke()});
  // 移動先(選んだ所 pk は赤)。攻められる敵の地域 fo は、薄い赤で赤い枠。数が多いので、動かすたびに描かず下絵に入れる
- if(V.tg)for(const i of V.tg.keys()){const p=shape(i),foe=V.fo&&V.fo.has(i),on=V.pk&&V.pk.has(i);c.fillStyle=on?'#e2331dc0':foe?'#e2331d59':'#fff6';c.fill(p);if(!foe||on)st(p,'#fff',z>=6?2.4:1)}if(V.tg&&V.fo)for(const i of V.fo.keys())if(!V.pk||!V.pk.has(i))st(shape(i),'#ff8d78',z>=6?2:1);c.restore()}dirty=false}
+ if(V.tg)for(const i of V.tg.keys()){const p=shape(i),foe=V.fo&&V.fo.has(i),on=V.pk&&V.pk.has(i);c.fillStyle=on?'#e2331dc0':foe?'#e2331d59':'#fff6';c.fill(p);if(!foe||on)st(p,'#fff',z>=6?2.4:1)}if(V.tg&&V.fo)for(const i of V.fo.keys())if(!V.pk||!V.pk.has(i))st(shape(i),'#ff8d78',z>=6?2:1);c.restore()}dirty=!!lite}
 const sx=x=>turn(x-V.x)*V.z+W/2,sy=y=>(y-V.y)*V.z+H/2;
 // 指で動かして下絵の端が見えたら、指を離す前でも描き直す
 const bare=()=>P.size===1&&(Math.abs(turn(V.x-base.x))*V.z+W/2>base.w*V.z/base.z/2||Math.abs(V.y-base.y)*V.z+H/2>base.h*V.z/base.z/2);
-function draw(){raf=0;if(!W)return;if(!base||(dirty&&!moving)||bare())drawBase();cx.setTransform(dp,0,0,dp,0,0);cx.fillStyle='#1b2a2d';cx.fillRect(0,0,W,H);const k=V.z/base.z;cx.drawImage(off,W/2+turn(base.x-V.x)*V.z-base.w*k/2,H/2+(base.y-V.y)*V.z-base.h*k/2,base.w*k,base.h*k);
+const title=document.getElementById('title');
+function draw(){raf=0;if(!W||!title.hidden)return; // 表紙に隠れているあいだは描かない
+ if(!base||(dirty&&!moving)){scan();const s=look();if(base&&s&&s===base.sig&&near())dirty=false;else drawBase(false,s)}else if(bare()||held){scan();drawBase(true)}held=false;cx.setTransform(dp,0,0,dp,0,0);cx.fillStyle='#1b2a2d';cx.fillRect(0,0,W,H);const k=V.z/base.z;cx.drawImage(off,W/2+turn(base.x-V.x)*V.z-base.w*k/2,H/2+(base.y-V.y)*V.z-base.h*k/2,base.w*k,base.h*k);
  const S=WU.S;if(!S)return;
  // 攻める相手につける、四隅のかぎ
  const cross=i=>{const x=sx(M[i].x),y=sy(M[i].y),b=box[i],w=Math.min(90,Math.max(26,(b[2]-b[0])*V.z/2+8)),h=Math.min(90,Math.max(26,(b[3]-b[1])*V.z/2+8)),l=11;for(const[c,k]of[['#0b141a',6],['#f0573f',3]]){cx.strokeStyle=c;cx.lineWidth=k;cx.lineCap='square';cx.lineJoin='miter';cx.beginPath();for(const u of[-1,1])for(const v of[-1,1]){cx.moveTo(x+u*w,y+v*(h-l));cx.lineTo(x+u*w,y+v*h);cx.lineTo(x+u*(w-l),y+v*h)}cx.stroke()}};
@@ -172,7 +178,8 @@ const req=()=>{if(!raf)raf=requestAnimationFrame(draw)};
 const refresh=()=>{dirty=true;req()};
 function lim(){V.z=Math.max(2.4,Math.min(260,V.z));V.x=turn(V.x);V.y=Math.max(-150,Math.min(62,V.y))}
 function size(){const r=cv.getBoundingClientRect();dp=Math.min(2.5,G.devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*dp;cv.height=H*dp;base=null;refresh()}
-const settle=()=>{clearTimeout(idle);idle=setTimeout(()=>{moving=false;dirty=true;req()},110)};
+// 動きが止まったら、下絵をふつうの細かさで描き直す。指を置いているあいだは引っかかるので待ち、倍率が変わっていれば粗い下絵だけ作る
+const settle=()=>{clearTimeout(idle);idle=setTimeout(()=>{if(P.size){if(base&&V.z!==base.z){held=true;req()}return settle()}moving=false;dirty=true;req()},110)};
 let anim=0;function go(x,y,z,quick){cancelAnimationFrame(anim);z=z||V.z;const a={...V};x=a.x+turn(x-a.x);const t0=performance.now(),d=quick||matchMedia('(prefers-reduced-motion:reduce)').matches?0:380;moving=true;const f=t=>{const k=d?Math.min(1,(t-t0)/d):1,e=1-(1-k)**3;V.x=a.x+(x-a.x)*e;V.y=a.y+(y-a.y)*e;V.z=a.z*(z/a.z)**e;lim();req();if(k<1)anim=requestAnimationFrame(f);else settle()};f(performance.now())}
 const inside=(p,x,y)=>{let r=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const[a,b]=p[i],[d,e]=p[j];if((b>y)!==(e>y)&&x<(d-a)*(y-b)/(e-b)+a)r=!r}return r};
 // 地図の座標 x,y が入っている地域
