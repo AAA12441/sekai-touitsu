@@ -63,6 +63,13 @@ const flat=(i,c)=>{const q=rgb(c);return recolor(i,()=>q)};
 const thin=(i,k)=>recolor(i,(r,g,b,x,y)=>bayer(x,y)<k?null:[r,g,b]);
 function recolor(i,f){const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const x=c.getContext('2d');x.drawImage(i,0,0);const m=x.getImageData(0,0,c.width,c.height),w=c.width;for(let k=0;k<m.data.length;k+=4)if(m.data[k+3]){const v=f(m.data[k],m.data[k+1],m.data[k+2],k/4%w,k/4/w|0);if(v){m.data[k]=v[0];m.data[k+1]=v[1];m.data[k+2]=v[2]}else m.data[k+3]=0}x.putImageData(m,0,0);return like(c,i)}
 
+// 左右を入れ替えた絵。基準点も合わせる
+const flip=i=>{const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const x=c.getContext('2d');x.translate(i.width,0);x.scale(-1,1);x.drawImage(i,0,0);like(c,i);c.ax=i.width/i.u-i.ax;return c};
+// 列の範囲 L=[[始め,終わり],…] を順につないだ絵。船体を短くしたり長くしたりする
+const cut=(i,L)=>{const c=document.createElement('canvas');c.width=L.reduce((a,[p,q])=>a+q-p,0);c.height=i.height;const x=c.getContext('2d');let X=0;for(const[p,q]of L){x.drawImage(i,p,0,q-p,i.height,X,0,q-p,i.height);X+=q-p}like(c,i);c.ax=c.width/2/i.u;return c};
+// 行 a〜b にある点を、k の色の帯に塗る。いちばん暗い点は、輪郭として残す
+const band=(i,a,b,k)=>{const q=rgb(k);return recolor(i,(r,g,l,x,y)=>y<a||y>=b||lum([r,g,l])<.09?[r,g,l]:q.map(v=>v*(y===a?1.12:.9)))};
+
 /* ---- 煙 ---- */
 const FIRE=['#fffbe0','#ffe37a','#ffb13c','#f0701f','#b8371d','#6a2322'],SMK=['#2a262d','#433c42','#645a5c','#8a7e7a','#b3a79d'];
 function puff(R,s,k,n=7){const q=seeded(s*17+3),S=Math.ceil(R*2.6),b=Array.from({length:9},(_,i)=>{const a=i*2.4+q(),d=Math.sqrt((i+.3)/9)*R*.62;return[Math.cos(a)*d,Math.sin(a)*d*.85,R*(.36+q()*.24)]});return Array.from({length:n},(_,f)=>{const t=f/(n-1),z=.45+.55*Math.sqrt(t),p=new Px(S,S);for(const[l,o,m]of[[1,0,0],[.74,-.2,1],[.42,-.36,2]])for(const[x,y,r]of b)p.disc(S/2+x*z+o*r,S/2+y*z+o*r,r*z*l,k[m]);if(t>.3)for(let y=0;y<S;y++)for(let x=0;x<S;x++)if(bayer(x,y)<(t-.3)*1.350)p.d[y*S+x]=null;return p.img()})}
@@ -71,5 +78,5 @@ const dust=(R,s,k)=>puff(R*2,s,k).map(i=>(i.u=2,i));
 // ちぎれた黒煙が広がって消えるまで
 const wisp=n=>{const i=sprite(n),z=k=>{const c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);const x=c.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(i,0,0,c.width,c.height);c.u=2;return c};return[z(.45),z(.7),i,i,thin(i,.3),thin(i,.55),thin(i,.8)].map(c=>{c.ax=c.width/4;c.ay=c.height/4;return c})};
 
-WU.px={Px,sprite,frames,soldier,vehicle,plane,dust,wisp,thin,flat,ramp,mix,rgb,hex,fbm,noise,hash,seeded,bayer,clamp,smooth,tier,INK,FIRE,SMK};
+WU.px={char,flip,cut,band,Px,sprite,frames,soldier,vehicle,plane,dust,wisp,thin,flat,ramp,mix,rgb,hex,fbm,noise,hash,seeded,bayer,clamp,smooth,tier,INK,FIRE,SMK};
 })(globalThis);
