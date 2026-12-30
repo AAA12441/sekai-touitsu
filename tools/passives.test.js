@@ -70,8 +70,8 @@ test('枠がいっぱいのとき:勝手に上書きせず、選ぶまで効か�
 test('150種類すべてを、戦いからも修行からも引ける',()=>{ng();const g=mine()[0],by=new Set();for(let k=0;k<60000&&by.size<150;k++)by.add(P.draw(g));A.equal(by.size,150)});
 test('確率:10万回の抽選で、レア度の割合が決めた値に近い。候補のないレア度は除いて割り直す',()=>{ng();const g=mine()[0],N=1e5,c={};for(let k=0;k<N;k++){const r=BY[P.draw(g)].rarity;c[r]=(c[r]||0)+1}for(const r of RAR)near(c[r]/N,CFG.rate[r],4*Math.sqrt(CFG.rate[r]*(1-CFG.rate[r])/N),r);
  const own=G(LIST.filter(p=>p.rarity!=='UR'&&p.rarity!=='SR').map(p=>p.id));let u=0;for(let k=0;k<2e4;k++)if(BY[P.draw(own)].rarity==='UR')u++;near(u/2e4,.01/.15,.012);A.equal(P.draw(G(LIST.map(p=>p.id))),null)});
-test('戦いでの習得確率:勝ち負け・戦力の差・敵将の有無・攻めと守りに関わらず、10%で同じ',()=>{A.equal(CFG.learn,.1);A.equal(CFG.win,undefined);
- const b=front(1),g=mine().find(q=>q.id===b.g.id);let n=0;const N=8000;for(let k=0;k<N;k++){g.pa=[];g.pq=[];if(P.battle('GER',g))n++}near(n/N,.1,.015);
+test('戦いでの習得確率:勝ち負け・戦力の差・敵将の有無・攻めと守りに関わらず、30%で同じ',()=>{A.equal(CFG.learn,.3);A.equal(CFG.win,undefined);
+ const b=front(1),g=mine().find(q=>q.id===b.g.id);let n=0;const N=8000;for(let k=0;k<N;k++){g.pa=[];g.pq=[];if(P.battle('GER',g))n++}near(n/N,.3,.02);
  // 抽選は勝ち負けや戦力を受け取らない。必ず当たるようにすると、強い側も弱い側も、勝っても負けても習得する
  A.equal(P.battle.length,2);const c={win:0,lose:0};odds(1,()=>{let s=0;for(const[a,d]of[[9e4,2e4],[2e4,9e4]])for(let k=0;k<6;k++){const b=front(++s,a,d),r=hit(b);for(const[w,g,x]of[[r.win,b.g,r.gen.a],[!r.win,b.h,r.gen.d]])if(x.st!=='dead'&&x.st!=='caught'){A.equal(g.pa.length,1);c[w?'win':'lose']++}}});A.ok(c.win>5&&c.lose>5,JSON.stringify(c))});
 test('戦いでの習得:両軍の将軍が1回ずつ引く。率いなかった将軍・守る兵のいない進駐・戦死や捕虜では引かない。同じ戦いを読みこみ直しても結果は同じ',()=>{odds(1,()=>{let b=front(7);const others=()=>[...W.gens('GER'),...W.gens('POL')].filter(g=>g.id!==b.g.id&&g.id!==b.h.id);const snap=JSON.stringify(W.S);let r=hit(b);const alive=x=>x.st!=='dead'&&x.st!=='caught';if(alive(r.gen.a)){A.equal(b.g.pa.length,1);A.ok(r.gen.a.pv&&r.gen.a.pv.id===b.g.pa[0])}if(alive(r.gen.d))A.equal(b.h.pa.length,1);for(const g of others())A.equal(g.pa.length,0);A.equal(r.gen.d.pv,undefined,'敵将の習得は報告に出さない');

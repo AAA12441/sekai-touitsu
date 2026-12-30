@@ -5,7 +5,7 @@
 const CFG={
  max:3, // 1人が持てる数
  rate:{N:.5,R:.3,SR:.14,SSR:.05,UR:.01}, // レア度ごとの排出確率。戦いと修行で共通
- learn:.1, // 戦いのあと、率いた将軍が習得する確率。勝ち負け・戦力の差・敵将の有無・攻めか守りかに関わらず同じ
+ learn:.3, // 戦いのあと、率いた将軍が習得する確率。勝ち負け・戦力の差・敵将の有無・攻めか守りかに関わらず同じ
  months:6, // 修行の月数
  // 修行の費用=base×(国力÷ref)^pow。ref と base は、ゲーム開始時の中ほどの国の国力と、その国の収入の約3か月分
  // lo・hi:費用が、国の1か月の基本の収入の何倍から何倍までに収まるか。軍だけが大きい貧しい国でも払え、豊かな国でも負担になる min・max:費用そのものの下限と上限
@@ -236,7 +236,7 @@ function put(n,g,id){if(!BY[id]||own(g).includes(id)||full(g))return false;(g.pa
 // g.pq=[{p:スキル,k:順番,t:月,by}]。選ぶまでは効かない
 function learn(n,g,id,by){if(!id||own(g).includes(id))return null;const S=WU.S,me=n===S.me,k=++S.pv.k;
  if(put(n,g,id)){if(me){S.pv.nw.push({g:g.id,p:id,k,by,t:S.t});WU.log(`将軍${WU.gname(g)}が${by==='t'?'修行を終え、':'戦いの中で'}パッシブスキル${tagX(id)}を習得した`,1,[n])}return{id,k}}
- if(me){(g.pq=g.pq||[]).push({p:id,k,t:S.t,by});WU.log(`将軍${WU.gname(g)}が${by==='t'?'修行を終え、':'戦いの中で'}パッシブスキル${tagX(id)}をつかみかけている。枠がいっぱいなので、入れ替えるかを選べる`,1,[n]);return{id,k,full:1}}
+ if(me){(g.pq=g.pq||[]).push({p:id,k,t:S.t,by});WU.log(`将軍${WU.gname(g)}が${by==='t'?'修行を終え、':'戦いの中で'}パッシブスキル${tagX(id)}をつかんだ。枠がいっぱいなので、どれかを忘れて覚えるか、あきらめるかを選べる`,1,[n]);return{id,k,full:1}}
  const w=worst(n,g);if(score(n,g,id)>w[1]*CFG.ai.edge){forget(n,g.id,w[0]);put(n,g,id);return{id,k}}return null}
 // 忘れる。すぐに効かなくなり、枠が1つ空く
 function forget(n,gid,id){const g=find(n,gid);if(!g||!own(g).includes(id))return false;g.pa=g.pa.filter(x=>x!==id);if(n===WU.S.me)WU.log(`将軍${WU.gname(g)}がパッシブスキル${tagX(id)}を忘れた`,0,[n]);return true}
@@ -245,7 +245,7 @@ const pending=()=>WU.gens(WU.S.me).flatMap(g=>(g.pq||[]).map(q=>({g,...q}))).sor
 // 待っている習得 k を受ける。枠がいっぱいなら、drop を忘れて入れ替える
 function accept(gid,k,drop){const n=WU.S.me,g=find(n,gid),q=g&&(g.pq||[]).find(q=>q.k===k);if(!q||full(g)&&!own(g).includes(drop))return false;if(full(g))forget(n,gid,drop);
  g.pq=g.pq.filter(x=>x!==q);if(!put(n,g,q.p))return false;WU.log(`将軍${WU.gname(g)}がパッシブスキル${tagX(q.p)}を習得した`,1,[n]);return true}
-function decline(gid,k){const n=WU.S.me,g=find(n,gid),q=g&&(g.pq||[]).find(q=>q.k===k);if(!q)return false;g.pq=g.pq.filter(x=>x!==q);WU.log(`将軍${WU.gname(g)}は、パッシブスキル${tagX(q.p)}の習得を見送った`,0,[n]);return true}
+function decline(gid,k){const n=WU.S.me,g=find(n,gid),q=g&&(g.pq||[]).find(q=>q.k===k);if(!q)return false;g.pq=g.pq.filter(x=>x!==q);WU.log(`将軍${WU.gname(g)}は、パッシブスキル${tagX(q.p)}をあきらめた`,0,[n]);return true}
 const seenIt=k=>{const v=WU.S.pv;v.nw=v.nw.filter(q=>q.k!==k)};
 // 戦いが終わったあとの抽選。1回の戦いで、率いた将軍1人につき1回だけ。戦死した将軍、捕まった将軍、国がなくなった将軍は引かない
 const battle=(n,g)=>!g||g.tn||!WU.S.N[n].al||!WU.gens(n).includes(g)||rnd()>=CFG.learn?null:learn(n,g,draw(g),'b');
