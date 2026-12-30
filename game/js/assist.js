@@ -65,7 +65,7 @@ function closeTop(){const m=$('#modal');if(!m.hidden){tap([...m.querySelectorAll
 addEventListener('popstate',()=>{if(!X||!S()||!$('#title').hidden&&$('#modal').hidden)return;if($('#title').hidden&&X.busy()){mark1();return}
  if(!closeTop())X.modal('<h2>ゲームを中断する</h2><p>いまの状態は保存されている。タイトルの「続きから」で再開できる。</p>',[['続ける',null],['タイトルへ戻る',()=>X.A.quit(),'sub']]);mark1()});
 /* つなぎ */
-function init(x){X=x;$('#toast').onclick=e=>{if(!e.target.closest('button'))X.hold(0)};const A=X.A,after=(k,f)=>{const o=A[k];A[k]=(...a)=>{const r=o(...a);f(...a);return r}};
+function init(x){X=x;const A=X.A,after=(k,f)=>{const o=A[k];A[k]=(...a)=>{const r=o(...a);f(...a);return r}};
  for(const k of['dodraft','dodis','draftall','fort','raise','dev','dev10','learn','rsv'])undoable(k);
  undoable('domove',()=>{const q=X.sheet();return q&&q.at&&!(q.tgt>=0)&&q.at.every(j=>S().R[j].o===me())});
  for(const[k,d]of[['dodraft','men'],['draftall','men'],['dodis','men'],['dev','dev'],['dev10','dev'],['domove','mv'],['doatk','atk']])after(k,()=>did(d));after('act',v=>{if(v==='good')did('good')});

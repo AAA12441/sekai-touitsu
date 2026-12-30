@@ -3,7 +3,7 @@
 ## このゲームのために作ったもの
 | 素材 | 場所 | 作り方 |
 |---|---|---|
-| アイコン76個 | `game/js/icons.js`、`docs/design/icons.svg` | `tools/icons.txt` → `node tools/buildicons.js` |
+| アイコン78個 | `game/js/icons.js`、`docs/design/icons.svg` | `tools/icons.txt` → `node tools/buildicons.js` |
 | 題字「世界統一」 | `game/assets/title/logo.svg` | `node tools/buildlogo.js`。書体は使わず、線を座標で組んだ図形 |
 | 表紙の世界地図 | `game/assets/title/world.webp` | `node tools/buildtitle.js`。ゲームの地図データから描画 |
 | 表紙の兵器 | `game/assets/title/units.png` | 同上。ゲームのドット絵 `game/js/sprites.js` から描画 |
