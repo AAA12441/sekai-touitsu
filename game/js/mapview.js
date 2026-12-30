@@ -12,7 +12,7 @@ const cells=[thin,full].map(A=>{const c=[];return i=>c[i]||(c[i]=(()=>{const q=n
 // 一番大きい陸のかたまりの大きさ(文字を出すかの目安)
 const span=M.map(r=>Math.max(...r.r.map(g=>{const p=ringPts(g,thin);let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const[x,y]of p){a=Math.min(a,x);b=Math.max(b,x);c=Math.min(c,y);d=Math.max(d,y)}return Math.sqrt((b-a)*(d-c))})));
 const lakes=D.lakes.map(poly),decor=D.decor.map(([i,L])=>[i,L.map(poly)]),dot=M.map((r,i)=>r.k===1),dotR=5;
-const V={x:10,y:-40,z:3,mode:0,sel:-1,tg:null,src:null,pk:null,to:null,fo:null,nx:null,at:null,sf:null,sp:null,sl:0,cr:null,ui:[],ready:false};let fl=[],W=0,H=0,dp=1,base=null,dirty=true,raf=0,idle=0,moving=false;
+const V={x:10,y:-40,z:3,mode:0,sel:-1,tg:null,src:null,pk:null,to:null,fo:null,nx:null,at:null,sf:null,sp:null,sl:0,al:null,cr:null,ui:[],ready:false};let fl=[],W=0,H=0,dp=1,base=null,dirty=true,raf=0,idle=0,moving=false;
 // 地図は360度で一周する。turn:横の差を、近いほうの向き(-180〜180)に直す
 const turn=d=>d-Math.round(d/360)*360,xl=Math.min(...abox.map(b=>b[0])),xr=Math.max(...abox.map(b=>b[2]));
 const MODES=['国別','友好','人口','視界','陣営','大戦','政治体制','国家方針'],SCOL=['#b03a2a','#2f6ea8'],BCOL=['#3f6f9b','#a8442e','#5d8442','#7d5a94','#c08a2e']; // BCOL:陣営の色 SCOL:大戦の枢軸国と同盟国の色
@@ -101,7 +101,7 @@ function draw(){raf=0;if(!W)return;if(!base||(dirty&&!moving)||bare())drawBase()
  // 矢印。to:行き先が複数のとき。なければ、選んだ地域へ向かう
  const arrow=(x,y,u,v,col,lw=5)=>{const L=Math.hypot(u-x,v-y);if(L<16)return;const c=(u-x)/L,n=(v-y)/L,B=Math.min(26,L*.12),e=L-9,h=Math.min(20,L*.45),q=(d,w)=>{const k=d/L,m=4*k*(1-k)*B;return[x+c*d-n*(w-m),y+n*d+c*(w-m)]},up=[],lo=[];
   for(let j=0;j<=8;j++){const d=(e-h)*j/8,w=lw*(.35+.75*j/8);up.push(q(d,-w));lo.unshift(q(d,w))}cx.beginPath();[...up,q(e-h-4,-lw*2.5),q(e,0),q(e-h-4,lw*2.5),...lo].forEach((p,j)=>j?cx.lineTo(...p):cx.moveTo(...p));cx.closePath();cx.lineJoin='miter';cx.strokeStyle='#12150f';cx.lineWidth=3;cx.stroke();cx.fillStyle=col;cx.fill();cx.strokeStyle='#ece3cb99';cx.lineWidth=.8;cx.stroke()};
- if(V.src&&V.sel>=0)for(const[i,t]of V.src.flatMap(i=>(V.to||[V.sel]).map(t=>[i,t]))){const u=sx(M[t].x),v=sy(M[t].y),x=u+turn(M[i].x-M[t].x)*V.z,y=sy(M[i].y);arrow(x,y,u,v,V.to&&!WU.war(S.R[t].o,S.me)?'#7c9458':S.R[i].o===S.me||WU.troop(i,S.me).m?'#c2412c':'#4f7f9c')}
+ if(V.src&&V.sel>=0)for(const[i,t]of V.src.flatMap(i=>(V.to||[V.sel]).map(t=>[i,t]))){const u=sx(M[t].x),v=sy(M[t].y),x=u+turn(M[i].x-M[t].x)*V.z,y=sy(M[i].y);arrow(x,y,u,v,V.to&&!WU.war(S.R[t].o,S.me)?'#7c9458':!(V.al&&V.al.has(i))&&(S.R[i].o===S.me||WU.troop(i,S.me).m)?'#c2412c':'#4f7f9c')}
  if(V.to&&V.nx){const[i,t]=V.nx,u=sx(M[t].x),v=sy(M[t].y);cx.save();arrow(u+turn(M[i].x-M[t].x)*V.z,sy(M[i].y),u,v,'#d3b263',4);cx.restore()} // 進軍:手前の地域から、着いたあとに攻める地域へ
  if(V.at){const u=sx(V.at[0]),v=sy(V.at[1]);for(const i of V.src||[])arrow(u+turn(M[i].x-V.at[0])*V.z,sy(M[i].y),u,v,'#c2412c',3)} // 迎撃:出す地域から船団へ
  // 海の上の部隊の矢印。V.sf から、選んだ海のマス(V.sp)か地域へ
