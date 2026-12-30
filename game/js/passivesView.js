@@ -23,7 +23,7 @@ const section=g=>{const L=PS.own(g),Q=g.pq||[],c=PS.cost(me()),no=PS.trainNo(me(
 // 他国や捕虜の将軍。見るだけ
 const readOnly=g=>`<h3>パッシブスキル <small>${count(g)}</small></h3>${g.tn?`<p class="lab">${tnX(g)}</p>`:''}${PS.own(g).map(id=>card(id)).join('')}${Array.from({length:CFG.max-PS.own(g).length},()=>'<div class="psk none"><i class="pr nil">空</i>未習得</div>').join('')}`;
 /* ---- 戦果報告書 ---- v:{id,k,full} attack の結果の gen.a.pv */
-const won=(v,nm)=>{const p=BY[v.id];return`<div class="pnew ${p.rarity}"><div class="lab">${v.full?'新たなパッシブスキルをつかみかけている':'新たなパッシブスキルを習得!'}</div><div class="pskh"><span>${bn(v.id)}<small>将軍${nm}・${RNAME[p.rarity]}</small></span></div><ul>${p.lines.map(x=>`<li>${x}</li>`).join('')}</ul>${v.full?'<div class="lab">スキルの枠がいっぱい。</div>':''}</div>`};
+const won=(v,nm)=>{const p=BY[v.id];return`<div class="pnew ${p.rarity}"><div class="lab">${v.full?'新たなパッシブスキルをつかんだ':'新たなパッシブスキルを習得!'}</div><div class="pskh"><span>${bn(v.id)}<small>将軍${nm}・${RNAME[p.rarity]}</small></span></div><ul>${p.lines.map(x=>`<li>${x}</li>`).join('')}</ul>${v.full?'<div class="lab">枠がいっぱい。地図へ戻ると、どれかを忘れて覚えるか、あきらめるかを選べる。</div>':''}</div>`};
 /* ---- 動き ---- */
 let C=null;const later=new Set(),px={r:'',c:'',g:'',q:''};
 const pg=v=>{const[a,b]=String(v).split('|');return[WU.gens(me()).find(g=>g.id===+a),b]};
@@ -31,7 +31,7 @@ const again=()=>{C.done();if(C.panel()==='gone'||C.panel()==='gen')C.show(C.pane
 // 修行を始める前の確認
 function trainUI(id){const[g]=pg(id);if(!g)return;const c=PS.cost(me()),mo=WU.S.N[me()].mo,no=PS.trainNo(me(),g,c);if(no)return C.toast(`${no}なので、修行を始められない`);const kv=(a,b)=>`<div class="kv"><span>${a}</span><b>${b}</b></div>`;
  C.modal(`<h2>将軍${WU.gname(g)}を修行に出す</h2>${kv('費用',`資金${fmt(c)}`)}${kv('手持ちの資金',`${fmt(Math.floor(mo))} → ${fmt(Math.floor(mo-c))}`)}${kv('期間',`${CFG.months}か月`)}${kv('完了',ym(S().t+CFG.months))}
- <p>終わると、まだ持っていないパッシブスキルを必ず1つ習得する。${PS.full(g)?'枠が3つとも埋まっているので、終わったときに、入れ替えるか見送るかを選ぶ。':'どのスキルになるかは選べない。'}</p>${oddsX()}
+ <p>終わると、まだ持っていないパッシブスキルを必ず1つ習得する。${PS.full(g)?'枠が3つとも埋まっているので、終わったときに、どれかを忘れて覚えるか、あきらめるかを選ぶ。':'どのスキルになるかは選べない。'}</p>${oddsX()}
  <ul class="terms"><li>修行のあいだは、出撃・守りの指揮・移動・必殺技ができない</li><li>特性とパッシブスキルも、修行のあいだは効かない</li><li>途中でやめても、費用は戻らない</li></ul><p class="lab">費用は国力で決まり、国が強くなるほど高くなる。</p>`,
  [['修行を始める',()=>{if(!PS.train(me(),g.id,c))return C.toast('いまは始められない');C.snd('done');again();C.toast(`${WU.gname(g)}が修行を始めた。${ym(g.tn.e)}に終わる`)}],['キャンセル',null,'sub']])}
 function abortUI(id){const[g]=pg(id);if(!g||!g.tn)return;C.modal(`<h2>修行を中断する</h2><p>将軍${WU.gname(g)}の修行は、あと${PS.left(g)}か月で終わる。</p><p class="warn">中断すると、払った資金${fmt(g.tn.c)}は戻らず、スキルも習得できない。ここまでの進み具合も消える。</p>`,[['中断する',()=>{PS.abort(me(),g.id);C.snd('refuse');again();C.toast('修行を中断した')},'red'],['修行を続ける',null,'sub']])}
@@ -39,9 +39,9 @@ function delUI(v){const[g,id]=pg(v);if(!g||!PS.own(g).includes(id))return;C.moda
 // 習得するかを選ぶ。枠がいっぱいなら、どれと入れ替えるか。next:決めたあとに進む先
 function pickUI(gid,k,next){const[g]=pg(gid),q=g&&(g.pq||[]).find(q=>q.k===+k);if(!q)return next&&next();const full=PS.full(g),n=WU.gname(g),back=()=>pickUI(gid,k,next),fin=(x,s)=>{later.delete(q.k);C.snd(s);again();C.toast(x);next&&next()};
  const take=d=>{if(PS.accept(g.id,q.k,d))fin(`${n}が「${BY[q.p].name}」を習得した`,'general')};
- C.modal(`<h2>${full?'スキルを入れ替える':'スキルを習得する'}</h2><p>将軍${n}が、${q.by==='t'?'修行を終えて':'戦いの中で'}新しいパッシブスキルをつかんだ。${full?'選ぶまで、新しいスキルは効かない。':''}</p><div class="lab">新しいスキル</div>${card(q.p)}${full?'<h3>いま持っているスキル</h3>':''}`,
- [...(full?PS.own(g).map(id=>[`<span class="pskh"><span>${bn(id)}<small>${BY[id].lines.join('<br>')}</small><small>発動条件:${BY[id].condition}</small></span></span>`,()=>C.modal(`<h2>入れ替えを確かめる</h2><p>${name(id)}を忘れて、${name(q.p)}を習得する。忘れたスキルを、再び習得できる保証はない。</p>`,[['入れ替える',()=>take(id)],['戻る',back,'sub']]),'pickg psw']):[['習得する',()=>take()]]),
- ['新しいスキルを見送る',()=>C.modal(`<h2>習得を見送る</h2><p>${name(q.p)}は失われる。いま持っているスキルは変わらない。</p>`,[['見送る',()=>{PS.decline(g.id,q.k);fin(`「${BY[q.p].name}」の習得を見送った`,'refuse')},'red'],['戻る',back,'sub']]),'sub'],
+ C.modal(`<h2>${full?'どのスキルを忘れますか?':'スキルを習得する'}</h2><p>将軍${n}が、${q.by==='t'?'修行を終えて':'戦いの中で'}新しいパッシブスキルをつかんだ。${full?'選ぶまで、新しいスキルは効かない。':''}</p><div class="lab">新しいスキル</div>${card(q.p)}${full?'<h3>忘れるスキル</h3>':''}`,
+ [...(full?PS.own(g).map(id=>[`<span class="pskh"><span>${bn(id)}<small>${BY[id].lines.join('<br>')}</small><small>発動条件:${BY[id].condition}</small></span><i class="fgt">忘れて覚える</i></span>`,()=>C.modal(`<h2>入れ替えを確かめる</h2><p>${name(id)}を忘れて、${name(q.p)}を習得する。忘れたスキルを、再び習得できる保証はない。</p>`,[['忘れて覚える',()=>take(id)],['戻る',back,'sub']]),'pickg psw']):[['習得する',()=>take()]]),
+ ['新しいスキルをあきらめる',()=>C.modal(`<h2>新しいスキルをあきらめる</h2><p>${name(q.p)}は失われる。いま持っているスキルは変わらない。</p>`,[['あきらめる',()=>{PS.decline(g.id,q.k);fin(`「${BY[q.p].name}」をあきらめた`,'refuse')},'red'],['戻る',back,'sub']]),'sub'],
  ['あとで決める',()=>{later.add(q.k);next&&next()},'sub']])}
 // 高いレア度を習得したときの演出。いつでも閉じられる
 function showUI(q,next){const g=WU.gens(me()).find(g=>g.id===q.g),p=BY[q.p];C.snd('general');C.modal(`<div class="pshow ${p.rarity}"><div class="pray" aria-hidden="true"></div><div class="lab">${p.rarity==='UR'?'伝説に残る力が目覚めた':'並ぶ者のない力をつかんだ'}</div>${badge(p.rarity)}<h2>${p.name}</h2><p>${RNAME[p.rarity]}</p></div>${g?`<div class="gres">${WU.face(g.c,g.x,'s')}<span>将軍${WU.gname(g)}が、${q.by==='t'?'修行を終えて':'戦いの中で'}習得した(${count(g)})</span></div>`:''}<ul>${p.lines.map(x=>`<li>${x}</li>`).join('')}</ul><div class="lab">発動条件:${p.condition}</div>`,[['続ける',next]])}
