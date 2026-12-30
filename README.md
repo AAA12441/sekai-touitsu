@@ -101,7 +101,7 @@
 - 地図の色は、地図のボタンの一覧から、国別・友好・人口・視界・陣営・大戦・政治体制・国家方針を選ぶ。色の意味は左上に出る
 - 長い画面では、上の見出しを押すとその項目へ移る
 - 世界地図は、左右どちらへも止まらずに回せる
-- 地域を押すと、下のシートに要点と「徴兵・移動・開発」が出る。シートのつまみを上に払うか「くわしい情報」を押すと、残りの情報が開く。シートで隠れる地域は、地図が動いて見える所へ出る
+- 地域を押すと、下のシートに要点と「徴兵・移動・開発」が出る。シートの高さは、つまみか見出しを上下に動かして自由に変えられ、次に開いたときも同じ高さになる。いちばん下まで下げると閉じ、つまみを押すともとの大きさに戻る。「くわしい情報」を押すか、中身より大きく広げると、残りの情報が開く。シートで隠れる地域は、地図が動いて見える所へ出る
 - 徴兵・解散・移動・開発では、実行の前と後の値(兵士・資金・収入など)が並ぶ。人数は、割合のボタン、−と+(押しつづけると続けて動く)、つまみ、数字の入力のどれでも決められる
 - 「国勢」は、資金・収支・人口・兵士などの要点と、いま気をつけることを重い順に出す。注意は、押すと対処する画面へ移る。細かい内容は「経済・収支」「軍事・徴兵」「人口統計」「人的資源」「政策」「自動運営」「世界の警戒」「設定・遊び方」に分かれている
 - 「外交」では、すべての国から名前で探し、隣接・交戦・同盟・属国などで絞り込み、国力・軍事力・経済力・人口・友好度・名前で並べ替えられる。国の画面から戻っても、探した言葉と見ていた所が残る
@@ -132,7 +132,7 @@
 - 画面だけの設定(案内を出したか、毎月の報告を必ず開くか)は、保存データとは別に、端末の `sekai2027ui` に置く。保存データは、端末の IndexedDB(`sekai2027` の `save`)に置く。名前は1つ目が `sekai2027`、2つ目と3つ目が `sekai2027-2` と `sekai2027-3`。読み書きは `game/js/store.js` だけで行う。前の版が localStorage に置いた分は、開いたときに自動で移す。IndexedDB に書けない端末では、同じ名前で localStorage に書く
 - 新聞の声の足し方:`文|話す人|条件` を1行で書く。条件の印は `game/js/newschorus.js` の先頭に一覧がある。足したら `node --test tools/newsvoices.test.js`(文の重なり、1,000号を超えるシミュレーション、外交との矛盾、読み直し)、`node tools/newssim.js`(欄ごとの出かたの集計)、`node tools/news.browser.js 390x844`(`playwright` が必要。文字切れとページめくり)で調べる
 - セーブのテスト:`node tools/save.browser.js`(`playwright` が必要。iPhone の保存の上限をまねて、育ったセーブ3つの保存・引き継ぎ・読み直しを調べる)
-- テスト:計算は `node --test tools/test.js`、`node --test tools/skills.test.js`(スキル)、`node --test tools/passives.test.js`(将軍のパッシブスキル)、`node --test tools/politics.test.js`。画面は `node tools/uitest.js`(`playwright` が必要。11の画面サイズで、開始から徴兵・開発・移動・外交・攻撃・ターン終了・再開までを操作し、はみ出し・文字切れ・ボタンの大きさ・文字の濃さも調べる。`node tools/uitest.js 390x844` で1つだけ)。新聞の紙面は `node tools/newstest.js`
+- テスト:計算は `node --test tools/test.js`、`node --test tools/skills.test.js`(スキル)、`node --test tools/passives.test.js`(将軍のパッシブスキル)、`node --test tools/politics.test.js`。画面は `node tools/uitest.js`(`playwright` が必要。11の画面サイズで、開始から徴兵・開発・移動・外交・攻撃・ターン終了・再開までを操作し、はみ出し・文字切れ・ボタンの大きさ・文字の濃さも調べる。`node tools/uitest.js 390x844` で1つだけ)。地域のシートの高さは `node tools/sheet.browser.js`。新聞の紙面は `node tools/newstest.js`
 - 画面のデザイン:「押すものは金属、読むものは紙」を決まりにしている。考え方は [ART_DIRECTION](docs/design/ART_DIRECTION.md)、色・文字・部品は [DESIGN_SYSTEM](docs/design/DESIGN_SYSTEM.md)、画面を足すときの決まりは [UI_GUIDELINES](docs/design/UI_GUIDELINES.md)、素材の出どころは [ASSET_CREDITS](docs/design/ASSET_CREDITS.md)
 - 画面の色・文字の大きさ・余白は `game/css/style.css` の先頭の変数にまとめてある。緑=良い、赤=危険・損害・敵、黄=注意、青=選択・味方、金=大事な操作と資金。幅760px以上では、左に縦のメニュー、右に画面とシートを置く
 - 政治:国ごとの体制・政党・選挙の決まりと係数(`POLI`)は `game/js/politicsData.js`、実在の政党と議席は `game/js/partiesData.js`(1行が1つの国。書き方は先頭の説明)、ゲームの中で生まれる党の名前は `game/js/partyNames.js`(国の組ごとの表と、分裂・合併の決まり)、得票・ドント式・連立の計算は `game/js/election.js`、毎月の動き・選挙・政変・保存は `game/js/politics.js`、方針をコンピューターの国の判断につなぐ倍率は `game/js/politicsAI.js`、画面は `game/js/politicsView.js`。乱数は政治だけの列(`S.po.sd`)を使う。自国(`S.me`)には、どの倍率も1を返す。係数を変えたら `node --test tools/politics.test.js` と、`tools/polsim/` の自動進行(使い方は `run.js` の先頭)で前の版と比べる。`tools/polsim/effect.js` は、方針ごとの行動の差を測る

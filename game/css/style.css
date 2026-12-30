@@ -145,13 +145,15 @@ input[type=range]::-moz-range-thumb{width:26px;height:34px;border:0;border-radiu
 #sheet,#panel,#modal>div{background:var(--tx),var(--panel);color:var(--ink)}#panel[data-doc=plan],#panel[data-doc=plan] .stop{background-size:20px 20px}
 #sheet{position:absolute;inset:auto 0 calc(var(--navh) + var(--sb));max-height:62%;overflow-y:auto;overscroll-behavior:contain;padding:0 var(--pad);border:4px solid #2a302c;border-bottom-width:0;box-shadow:0 0 0 1px var(--k),0 -5px 12px #0008}#sheet:not(:has(.sbar))::after{content:"";display:block;height:14px}
 #panel .facts+h3{margin-top:14px}#sheet h3,#panel h3,#modal h3{font:400 18px/1.3 var(--ttl);border-bottom:2px solid var(--ink)}#sheet h3{margin:16px 0 4px;padding-bottom:3px}#sheet h3+p{margin-top:4px}
-/* つまみ。押すか上下に払うと、詳しい情報を開け閉めする */
+/* つまみ。見出しと同じく、上下に動かすとシートの高さが変わる(--sh)。押すと、詳しい情報を開け閉めする */
 .grip{display:block;width:100%;height:26px;min-height:0;padding:0;margin:0;touch-action:none}.grip::before{content:"";display:block;width:52px;height:6px;border:solid var(--edge);border-width:1px 0;margin:-4px auto 0}#sheet:has(>.grip) .grip{position:relative;z-index:3}
 /* 長い画面でも見える帯。上は題と要点(.stop)、下は操作台(.sbar) */
 #sheet>.head,.stop{position:sticky;top:0;z-index:2;background:var(--tx),var(--panel);margin:0 calc(var(--pad)*-1);padding:8px var(--pad)}#sheet>.grip+.head{margin-top:-18px}.stop>.head{margin-bottom:0}.stop,#sheet>.head{border-bottom:3px double var(--ink);margin-bottom:8px}
 .sbar{position:sticky;bottom:0;z-index:2;background:var(--tx),linear-gradient(#2e3530,#212623);background-color:#282e2a;color:var(--ink);margin:10px calc(var(--pad)*-1) 0;padding:0 var(--pad) 8px;border-top:2px solid var(--k);box-shadow:var(--hi)}
 .fk{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;white-space:nowrap}.fk b{font-size:17px}
 #sheet:has([data-f=reg][open]){max-height:78%}@media(max-height:700px){#sheet{max-height:72%}}
+@media(max-width:759.98px){#sheet:has(>.grip)>.head{touch-action:none}
+ #sheet.sz:has(>.grip){display:flex;flex-direction:column;max-height:none;height:calc((100% - var(--toph) - var(--st) - var(--navh) - var(--sb))*var(--sh))}#sheet.sz:has(>.grip)>*{flex-shrink:0}#sheet.sz>.grip+.head{z-index:3}#sheet.sz>.grip{z-index:4}#sheet.sz>.grip~.sbar{margin-top:auto}}
 #panel{position:absolute;inset:calc(var(--toph) + var(--st)) 0 calc(var(--navh) + var(--sb));overflow-y:auto;overscroll-behavior:contain;padding:0 var(--pad) 28px;border:4px solid #2a302c;border-block-width:0;box-shadow:inset 0 5px 6px -4px #0008;scroll-padding:130px 0 80px}
 #panel:has(.sbar){padding-bottom:0}#panel:has(>.sbar){display:flex;flex-direction:column}#panel>*{flex:none}#panel>.sbar{margin-top:auto}#panel .toc{margin-block:2px -5px!important}#panel h3{margin:24px 0 4px;padding-bottom:4px}h3 small{font:500 13px var(--body);color:var(--dim)}#panel h3 .gi{color:var(--gold)}
 #panel .toc{margin:4px calc(var(--pad)*-1) 0;padding:2px var(--pad);gap:2px}#panel .toc button{background:none;border:0;padding:0 9px;color:var(--dim)}#panel .toc .on{background:none;color:var(--ink);box-shadow:inset 0 -3px var(--plate)}#panel .toc .gi{display:none}
