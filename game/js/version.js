@@ -1,5 +1,5 @@
 // ゲームのバージョンと更新日。公開する変更のたびに、ここだけを書き換える
 (function(G){'use strict';const WU=G.WU=G.WU||{};
-WU.VERSION={n:'2.34.0',date:'2026-12-30'};
+WU.VERSION={n:'2.35.0',date:'2026-12-30'};
 WU.verText=()=>`バージョン ${WU.VERSION.n}(${WU.VERSION.date.split('-').map(Number).join('/')} 更新)`;
 })(globalThis);

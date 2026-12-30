@@ -1,0 +1,36 @@
+// 1回の通し遊び。使い方: node tools/play.browser.js [国の記号 相手の記号 画面の大きさ](Playwright と Chromium が要る)
+// 新しいゲーム→国選び→地域→徴兵→開発→建設→移動→外交→宣戦→攻撃→戦い→占領→月送り→数か月→保存→開き直し→戦争中のまま再開。全部、画面のボタンを指で押して進める
+const http=require('http'),fs=require('fs'),path=require('path'),{chromium}=require('playwright');
+const ROOT=path.join(__dirname,'..'),MIME={html:'text/html',css:'text/css',js:'text/javascript',svg:'image/svg+xml',png:'image/png',webp:'image/webp'},[ME='USA',FOE='MEX',SZ='390x844']=process.argv.slice(2),[W,H]=SZ.split('x').map(Number);
+const serve=()=>new Promise(r=>{const s=http.createServer((q,a)=>fs.readFile(path.join(ROOT,decodeURIComponent(q.url.split('?')[0])),(e,d)=>{a.writeHead(e?404:200,{'content-type':MIME[q.url.split('?')[0].split('.').pop()]||'application/octet-stream'});a.end(e?'':d)})).listen(0,'127.0.0.1',()=>r(s))});
+(async()=>{const sv=await serve(),b=await chromium.launch(),p=await(await b.newContext({viewport:{width:W,height:H},hasTouch:true,isMobile:W<900})).newPage(),errs=[];p.on('pageerror',e=>errs.push(e.message));p.setDefaultTimeout(15000);let taps=0,at='';
+ const ev=(f,a)=>p.evaluate(f,a),w=t=>p.waitForTimeout(t),hit=async l=>{taps++;await l.first().tap();await w(420)},q=(a,v)=>p.locator(`[data-a="${a}"]${v===undefined?'':`[data-v="${v}"]`}:visible`),tap=(a,v)=>hit(q(a,v)),need=(x,t)=>{if(!x)throw new Error(t)};
+ const step=async(n,f)=>{at=n;const t=taps;await f();need(!errs.length,'誤り '+errs[0]);console.log(`✓ ${n}(${taps-t}回)`)};
+ const mo=()=>ev(()=>WU.S.N[WU.S.me].mo),load=async()=>{await p.goto(`http://127.0.0.1:${sv.address().port}/game/index.html`);await p.waitForFunction(()=>window.WU&&document.querySelector('#title').innerHTML)};
+ // 開いている知らせを、ボタンを押して閉じる。戦いの場面はスキップする
+ const clear=async()=>{for(let k=0;k<40;k++){const s=await ev(()=>!document.querySelector('#battle').hidden?'b':!document.querySelector('#modal').hidden?'m':'');if(!s)return;const L=s==='b'?p.locator('#battle button:visible',{hasText:/スキップ|閉じる|続ける|地図/}):p.locator('#modal button:visible',{hasText:/^(閉じる|続ける|断る|やめる|あとで|今はしない|次へ|わかった)/});const l=await L.count()?L.last():p.locator((s==='b'?'#battle':'#modal')+' button:visible').last();await l.tap({timeout:3000}).catch(()=>{});await w(420)}throw new Error('知らせを閉じきれない')};
+ const month=async()=>{const t=await ev(()=>WU.S.t);await hit(p.locator('#end'));for(let k=0;k<200&&!await ev(t=>WU.S.t>t&&!document.querySelector('#end').disabled,t);k++){await w(250);if(await ev(()=>!document.querySelector('#modal').hidden||!document.querySelector('#battle').hidden))await clear()}need(await ev(t=>WU.S.t===t+1,t),'月が進まない');await w(400);await clear()};
+ const shut=async()=>{if(await ev(()=>!document.querySelector('#panel').hidden))await hit(p.locator('#panel [data-a=pclose]:visible,#panel [aria-label*="閉じる"]:visible'))},leave=async()=>{await shut();if(await ev(()=>!document.querySelector('#sheet').hidden))await hit(p.locator('#sheet [data-a=unsel]:visible'))};
+ const region=async i=>{await shut();await ev(i=>WU.map.focus(i),i);await w(520);const xy=await ev(i=>{const[x,y]=WU.map.toScreen(i),r=document.querySelector('#map').getBoundingClientRect();for(let d=0;d<90;d+=6)for(let a=0;a<6.3;a+=.7){const u=x+d*Math.cos(a),v=y+d*Math.sin(a);if(WU.map.at(u,v)===i&&document.elementFromPoint(u+r.x,v+r.y)?.id==='map')return[u+r.x,v+r.y]}},i);need(xy,'地域を押せる所がない');taps++;await p.touchscreen.tap(...xy);await w(600)};
+ try{
+  await load();
+  await step('国を選んで始める',async()=>{await ev(()=>{const f=WU.newGame;WU.newGame=(n,d)=>f(n,d,7)});if(!await q('pn',ME).count()){await p.fill('#natq',await ev(n=>WU.nm(n),ME));await w(300)}await tap('pn',ME);await tap('start');await w(900);need(await ev(n=>WU.S&&WU.S.me===n,ME),'選んだ国で始まらない');await ev(()=>{WU.S.N[WU.S.me].mo=5e4});/* 手順を確かめるため、資金だけは足す */await clear()});
+  const own=await ev(f=>{const S=WU.S,L=WU.regs(S.me);return L.filter(i=>WU.nb(i).some(j=>S.R[j].o===f)).sort((a,b)=>S.R[b].m-S.R[a].m)[0]??L[0]},FOE),foe=await ev(([i,f])=>WU.nb(i).filter(j=>WU.S.R[j].o===f).sort((a,b)=>WU.S.R[a].m-WU.S.R[b].m)[0],[own,FOE]);
+  await step('地域を選ぶ',async()=>{await region(own);need(await q('draft').count(),'地域の画面が開かない')});
+  await step('徴兵する',async()=>{const m=await ev(i=>WU.S.R[i].m,own);await tap('draft');await hit(p.locator('#sheet .sbar .btn:visible'));need(await ev(([i,m])=>WU.S.R[i].m>m,[own,m]),'兵が増えない')});
+  await step('開発する',async()=>{const a=await mo();if(!await q('devo').count())await region(own);await tap('devo');await hit(p.locator('#sheet .btn:visible',{hasText:/産業を開発/}));need(await mo()<a,'資金が減らない')});
+  await step('砦を建てる',async()=>{const f=await ev(i=>WU.S.R[i].f,own),l=p.locator('#sheet .btn:visible,#sheet .row:visible',{hasText:/砦/});need(await l.count(),'砦のボタンがない');await hit(l);need(await ev(([i,f])=>WU.S.R[i].f>f||WU.S.R[i].fb||WU.S.R[i].bl,[own,f])||await p.locator('#sheet',{hasText:/建設中|工事中/}).count(),'砦が建たない')});
+  await leave();
+  await step('兵を動かす',async()=>{const s=await ev(i=>WU.nb(i).filter(j=>WU.S.R[j].o===WU.S.me&&WU.S.R[j].m>200)[0],own),m=await ev(i=>WU.S.R[i].m,s);await region(s);await tap('mv');await region(own);await tap('mvq');await hit(p.locator('#sheet .sbar .btn:visible').last());need(await ev(([i,m])=>WU.S.R[i].m<m,[s,m]),'兵が動かない')});
+  await leave();
+  await step('外交で友好度を上げる',async()=>{await region(foe);await tap('nat',FOE);const r=await ev(f=>WU.rel(WU.S.me,f),FOE);await tap('act','good');if(await ev(()=>!document.querySelector('#modal').hidden))await hit(p.locator('#modal [data-m="0"]'));need(await ev(([f,r])=>WU.rel(WU.S.me,f)>r,[FOE,r]),'友好度が上がらない')});
+  await step('宣戦する(奇襲)',async()=>{await tap('act','war');await hit(p.locator('#modal .red'));if(!await ev(f=>WU.war(WU.S.me,f),FOE)){if(!await q('sneak').count()){await region(foe);await tap('nat',FOE)}await tap('sneak');await hit(p.locator('#modal .red'));await w(500);await clear()}need(await ev(f=>WU.war(WU.S.me,f),FOE),'戦争にならない');await shut()});
+  await step('攻めて、占領する',async()=>{for(let k=0;k<6&&!await ev(i=>WU.S.R[i].o===WU.S.me,foe);k++){await leave();await region(foe);await tap('atk');need(await p.locator('#ago').isEnabled(),'攻撃できない');await tap('doatk');if(await ev(()=>!document.querySelector('#modal').hidden))await hit(p.locator('#modal .red, #modal [data-m="0"]'));await w(700);await clear();if(!await ev(i=>WU.S.R[i].o===WU.S.me,foe))await month()}need(await ev(i=>WU.S.R[i].o===WU.S.me,foe),'6か月攻めても占領できない')});
+  await leave();
+  await step('4か月進める',async()=>{for(let k=0;k<4;k++)await month()});
+  let sig;const S=()=>ev(()=>JSON.stringify([WU.S.t,WU.S.me,WU.S.war,WU.S.R.map(r=>[r.o,r.m,r.f]),Math.round(WU.S.N[WU.S.me].mo)]));
+  await step('戦争中に保存して、開き直す',async()=>{need(await ev(f=>!WU.S.N[f].al,FOE)||await ev(()=>Object.keys(WU.S.war).some(k=>k.split('|').includes(WU.S.me))),'戦争が続いていない');sig=await S();await w(1500);await load();await tap('cont');await w(900);need(await S()===sig,'開き直すと中身が変わる');await clear()});
+  await step('続きを2か月進める',async()=>{await month();await month()});
+  console.log(`${ME} ${SZ}:通し遊びは全部できた(押した回数 ${taps})`)
+ }catch(e){const f=path.join(require('os').tmpdir(),`play-${ME}-${SZ}.png`);await p.screenshot({path:f}).catch(()=>{});console.log(`✗ ${at}: ${e.message.split('\n').slice(0,3).join(' ')} (${f})`);process.exitCode=1}
+ await b.close();sv.close()})();
