@@ -40,6 +40,6 @@ WU.playBattle=(r,done)=>{const S=WU.S,meA=r.a===S.me,L=meA?r.a:r.d,Rn=meA?r.d:r.
  function homeX(L,stay){return stay?`<div class="lab">援軍の生き残り${WU.fmt(L.reduce((a,x)=>a+x[1],0))}人は、${WU.M[r.t].n}に駐在して守る。${WU.nm(r.a)}との戦争が終わると、元の地域へ帰る</div>`:L.length?`<div class="lab">援軍の生き残り${WU.fmt(L.reduce((a,x)=>a+x[1],0))}人は、元の地域へ帰った(${L.slice(0,4).map(([i,k])=>`${WU.M[i].n} ${WU.fmt(k)}人`).join('、')}${L.length>4?'など':''})</div>`:''}
  const winMe=()=>meA?r.win:!r.win;
  bb.onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;const s=b.dataset.s;// スキップの2度押しで、結果を見ないまま閉じないようにする
-  if(s==='x'&&e.isTrusted&&e.detail>0&&e.timeStamp-skipAt<300)return;WU.snd.play(s==='x'?'close':s==='0'?'tap':'pick');if(s==='x'){fx.destroy();WU.battleFx=null;el.hidden=true;el.innerHTML='';done&&done()}else if(s==='0'){skipAt=e.timeStamp;fx.skip();t=D}else{sp=WU.speed=+s;WU.onSpeed&&WU.onSpeed(+s);mk()}};
+  if(s==='x'&&e.isTrusted&&e.detail>0&&e.timeStamp-skipAt<400)return;WU.snd.play(s==='x'?'close':s==='0'?'tap':'pick');if(s==='x'){fx.destroy();WU.battleFx=null;el.hidden=true;el.innerHTML='';done&&done()}else if(s==='0'){skipAt=e.timeStamp;fx.skip();t=D}else{sp=WU.speed=+s;WU.onSpeed&&WU.onSpeed(+s);mk()}};
  requestAnimationFrame(frame)};
 })(globalThis);

@@ -13,7 +13,7 @@ const border=()=>{const E=new Set(foesOf());return own().find(i=>WU.nb(i).some(j
 const target=()=>{const E=new Set(WU.enemies(me()));return top1(own().flatMap(i=>WU.nb(i)).filter(j=>E.has(S().R[j].o)&&WU.nb(j).some(k=>mine(k)&&WU.movable(k,me()).m>0)),j=>WU.seen(me(),j)?-S().R[j].m:-1e9)};
 const devAt=()=>top1(own().filter(i=>!S().R[i].rb&&WU.devCost(me(),i,'ind')<=N().mo),i=>WU.value(i)),red=()=>WU.income(me()).net<0;
 const STEP=[
- {k:'sk',g:'research',t:'スキルを1つ取る',y:'国と軍が強くなる。訓練は毎月進む',b:'スキルへ',ok:()=>WU.nowOn(me())||WU.rvOf(me()).length||S().auto.res||WU.SKS.some(k=>WU.has(me(),k)),no:()=>!WU.SKS.some(k=>!WU.learnNo(me(),k)),go:()=>X.A.open('skill')},
+ {k:'sk',g:'research',t:'スキルを1つ取る',y:'毎月訓練が進み、軍が強くなる',b:'スキルへ',ok:()=>WU.nowOn(me())||WU.rvOf(me()).length||S().auto.res||WU.SKS.some(k=>WU.has(me(),k)),no:()=>!WU.SKS.some(k=>!WU.learnNo(me(),k)),go:()=>X.A.open('skill')},
  {k:'dev',g:'economy',t:'産業を開発する',y:'毎月の収入が増える',b:'開発へ',ok:d=>d.dev||own().some(i=>WU.devLv(i,'ind')>0),no:()=>devAt()===undefined,go:()=>{X.A.jump(devAt());X.A.devo()}},
  {k:'men',g:'draft',t:'兵を集める',y:'兵が多いほど、攻めにも守りにも強い',b:'徴兵へ',ok:d=>d.men||red(),no:()=>N().mo<50,go:()=>{X.A.jump(top1(own(),i=>WU.quota(i)));X.A.draft()}},
  {k:'cut',g:'dismiss',t:'兵を減らして赤字を止める',y:'軍の維持費が収入を上回っている',b:'解散へ',ok:d=>d.men||!red(),go:()=>X.A.disall()},

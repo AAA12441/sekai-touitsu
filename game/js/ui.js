@@ -31,7 +31,7 @@ const modal=(h,bs)=>{const t0=/^<h2>(.*?)<\/h2>/.exec(h),dc=t0&&MDOC.find(d=>d[0
 const mback=()=>{if(!$('#modal').hidden)return;const b=twin(mfrom);mfrom=null;if(b&&$('#battle').hidden)b.focus({preventScroll:true})};
 // 2度押しの2回目が、開いたばかりの画面の、たまたま同じ所にあるボタンを押さないようにする。上書きや宣戦が、続けて決まるのを防ぐ
 let mopen=0,cl=null,cl0=null;document.addEventListener('click',e=>{if(!e.isTrusted||!e.detail)return;cl0=cl;cl={t:e.timeStamp,x:e.clientX,y:e.clientY,a:(e.target.closest('[data-a]')||{dataset:{}}).dataset.a}},true);
-const twice=e=>e.isTrusted&&e.detail>0&&cl0&&cl.t-cl0.t<240&&Math.hypot(cl.x-cl0.x,cl.y-cl0.y)<28;
+const twice=e=>e.isTrusted&&e.detail>0&&cl0&&cl.t-cl0.t<200&&Math.hypot(cl.x-cl0.x,cl.y-cl0.y)<14;
 $('#modal').onclick=e=>{const b=e.target.closest('[data-m]');if(!b||twice(e)&&mopen>cl0.t)return;const f=mcb[+b.dataset.m];$('#modal').hidden=true;snd.press('tap',()=>{f&&f();mback()})};
 // Tab はダイアログの中だけを回る。Escape で閉じるのは、閉じる・やめる・戻るがあるときだけ。返事の要る場面は閉じない
 $('#modal').onkeydown=e=>{const m=$('#modal');if(e.key==='Escape'){const b=[...m.querySelectorAll('[data-m]')].find(b=>/^(閉じる|やめる|戻る)$/.test(b.textContent));if(b)b.click();return}
