@@ -219,7 +219,7 @@ input[type=range]::-moz-range-thumb{width:26px;height:34px;border:0;border-radiu
 /* ---- 外交・ランキング ---- */
 .find{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:8px}.find select{max-width:132px}#panel .stop .rks{margin:4px calc(var(--pad)*-1) 0;padding:2px var(--pad) 4px;gap:6px}#panel .rks button{flex:0 0 auto;padding:0 12px}
 .nrow small .tag{margin-right:6px}.rel{font-family:var(--num);font-weight:600}.rel.p{color:var(--good)}.rel.m{color:var(--bad)}
-.rkr{grid-template-columns:34px auto 1fr auto}.rkr>b{text-align:right;font-size:19px}.rkr.on>span{font-weight:700}
+.rkr{grid-template-columns:34px auto 1fr auto}.rkr>b{text-align:right;font-size:19px}.rkr.on>span{font-weight:700}.rkg{grid-template-columns:30px auto 1fr auto}.rkg small .em{width:20px;height:15px;vertical-align:-2px;margin:0 4px 0 1px}
 /* 二国の関係。左が悪く、右が良い */
 .rl{margin:10px 0 4px}.rl>div{position:relative;height:16px;background:linear-gradient(90deg,#9c3323 0 40%,#b7ab86 40% 60%,#3d6a34 60%);box-shadow:0 0 0 1px var(--ink)}.rl i{position:absolute;top:-5px;width:4px;height:26px;margin-left:-2px;background:var(--ink);box-shadow:0 0 0 2px var(--panel)}.rl p{display:flex;justify-content:space-between;font-size:13px;color:var(--dim);margin:7px 0 0}
 

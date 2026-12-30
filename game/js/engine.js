@@ -1960,6 +1960,10 @@ function termText(a,b,T){const A=nm(a),B=nm(b),L=[],l=(x,y,R)=>R.length&&L.push(
 const RANK={pw:(n,V)=>est(V,n),men:n=>men(n),pop:n=>regs(n).reduce((a,i)=>a+S.R[i].pop,0)*1e6,eco:n=>regs(n).reduce((a,i)=>a+value(i),0),land:n=>regs(n).length,mo:n=>Math.round(S.N[n].mo),mp:n=>manpower(n).left,young:n=>DM.sum(demoStat(n).five.M.slice(0,3))+DM.sum(demoStat(n).five.F.slice(0,3)),age:n=>+demoStat(n).age.toFixed(1),old:n=>+(demoStat(n).old*100).toFixed(1),kd:n=>Math.round(S.N[n].kd)};
 // 大戦を戦う陣営 b の側の国を、国力の順に [{n,men:兵士の合計,eco:経済力,ty:head(盟主)・own(加盟国)・join(参戦国)・vs(属国)}] で返す。属国は宗主国とともに戦うので入れる
 WU.sideList=(b,V=S.me)=>[...new Set(sideN(b).flatMap(camp))].map(n=>({n,pw:est(V,n),men:men(n),eco:RANK.eco(n),ty:n===b.h?'head':b.m.includes(n)?'own':S.N[n].vs?'vs':'join'})).sort((x,y)=>y.pw-x.pw);
+// 将軍のランキング。いま軍にいる世界中の将軍(捕虜と戦没者は入らない)の順位を [国,将軍,値,順位] で返す。値が0の将軍は載せない。同じ値は同じ順位で、並びは経験の多い順
+// pa:最も高いレア度から順に比べる(UR1つは、SSR3つより上) lv:段階と経験 w:勝利数 r:勝率(GRMIN戦以上) k:連勝
+const GRMIN=5,GRANK={pa:g=>PS.own(g).filter(id=>PS.BY[id]).map(id=>PS.rank(id)+1).sort((a,b)=>b-a).reduce((a,v,i)=>a+v*6**(PS.CFG.max-1-i),0),lv:g=>g.lv*1e6+g.xp,w:g=>g.w,r:g=>g.b>=GRMIN?g.w/g.b:0,k:g=>g.k||0};
+WU.GRMIN=GRMIN;WU.genRanking=k=>{const L=alive().flatMap(n=>gens(n).map(g=>[n,g,GRANK[k](g),0])).filter(x=>x[2]>0).sort((a,b)=>b[2]-a[2]||b[1].xp-a[1].xp||b[1].w-a[1].w);L.forEach((x,i)=>x[3]=i&&L[i-1][2]===x[2]?L[i-1][3]:i+1);return L};
 WU.ranking=(k,V=S.me)=>{const L=alive().map(n=>[n,RANK[k](n,V),0]).sort((a,b)=>b[1]-a[1]);L.forEach((x,i)=>x[2]=i&&L[i-1][1]===x[1]?L[i-1][2]:i+1);return L};
 // 大戦 k で陣営 b の側が出した損害の合計 {c:[戦死,負傷,捕虜],N:{国:その国の分},p:途中からの記録}
 WU.wwFrom=wwFrom;WU.bigCas=(k,b)=>{const r=S.bt[k]||{L:{}},N=r.L[b.id]||{};return{c:[0,1,2].map(j=>Object.values(N).reduce((a,c)=>a+c[j],0)),N,p:!!r.p}};
