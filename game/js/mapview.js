@@ -189,6 +189,8 @@ cv.addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;const r=cv.g
  if(P.size===1){V.x-=(n[0]-o[0])/V.z;V.y-=(n[1]-o[1])/V.z}else{const[a,b]=[...P.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];if(st){const wx=(st.m[0]-W/2)/V.z+V.x,wy=(st.m[1]-H/2)/V.z+V.y;V.z*=d/st.d;lim();V.x=wx-(m[0]-W/2)/V.z;V.y=wy-(m[1]-H/2)/V.z}st={d,m}}lim();req();settle()});
 const up=e=>{if(!P.delete(e.pointerId))return;st=null;if(tap&&e.type==='pointerup'&&performance.now()-tap[2]<600){const r=cv.getBoundingClientRect();const x=e.clientX-r.left,y=e.clientY-r.top;WU.onTap&&WU.onTap(at(x,y),fleetHit(x,y),sea(x,y))}tap=null};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+// 指を離したあとにブラウザが送る click を止める。止めないと、開いたばかりの画面の、同じ所にあるボタンまで押される
+cv.addEventListener('touchend',e=>{e.preventDefault();const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName))a.blur()},{passive:false});
 cv.addEventListener('wheel',e=>{e.preventDefault();moving=true;V.z*=Math.exp(-e.deltaY*.0015);lim();req();settle()},{passive:false});
 const ro=new ResizeObserver(size);ro.observe(cv);document.fonts&&document.fonts.ready.then(req);
 const fit=i=>{if(dot[i])return 42;const L=WU.M[i].a,m=L.length?L.reduce((t,j)=>t+Math.min(span[j],8),0)/L.length:0;return Math.max(7,Math.min(90,62/Math.max(span[i],m*.8,.5)))};

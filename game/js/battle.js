@@ -10,7 +10,7 @@ WU.playBattle=(r,done)=>{const S=WU.S,meA=r.a===S.me,L=meA?r.a:r.d,Rn=meA?r.d:r.
  const withX=atk=>nav?atk?'の迎撃部隊':'の船団':atk?r.co.length?'と連合軍':'':r.dco.length?'と援軍':'';
  el.hidden=false;el.innerHTML=`<div class="bt"><h2>${WU.M[r.t].n}${nav==='open'?'沖の海戦':nav?'沿岸の戦い':'の戦い'}</h2><div class="vs"><div>${WU.mark(L,1)}<span class="lab">${WU.nm(L)}${withX(meA)}</span><span class="big" id="bl"></span>${tag(meA?'a':'d')}${lead(meA?'a':'d')}</div><div>${WU.mark(Rn,1)}<span class="lab">${WU.nm(Rn)}${withX(!meA)}</span><span class="big" id="br"></span>${tag(meA?'d':'a')}${lead(meA?'d':'a')}</div></div>${tac?`<div class="tv ${tv>0?'g':tv<0?'b':''}">${tac.sa||tac.sd?(tv>0?`味方の必殺技が${tac.ba||tac.bd?'大成功':'決まった'}`:tv<0?`敵の必殺技が${tac.ba||tac.bd?'大成功':'決まった'}`:'必殺技どうしで互角'):tv>0?'味方の戦術が有利':tv<0?'敵の戦術が有利':'戦術は互角'}</div>`:''}<div class="tug" style="--c1:${col(L)};--c2:${col(Rn)}"><i id="tg"></i></div></div><div class="arena"><canvas></canvas></div><div class="bb">${[1,2,4].map(s=>`<button class="btn sub" data-s="${s}">${s}倍速</button>`).join('')}<button class="btn sub" data-s="0">スキップ</button></div>`;
  const cv=el.querySelector('canvas'),c=cv.getContext('2d'),dp=Math.min(2,G.devicePixelRatio||1),q=cv.getBoundingClientRect(),W=q.width,H=q.height;cv.width=W*dp;cv.height=H*dp;c.scale(dp,dp);
- const bl=el.querySelector('#bl'),br=el.querySelector('#br'),tg=el.querySelector('#tg'),bb=el.querySelector('.bb');let sp=WU.speed||1,t=0,last=performance.now(),over=false;
+ const bl=el.querySelector('#bl'),br=el.querySelector('#br'),tg=el.querySelector('#tg'),bb=el.querySelector('.bb');let sp=WU.speed||1,t=0,last=performance.now(),over=false,overAt=0;
  const mk=()=>bb.querySelectorAll('[data-s]').forEach(b=>b.classList.toggle('on',+b.dataset.s===sp));mk();
  const cuts=tac?['a','d'].filter(k=>tac['s'+k]&&gen[k]):[];
  const N=r.rounds.length-1,O=WU.fx.opt(),D=Math.max(6.5,Math.min(11,N*.85));
@@ -22,7 +22,7 @@ WU.playBattle=(r,done)=>{const S=WU.S,meA=r.a===S.me,L=meA?r.a:r.d,Rn=meA?r.d:r.
   const ml=v(li),mr=v(ri),pl=v(2+li),prr=v(2+ri);bl.textContent=WU.fmt(ml);br.textContent=WU.fmt(mr);
   let fr=.5+(pl-prr)*.55;if(!over&&!calm&&!z.hold)fr+=Math.sin(t*3.1)*.035+Math.sin(t*7.3)*.018;const winL=(r.win&&meA)||(!r.win&&!meA);if(over)fr=winL?.86:.14;fr=Math.max(.12,Math.min(.88,fr));tg.style.width=fr*100+'%';
   view.frame({dt:dt*z.rate,sp,p,fr,mf:[ml/(r.rounds[0][li]||1),mr/(r.rounds[0][ri]||1)],al:pl,ar:prr,over,winL});if(p>=1&&!over)finish();requestAnimationFrame(frame)}
- function finish(){if(over)return;over=true;t=D;const won=winMe(),meL=meA?r.lossA:r.lossD,enL=meA?r.lossD:r.lossA,z=r.sur;WU.snd.bgm(null);// 相手の首都や国を落としたとき・自国の首都を失ったときは、ふだんの勝ち負けと別の合図にする
+ function finish(){if(over)return;over=true;overAt=performance.now();t=D;const won=winMe(),meL=meA?r.lossA:r.lossD,enL=meA?r.lossD:r.lossA,z=r.sur;WU.snd.bgm(null);// 相手の首都や国を落としたとき・自国の首都を失ったときは、ふだんの勝ち負けと別の合図にする
   const lostCap=!meA&&r.took&&(r.dead||!!S.N[S.me].cl&&r.t===WU.seat(S.me));WU.snd.play(won?!meA?'held':!r.took?'won':r.sur||r.dead?'big':'took':lostCap?'woe':r.took||meA||nav?'lost':'held');
   const cas=(c,own)=>`<span class="lab">${own?'<span>うち自国</span>':''}${['戦死','負傷','捕虜'].map((x,j)=>c[j]?`<span>${x} ${WU.fmt(c[j])}人</span>`:'').join('')}</span>`;
   const fateX=(g,mine)=>{if(!g)return'';if(g.st==='caught')return`<div class="gres ${mine?'bad':''}">${WU.face(g.c,g.x,'s')}<span>${mine?`将軍${g.nm}が敵に捕らえられた。「将軍」から取り戻せる。`:`敵の将軍${g.nm}を捕らえた。`}</span></div>`;const x=g.st==='dead'?'戦死した':g.st==='hurt'?'負傷した':'';if(!x&&!(mine&&g.up))return'';return`<div class="gres ${x&&mine?'bad':''}">${WU.face(g.c,g.x,'s')}<span>${mine?'':'敵の'}将軍${g.nm}が${x}${x&&mine&&g.up&&g.st!=='dead'?'が、':x?'。':''}${mine&&g.up&&g.st!=='dead'?`第${g.lv}段階に成長した。`:''}</span></div>`};
@@ -39,6 +39,7 @@ WU.playBattle=(r,done)=>{const S=WU.S,meA=r.a===S.me,L=meA?r.a:r.d,Rn=meA?r.d:r.
  // 援軍の生き残りが帰った先。stay:帰らずに駐在している
  function homeX(L,stay){return stay?`<div class="lab">援軍の生き残り${WU.fmt(L.reduce((a,x)=>a+x[1],0))}人は、${WU.M[r.t].n}に駐在して守る。${WU.nm(r.a)}との戦争が終わると、元の地域へ帰る</div>`:L.length?`<div class="lab">援軍の生き残り${WU.fmt(L.reduce((a,x)=>a+x[1],0))}人は、元の地域へ帰った(${L.slice(0,4).map(([i,k])=>`${WU.M[i].n} ${WU.fmt(k)}人`).join('、')}${L.length>4?'など':''})</div>`:''}
  const winMe=()=>meA?r.win:!r.win;
- bb.onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;const s=b.dataset.s;WU.snd.play(s==='x'?'close':s==='0'?'tap':'pick');if(s==='x'){fx.destroy();WU.battleFx=null;el.hidden=true;el.innerHTML='';done&&done()}else if(s==='0'){fx.skip();t=D}else{sp=WU.speed=+s;mk()}};
+ bb.onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;const s=b.dataset.s;// スキップの2度押しや、戦いが終わる瞬間の1押しで、結果を見ないまま閉じないようにする
+  if(s==='x'&&e.isTrusted&&e.detail>0&&e.timeStamp-overAt<450)return;WU.snd.play(s==='x'?'close':s==='0'?'tap':'pick');if(s==='x'){fx.destroy();WU.battleFx=null;el.hidden=true;el.innerHTML='';done&&done()}else if(s==='0'){fx.skip();t=D}else{sp=WU.speed=+s;WU.onSpeed&&WU.onSpeed(+s);mk()}};
  requestAnimationFrame(frame)};
 })(globalThis);
