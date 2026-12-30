@@ -827,6 +827,11 @@ test('開発:見えない国の兵力の見積もりは、開発で経済力が�
 // 国 n の経済力をちょうど v にして、読み込み直す。どの地域も未開発に戻す
 const ecoTo=(n,v)=>{const L=W.regs(n),e=L.reduce((a,i)=>a+W.M[i].v,0);for(const i of L)W.S.R[i].dv=W.S.R[i].hd=0;W.S.R[L[0]].dv=v-e;W.load(W.S);return L[0]};
 const ecoSum=n=>W.regs(n).reduce((a,i)=>a+W.value(i)*(W.occupied(i)?W.SDEV.occ:1),0),near=(a,b,m)=>A.ok(Math.abs(a-b)<1e-6,`${m||''} ${a} ${b}`),fresh=(n,i,k,v)=>{const lv=W.devLv(i,k),r=W.devRate(v);return Math.round(W.DEV[k].c*r*(1+lv*(.5+.5*r))*(1-W.skf(n).dv))};
+test('開発:10回まとめて開発すると、1回ずつ10回開発したときと、費用も効果も同じ。資金が足りなければ1回も開発しない',()=>{for(const n of['LUX','JPN'])for(const k in W.DEV)for(const lv of[0,3]){ng(n);const S=W.S,x=S.N[n],i=W.regs(n)[0],f=W.DEV[k].f;if(lv)S.R[i][f]=lv;
+ const had=f in S.R[i],v0=W.value(i),e0=W.devEco(n),c=W.devSum(n,i,k,10);A.equal(f in S.R[i],had);A.equal(W.devLv(i,k),lv);A.equal(W.devEco(n),e0);A.equal(W.value(i),v0);
+ x.mo=c-1;A.ok(!W.develop(n,i,k,10));A.equal(x.mo,c-1);A.equal(W.devLv(i,k),lv);x.mo=c;A.ok(W.develop(n,i,k,10));A.equal(x.mo,0);A.equal(W.devLv(i,k),lv+10);const e=W.devEco(n),p=W.popRate(i),nx=W.devCost(n,i,k);
+ ng(n);if(lv)W.S.R[i][f]=lv;W.S.N[n].mo=1e9;for(let j=0;j<10;j++)A.ok(W.develop(n,i,k));A.equal(1e9-W.S.N[n].mo,c);near(W.devEco(n),e);A.equal(W.popRate(i),p);A.equal(W.devCost(n,i,k),nx)}
+ ng('JPN');W.S.N.JPN.mo=1e9;A.ok(!W.develop('JPN',W.regs('USA')[0],'ind',10))});
 test('小国開発補正:経済力1の国は、産業588・住宅280で開発できる。経済力が上がるほど高くなり、10以上は通常の費用',()=>{A.deepEqual([1,2,3,4,5,6,7,8,9,10].map(v=>[Math.round(2100*W.devRate(v)),Math.round(1000*W.devRate(v))]),[[588,280],[756,360],[924,440],[1092,520],[1260,600],[1428,680],[1596,760],[1764,840],[1932,920],[2100,1000]]);
  let c=0;for(let v=0;v<=10;v+=.05){const r=W.devRate(v);A.ok(r>c&&r-c<.1&&r<=1);c=r}for(const v of[10,50,500])A.equal(W.devRate(v),1);
  ng('LUX');const j=W.regs('LUX')[0];near(W.devEco('LUX'),1);A.equal(W.devCost('LUX',j,'ind'),588);A.equal(W.devCost('LUX',j,'home'),280)});
