@@ -98,7 +98,7 @@ function stage(box,view){const O=opt(),mk=c=>{const e=document.createElement('ca
  S.step=dt=>{if(S.dead||!fit())return{hold:false,rate:1};S.time+=dt;let hold=false,rate=1,dim=0,mo=false,z=1;
   for(const c of S.clips.slice()){c.t+=dt;while(c.ci<c.cue.length&&c.cue[c.ci][0]<=c.t)c.cue[c.ci++][1](S);if(c.t>=c.d){S.clips.splice(S.clips.indexOf(c),1);c.end&&c.end()}}
   const L=S.clips.filter(c=>c.t>=0);for(const c of S.clips)if(c.hold)hold=true;
-  if(view){const a=view.act;a.sp[0]=a.sp[1]=1;a.off[0]=a.off[1]=0;a.ghost[0]=a.ghost[1]=0;a.glow[0]=a.glow[1]=null;a.hold=hold;a.front=S.clips.some(c=>c.front);const U=L.filter(c=>c.under);a.under=U.length?c=>{for(const u of U)u.under(c,u.t)}:null}
+  if(view){const a=view.act;a.sp[0]=a.sp[1]=1;a.off[0]=a.off[1]=0;a.flank[0]=a.flank[1]=0;a.ghost[0]=a.ghost[1]=0;a.glow[0]=a.glow[1]=null;a.hold=hold;a.front=S.clips.some(c=>c.front);const U=L.filter(c=>c.under);a.under=U.length?c=>{for(const u of U)u.under(c,u.t)}:null}
   for(const c of L){if(c.rate)rate=Math.min(rate,c.rate(c.t));if(c.dim)dim=Math.max(dim,c.dim(c.t));if(c.mono&&c.mono(c.t))mo=true;if(c.zoom)z=Math.max(z,c.zoom(c.t));if(c.act&&view)c.act(view.act,c.t)}
   if(mo!==mono){mono=mo;box.classList.toggle('mono',mo)}setZoom(O.calm?1:z);stepP(dt);if(fl){fl.t+=dt;if(fl.t>=fl.l)fl=null}S.jolt=Math.max(0,S.jolt-dt*22);
   if(!L.length&&!live&&!fl){if(dirty)paintOff();return{hold,rate}}

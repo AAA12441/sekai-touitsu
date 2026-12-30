@@ -15,7 +15,7 @@ WU.playBattle=(r,done)=>{const S=WU.S,meA=r.a===S.me,L=meA?r.a:r.d,Rn=meA?r.d:r.
  const cuts=tac?['a','d'].filter(k=>tac['s'+k]&&gen[k]):[];
  const N=r.rounds.length-1,O=WU.fx.opt(),D=Math.max(6.5,Math.min(11,N*.85));
  WU.snd.bgm('battle');WU.snd.play('charge');
- const view=WU.battleScene(cv,{t:T,seed:r.t,sea:r.sea,navy:r.sea&&!!WU.S.N[r.a].sk.sp9,atkL:meA,col:[col(L),col(Rn)],kit:kits,men:[r.rounds[0][li],r.rounds[0][ri]],took:r.took,nav,calm,still:!O.shake,lite:O.lite||O.off});
+ const view=WU.battleScene(cv,{t:T,seed:r.t,sea:r.sea,navy:r.sea&&!!WU.S.N[r.a].sk.sp9,atkL:meA,col:[col(L),col(Rn)],kit:kits,men:[r.rounds[0][li],r.rounds[0][ri]],took:r.took,nav,calm,still:!O.shake,lite:O.lite||O.off,q:O.q,flash:O.flash});
  // 必殺技とパッシブスキルの演出。見せる間合いを決めるだけで、結果には触れない
  const fx=WU.fx.direct(el.querySelector('.arena'),view.fx,{r,meA,D});WU.battleFx=fx;
  function frame(now){if(el.hidden||fx.S.dead)return;const dt=WU.fx.tick(Math.max(0,Math.min(.15,(now-last)/1000)));last=now;const z=fx.step(dt*sp,over?D+9:t);if(!over&&!z.hold)t+=dt*sp*z.rate;const p=N?Math.min(1,t/D):1,f=p*N,i=Math.min(N,Math.floor(f)),k=f-i,A=r.rounds[i],B=r.rounds[Math.min(N,i+1)],v=(j)=>A[j]+(B[j]-A[j])*k;
