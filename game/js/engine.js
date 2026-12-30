@@ -389,10 +389,11 @@ const drawTac=z=>TACS[Math.floor(z*TACS.length)];
 // A,D:{n,m,co(一緒に戦うほかの部隊),gen(率いる将軍),tac(戦術。なければ相性なし),sp(必殺技の種類),big(大成功か)} ctx:{terr,fort,home,sea(0..1),far(遠くの海岸へ上陸するときに、攻撃が弱まる割合),dn,pin(共同作戦の挟み撃ちか),inv・ret(祖国防衛。侵略された国が本国を守る・取り返す)} r:乱数関数かnull
 // 率いる将軍のパッシブスキルの効果は PA・PD に集め、ここだけで戦いに加える。予想も実際の戦いも sim を通るので、同じ補正になる。スキルや特性とは別に掛ける
 // 海の上の戦い(seaFight)では、terr が 'sea' になり、nv:[迎撃する側,船団の側] の強さの倍率が付く
-const OPENSEA=['海の上',1];
+// 陸のような守る側の有利はなく、先に EVEN まで減ったほうが負ける。強さと人数が同じなら、勝率は五分になる
+const OPENSEA=['海の上',1],EVEN=.4;
 function sim(A,D,ctx,r){
  const pn=share(A,'pn'),a=side(A,true),d=side(D,false,ctx.inv,pn),a0=mass(a),d0=mass(d),q=a0/(d0||1),T=TERR[ctx.terr]||OPENSEA,nv=ctx.nv||[1,1],out=[],c1=(A.co||[]).some(g=>g.n!==A.n&&g.m>0)?{...ctx,ally:1}:ctx,vs=clash(A,D),sa=PS.scene(A,D,ctx,true,a0,d0,vs),sd=PS.scene(D,A,ctx,false,d0,a0,-vs),PA=PS.eff(A.gen,sa),PD=PS.eff(D.gen,sd);
- const sg=(1-share(A,'sg'))*(1+share(D,'fs'))*(1-PA.siege)*(1+PD.wall),am=(1-ctx.sea*.6*(1-share(A,'ld'))*(1-PA.sea))*(1-ctx.sea*share(D,'cd'))*(1-(ctx.far||0)*(1-PA.sea))*(1+PA.power*(1-PD.jam))*(ctx.pin?OPPIN:1)*(ctx.ret?1+PATR.at:1)*nv[0]*(1+sitSum(sitOn(A,'a',c1,q))*(1-share(D,'nb'))),dm=1.1*(1+PD.power*(1-PA.jam))*(1+sitSum(sitOn(D,'d',c1,q)))*(1+(T[1]-1)*(1-share(A,'rg'))*(1-(T[1]>1?PA.rough:0)))*(1+.22*ctx.fort*sg)*(1+.08*(ctx.def||0)*sg)*(ctx.home?1.1:1)*(ctx.inv?1+PATR.df:1)*nv[1];
+ const sg=(1-share(A,'sg'))*(1+share(D,'fs'))*(1-PA.siege)*(1+PD.wall),am=(1-ctx.sea*.6*(1-share(A,'ld'))*(1-PA.sea))*(1-ctx.sea*share(D,'cd'))*(1-(ctx.far||0)*(1-PA.sea))*(1+PA.power*(1-PD.jam))*(ctx.pin?OPPIN:1)*(ctx.ret?1+PATR.at:1)*nv[0]*(1+sitSum(sitOn(A,'a',c1,q))*(1-share(D,'nb'))),dm=(ctx.nv?1:1.1)*(1+PD.power*(1-PA.jam))*(1+sitSum(sitOn(D,'d',c1,q)))*(1+(T[1]-1)*(1-share(A,'rg'))*(1-(T[1]>1?PA.rough:0)))*(1+.22*ctx.fort*sg)*(1+.08*(ctx.def||0)*sg)*(ctx.home?1.1:1)*(ctx.inv?1+PATR.df:1)*nv[1];
  const ga=genMod(A.gen,ctx,true),gd=genMod(D.gen,ctx,false),xa=PS.soften(spEff(A.sp,A.big),PD.spGuard),xd=PS.soften(spEff(D.sp,D.big),PA.spGuard),won=(f,v)=>v<0&&f.tac?1-(1-TACP[1])*(1-share(f,'tl'))*(1-(f===A?PA:PD).tacLose):tacP(v)+(v>0&&f.tac?share(f,'tw'):0),ta=won(A,vs)*xa.p*xd.cut,td=won(D,-vs)*xd.p*xa.cut;
  const la=r?.9+r()*.2:1,ld=r?.9+r()*.2:1;
  out.push([a0,d0,1,1]);let win=d0<=0;
@@ -403,6 +404,7 @@ function sim(A,D,ctx,r){
   const fd=hit(a,d,am*la*ga.p*ta,r?.8+r()*.4:1),fa=hit(d,a,dm*ld*gd.p*td,r?.8+r()*.4:1);
   for(const x of d)x.n*=1-fd*gd.l*(1-x.l)*(1-PD.loss);for(const x of a)x.n*=1-fa*ga.l*(1-x.l)*(1-PA.loss);
   const pa=mass(a)/a0,pd=mass(d)/d0;out.push([Math.round(mass(a)),Math.round(mass(d)),pa,pd]);
+  if(ctx.nv){if(Math.min(pa,pd)<EVEN||t===15){win=pd<pa;break}continue}
   if(pd<.35&&pd<pa){win=true;break}if(pa<.5)break}
  // 追い打ち。勝った側のスキルで、負けて退く側の残りをさらに倒す。勝ち負けと、占領できる確率は変わらない
  if(win&&d0>0){const k=(1-share(A,'pu'))*(1-PA.chase);for(const x of d)x.n*=k}else if(!win){const k=(1-share(D,'ct'))*(1-PD.chase);for(const x of a)x.n*=k}
@@ -1476,15 +1478,15 @@ const fleetSeen=(n,f,at=fleetAt(f))=>!!at&&(f.n===n||seaSeen(n,at)||!!f.a&&S.R[f
 const fleets=n=>S.mv.map(f=>({f,at:fleetAt(f)})).filter(({f,at})=>fleetSeen(n,f,at));
 // 迎撃は、陸の攻撃と同じ計算(sim)の戦い。出す地域と人数を選び、勝てば船団は全滅し、負ければ出した兵が損害を受けて引き揚げ、船団は残りで進む
 // 出せるのは、hitKm 以内の沿岸の地域(「急速迎撃」のスキルがあれば内陸からも)の動ける兵。強い順に HIT.n 地域まで。出した兵は、その月はもう動けない
-// 船団が弱くなる補正はない。遠くへ出るほど、上陸と同じ割合で攻撃が弱まる。将軍と戦術は、どちらの側にも付かない
+// どちらかの側が有利になる補正は付けない(ユーザーの指示)。違いが出るのは、人数・スキル・戦争疲労度だけ。将軍と戦術も、どちらの側にも付かない
 // ai:コンピューターの国が出す、動ける兵の割合。勝てて、残る割合が pa 以上になる最小のものを選ぶ
 const HIT={km:2000,n:12,fee:.01,min:20,ai:[.1,.2,.3],pa:.6};
-const hitKm=n=>HIT.km+skf(n).hr,huntCut=(n,km)=>Math.min(FAR.max,km/1000*FAR.cut)*(1-skf(n).far);
-const hunters=(n,f,at=fleetAt(f))=>!at?[]:posts(n).filter(i=>(COAST[i]||skf(n).hi)&&kmTo(i,at)<=hitKm(n)&&!locked(n,i)).map(i=>({i,m:movable(i,n).m,km:kmTo(i,at)})).filter(h=>h.m>=HIT.min).map(h=>({...h,cut:huntCut(n,h.km)})).sort((a,b)=>b.m*(1-b.cut)-a.m*(1-a.cut)).slice(0,HIT.n);
+const hitKm=n=>HIT.km+skf(n).hr;
+const hunters=(n,f,at=fleetAt(f))=>!at?[]:posts(n).filter(i=>(COAST[i]||skf(n).hi)&&kmTo(i,at)<=hitKm(n)&&!locked(n,i)).map(i=>({i,m:movable(i,n).m,km:kmTo(i,at)})).filter(h=>h.m>=HIT.min).sort((a,b)=>b.m-a.m||a.km-b.km).slice(0,HIT.n);
 // L:迎撃に出す部隊。hunters の一部で、m は出す人数
 const huntMen=L=>L.reduce((a,h)=>a+h.m,0),huntCost=(n,L)=>huntMen(L)*HIT.fee;
 // 海の上の戦い。r:乱数関数か null
-function seaFight(n,f,L,r){const m=huntMen(L),X={co:[],gen:null,tac:null,sp:null};return sim({...X,n,m},{...X,n:f.n,m:f.m},{terr:'sea',fort:0,sea:0,far:m?L.reduce((a,h)=>a+h.m*h.cut,0)/m:0,nv:[skf(n).hn,1+skf(f.n).cv]},r)}
+function seaFight(n,f,L,r){const X={co:[],gen:null,tac:null,sp:null};return sim({...X,n,m:huntMen(L)},{...X,n:f.n,m:f.m},{terr:'sea',fort:0,sea:0,nv:[skf(n).hn,1+skf(f.n).cv]},r)}
 // 見込み。p:勝率 la:味方の損害の幅 ld:負けたときに船団へ与える損害(負けないなら0)
 function huntOdds(n,f,L,N=60){const am=huntMen(L);if(!am)return null;let sd=0,w=0;const rr=()=>seq(sd+=0x6D2B79F5),la=[],ld=[];for(let k=0;k<N;k++){sd=(k+1)*7919;const s=seaFight(n,f,L,rr);if(s.win)w++;else ld.push(f.m-s.d.m);la.push(am-s.a.m)}
  const q=(a,p)=>a.sort((x,y)=>x-y)[Math.floor((a.length-1)*p)]||0;return{p:w/N,label:oddsLab(w/N),am,la:[q(la,.1),q(la,.9)],ld:q(ld,.5)}}
