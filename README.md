@@ -129,6 +129,7 @@
 - 軍団長と方面軍司令官の効果は小さく、上限がある。必殺技とパッシブスキルは、将軍が実際に率いた戦いだけで効く
 - 方面軍は、いくつかの軍団に同じ目標を与え、正面・側面・後方防衛・予備に分ける。軍団ごとに、命令に従うか自分の設定を優先するかを選べる
 - 地図の「軍団図」では、軍団の印、進む向き、目標、戦線が見える。青は進軍、水色は移動、緑は援軍、オレンジは撤退、黄色の線は戦線、赤は危険
+- 軍団司令部の「ほかの国も軍団を持つ」をオンにすると(はじめはオフ)、戦争中の大きな国が最大8か国まで軍団を持つ。国の戦況から、軍団ごとに首都の守り・領土奪還・首都攻略・治安維持・予備などを決め、状況が変わると見直す。宣戦や講和は、これまでどおり国の判断が決める
 - 前の版の保存データは、軍団なし・全員未所属として、そのまま続けられる
 
 ## 戦闘の表示
@@ -145,7 +146,7 @@
 - 演出の確認:`tools/battlefx-test.html` をブラウザで開くと、将軍・スキル・必殺技・地形などを選んで、本番と同じ演出を再生・停止・こま送りできる(セーブには触れない)。自動の確認は `node --test tools/battlefx.test.js`(渡す情報)と `node tools/battlefx.browser.js [画像の出力先]`(6種類の画面、全スキル、飛ばし、連続再生、コマ数)
 - スキル:名前・効果・費用・つながりは `game/js/data.js` の `SK`、計算は `game/js/engine.js` の「スキル」、画面は `game/js/ui.js` の `skill()`。合計の上限は `SKX`、効く条件は `engine.js` の `SIT`、コンピューターの国の選び方は `aiWant` と `pickRes`。設計の意図と90個の変更前後は `docs/skills/スキル再設計.md`。数値を変えたら `node tools/skillsim.js` で釣り合いを測り直す(1分ほど)
 - パッシブスキル:150種類の定義、抽選・習得・修行・費用・効果の合計・コンピューターの国の判断は `game/js/passives.js` だけにまとめてある。確率・期間・費用・上限・AIの基準は先頭の `CFG` で変えられる。画面は `game/js/passivesView.js`。戦いの計算には `engine.js` の `sim` の1か所でつながり、予測と実際で同じ補正になる。一覧は [パッシブスキル一覧](docs/skills/パッシブスキル一覧.md)(作り直しは `node tools/passivesim.js list`)、釣り合いの測定は `node tools/passivesim.js battle`(ほかに `fee`・`rate`・`ai`)
-- 軍団:兵の所属の計算は `game/js/armyForce.js`、係数と方針の表は `armyData.js`(ここだけにまとめてある)、作成・編成・予算・軍団長の効果は `army.js`、毎月の判断は `armyAI.js`、方面軍の役割とおまかせ編成は `armyGroup.js`、月の報告とコンピューターの国の軍団は `armyReport.js`、画面は `armyView.js`、地図は `armyMap.js`。攻撃・移動・徴兵は `engine.js` の既存の処理を呼ぶだけで、別の戦闘計算は持たない
+- 軍団:兵の所属の計算は `game/js/armyForce.js`、係数と方針の表は `armyData.js`(ここだけにまとめてある)、作成・編成・予算・軍団長の効果は `army.js`、毎月の判断は `armyAI.js`、方面軍の役割とおまかせ編成は `armyGroup.js`、コンピューターの国の編成と作戦は `armyCpu.js`、月の報告は `armyReport.js`、画面は `armyView.js`、地図は `armyMap.js`。攻撃・移動・徴兵は `engine.js` の既存の処理を呼ぶだけで、別の戦闘計算は持たない
 - 軍団の保存データは `S.am`、地域や部隊の所属は `ar`(軍団の番号→人数。未所属は書かない)。軍団がなければどちらも作らず、乱数も使わない
 - 軍団のテスト:`node --test tools/army.test.js`(兵の合計・予算・AI・保存・100か月までの長い進行)と `node tools/army.browser.js [大きさ…] [--shot=フォルダー]`(`playwright` が必要。スマホの画面を指で操作する)。実装の進み具合は [docs/army/進捗.md](docs/army/進捗.md)
 - 絵と記号:アイコンの元は `tools/icons.txt`(24マスの点の並び)で、`node tools/buildicons.js` が `game/js/icons.js` と `docs/design/icons.svg` を作る。題字は `tools/buildlogo.js`、紙と鉄の地は `tools/buildtextures.py`、表紙の世界地図と兵器は `tools/buildtitle.js` が `game/assets/` に作る。一覧は `tools/icons.html`

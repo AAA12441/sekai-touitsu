@@ -23,7 +23,10 @@ const ARMY={
  // 攻撃先の点数。作戦方針の w が、これに掛かる
  w:{odds:40,eco:14,cap:30,goal:45,enc:16,home:26,loss:60,cost:18,risk:22,far:10,city:10,tired:14,terr:8,stay:12},
  auto:{per:30000,regs:7,small:3,max:12,leave:.25,group:4}, // おまかせ編成。per:1軍団の兵のめやす regs:1軍団が受け持つ地域のめやす leave:未所属に残す割合 group:これ以上の軍団なら方面軍も作る
- cpu:{v:12,men:60000,max:4,every:6}, // コンピューターの国の軍団(設定で使うとき)。戦争中の大きな国だけ
+ // コンピューターの国の軍団(設定で使うとき)。v・men:持てる国の経済力と兵の下限 nations:同時に持つ国の数 max:1か国の軍団の数 every:1か月に新しく編成する国の数 calm:平和が続いて解く月数 least:これより少ない軍団は解く
+ // hold:受け持ちを見直す月数 share:地域ごとの、軍団に入れる兵の割合。残りは未所属のまま守りにつく flee:敵の脅威が自軍のこの倍を超えると退く move:1つの軍団が1か月に移動で使える、手持ち資金の% odds:勝率の下限を、自国の軍団より下げる分 bold:難易度1段階ごとに下げる勝率の下限
+ // weak・strong:敵全体に対する戦力の比。これより低いと守り、高いと首都をねらう alarm:首都の守りに対する脅威の倍率 tired:攻めをやめる疲労度 easy:[勝率,敵の何倍,下限の人数] 勝率がこれより高ければ、出す人数をここまで絞り、浮いた資金でほかも攻める sims・tries:勝率の見積もりの回数と、詳しく調べる攻撃先の数(軽くするため、自国の軍団より少ない) line:1つの軍団が受け持つ前線の地域の数
+ cpu:{v:12,men:60000,nations:8,max:5,every:2,calm:6,least:300,hold:3,share:.7,move:7,flee:8,easy:[.9,1.9,2000],sims:12,tries:4,bold:.04,odds:.04,weak:.55,strong:1.5,alarm:1.1,tired:70,line:4},
  note:{capital:1,crush:.5,stall:6,again:6}}; // 同じ知らせを出すのは again か月に1回まで
 // 作戦方針。n:名前 d:説明 odds:最低予想勝率 atk:攻めるか w:点数の重み
 const POLICY={

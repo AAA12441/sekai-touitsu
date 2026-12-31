@@ -3,13 +3,13 @@
 // 方面軍 g の軍団に、正面・側面・後方防衛・予備を割り当てる。命令を継承している軍団だけが対象
 // k:下調べの道具 {threat,power,steps,c$}(armyAI.js が渡す)
 function roles(g,L,Ps,k){const A=L.filter(a=>a.g===g.id&&a.bf&&Ps[a.id].by===g&&!a.ps&&k.c$(a).m>0),men=A.reduce((t,a)=>t+k.c$(a).m,0);for(const t in g.cl)if(!A.some(a=>a.id===g.cl[t]))delete g.cl[t];if(!A.length)return;
- if(g.b0===undefined||g.b0<men)g.b0=men;if(!g.rt&&men<g.b0*(g.sf.ret||0)){g.rt=T();const x=`${g.nm}は兵が減り、攻撃をやめて守りに入った`;g.hi.push([T(),x]);U.alarm('gr'+g.id,x)}else if(g.rt&&(men>=g.b0*C.ai.resume||T()-g.rt>=6)){delete g.rt;g.b0=men}
+ if(g.b0===undefined||g.b0<men)g.b0=men;if(!g.rt&&men<g.b0*(g.sf.ret||0)){g.rt=T();const x=`${g.nm}は兵が減り、攻撃をやめて守りに入った`;g.hi.push([T(),x]);if(g.n===S().me)U.alarm('gr'+g.id,x)}else if(g.rt&&(men>=g.b0*C.ai.resume||T()-g.rt>=6)){delete g.rt;g.b0=men}
  const P=Ps[A[0].id],on=WU.POLICY[P.pol].atk&&!g.rt;if(!on){for(const a of A){delete a.ro;if(g.rt)Ps[a.id].eff='def'}return}
  const key=A.map(a=>a.id).join()+'|'+g.ox;if(g.rk===key&&T()-(g.rkt||0)<C.ai.hold&&A.every(a=>a.ro))return;g.rk=key;g.rkt=T();
  const R=P.j.R&&P.j.R.length?P.j.R:null,d=R&&k.steps(R),near=a=>{const i=U.main(k.c$(a));return i<0?99:d?d[i]:WU.nb(i).some(j=>WU.war(g.n,S().R[j].o))?0:3},Q=A.slice().sort((p,q)=>k.c$(q).m/(3+near(q))-k.c$(p).m/(3+near(p))||p.id-q.id);
  Q.forEach((a,i)=>a.ro=i?'side':'main');
- // 背後に危ない地域があれば、目標から遠い軍団を後方の防衛に、4つ以上あれば、いちばん小さい軍団を予備にする
- const back=A.some(a=>a.hm.some(i=>S().R[i].o===g.n&&k.threat(i)>k.power(i)))||k.threat(S().N[g.n].cap)>0;if(Q.length>=3&&back)Q.slice(1).sort((p,q)=>near(q)-near(p))[0].ro='rear';if(Q.length>=4){const x=Q.filter(a=>a.ro==='side').sort((p,q)=>k.c$(p).m-k.c$(q).m)[0];if(x)x.ro='res'}}
+ // 背後に危ない地域があれば、目標から遠い軍団を後方の防衛に、4つ以上あれば、いちばん小さい軍団を予備にする。コンピューターの国は、首都の守りを別に決めてある(armyCpu.js)ので、後方の防衛は置かない
+ const back=A.some(a=>a.hm.some(i=>S().R[i].o===g.n&&k.threat(i)>k.power(i)))||k.threat(S().N[g.n].cap)>0;if(Q.length>=3&&back&&!A[0].cpu)Q.slice(1).sort((p,q)=>near(q)-near(p))[0].ro='rear';if(Q.length>=(A[0].cpu?5:4)){const x=Q.filter(a=>a.ro==='side').sort((p,q)=>k.c$(p).m-k.c$(q).m)[0];if(x)x.ro='res'}}
 /* ---- おまかせ編成 ---- */
 // 未所属の兵から、軍団の案を作る。いまある軍団には触らず、兵もその場から動かさない
 // 返り値 {A:[{nm,no,m,R:[[地域,人数]],hm,pol,ld,foe,g}],G:[{nm,pol,i:[軍団の番目]}],left:未所属に残る人数}。なければ {no:理由}

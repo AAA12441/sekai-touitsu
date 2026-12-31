@@ -13,7 +13,7 @@ const own=i=>S().R[i].o===X.n,foe=i=>X.es.has(S().R[i].o),front=i=>WU.nb(i).some
 // 軍団 a の兵だけを動かせるようにして f を行う
 const pool=(a,L=[a])=>({n:a.n,a:L.map(x=>x.id),u:0,fee:1-U.effect(a).fee}),as=(a,f,L)=>WU.withPool(pool(a,L),f);
 // 自分で動かした地域の兵は、その月と次の月は動かさない
-const held=i=>(U.am().tk[i]??-1)>=T();
+const held=i=>X.n===S().me&&(U.am().tk[i]??-1)>=T();
 const spots=a=>c$(a).at.filter(x=>(x[3]==='r'||x[3]==='g')&&x[2]>0&&!held(x[0])&&!WU.locked(X.n,x[0])&&!WU.staying(X.n,x[0]));
 // 地域の集まり L からの、地図の隣をたどった歩数
 function steps(L){const k=L.join();let d=X.gd.get(k);if(d)return d;d=new Int16Array(M.length).fill(999);const q=[];for(const i of L){d[i]=0;q.push(i)}for(let h=0;h<q.length;h++)for(const j of WU.nb(q[h]))if(d[j]===999){d[j]=d[q[h]]+1;q.push(j)}X.gd.set(k,d);return d}
@@ -50,7 +50,7 @@ function area(a,P){const o=P.o,L=new Set(a.hm.filter(own));for(const q of P.obj)
 function gaps(L){const out=[];for(const i of L){const th=threat(i);if(!th)continue;const in1=WU.marching(X.n).reduce((t,f)=>t+(f.j===i&&!f.q?f.m:0),0),have=power(i,S().R[i].m+in1),q=th*A.need-have;if(q>0)out.push([i,Math.ceil(q/Math.max(.01,WU.strength(X.n,1))),(1+WU.value(i))*(i===X.cap?6:1)*Math.min(4,th/Math.max(1,have))])}return out.sort((a,b)=>b[2]-a[2])}
 function guard(a,L,key,far=A.near){let n=0;X.ak='aid';for(const[t,q]of gaps(L).slice(0,6)){let left=q;const src=spots(a).filter(x=>x[0]!==t).map(x=>[x[0],extra(a,x[0]),WU.turns(x[0],t,a.n)]).filter(x=>x[1]>=A.mvmin&&x[2]<=far).sort((p,r)=>p[2]-r[2]||r[1]-p[1]);for(const[i,m]of src){if(left<=0||n>=6)break;const c=go(a,i,t,Math.min(m,Math.max(left,A.mvmin)),t===X.cap?2:key);if(c){left-=c;n++;X.th.delete(i);set(a,'def',`${M[t].n}の守りを固めている`);U.note(a,`${M[i].n}から${M[t].n}へ、守りの兵${WU.fmt(c)}人を回した`,'def',t)}}}return n}
 // 守りきれない地域から退く。首都からは退かない
-function flee(a){let n=0;X.ak='ret';for(const[i,m,f,k]of spots(a)){if(k!=='r'||i===X.cap||f<1)continue;const th=threat(i);if(!th||th<power(i)*A.flee)continue;const alone=!WU.nb(i).some(own),L=(alone?WU.regs(a.n):WU.nb(i).filter(own)).filter(j=>j!==i&&threat(j)<th*.6&&(threat(j)===0||power(j,S().R[j].m+f)>threat(j)*.8)).sort((p,q)=>WU.turns(i,p,a.n)-WU.turns(i,q,a.n)||threat(p)-threat(q));if(!L.length)continue;const c=go(a,i,L[0],f,1,alone);if(c){n++;set(a,'ret',`${M[i].n}を守りきれず、${M[L[0]].n}へ退いている`);U.note(a,`${M[i].n}の${WU.fmt(c)}人が${M[L[0]].n}へ退いた`,'ret',i)}}return n}
+function flee(a){let n=0;X.ak='ret';for(const[i,m,f,k]of spots(a)){if(k!=='r'||i===X.cap||f<1)continue;const th=threat(i);if(!th||th<power(i)*(X.flee||A.flee))continue;const alone=!WU.nb(i).some(own),L=(alone?WU.regs(a.n):WU.nb(i).filter(own)).filter(j=>j!==i&&threat(j)<th*.6&&(threat(j)===0||power(j,S().R[j].m+f)>threat(j)*.8)).sort((p,q)=>WU.turns(i,p,a.n)-WU.turns(i,q,a.n)||threat(p)-threat(q));if(!L.length)continue;const c=go(a,i,L[0],f,1,alone);if(c){n++;set(a,'ret',`${M[i].n}を守りきれず、${M[L[0]].n}へ退いている`);U.note(a,`${M[i].n}の${WU.fmt(c)}人が${M[L[0]].n}へ退いた`,'ret',i)}}return n}
 /* ---- 補充 ---- */
 function supply(a,P){X.ak='mv';const c=c$(a);if(!a.au.fill||a.fp==='none'||!a.tg)return;let q=a.tg-c.m-c.w;if(q<A.min)return;const n=a.n,s=S(),leave=C.auto.leave,at=[...new Set(c.at.filter(x=>x[3]==='r').map(x=>x[0]))],base=at[0]??a.hm.find(own);if(base===undefined)return;
  // いる地域の未所属は、その場で加える。人数は変わらず、所属だけが変わる
@@ -72,12 +72,12 @@ function muster(a,t,L){const src=[];const at=new Map();for(const b of L)for(cons
  return src.sort((p,q)=>WU.nb(q[0]).includes(t)-WU.nb(p[0]).includes(t))}
 // 攻撃の案を1つ作り、勝率・損害・費用を調べる。だめなら no に理由が入る
 function draftPlan(a,P,t,L=[a]){const n=a.n,s=S(),o=s.R[t].o;let src=muster(a,t,L);const land=src.length&&src.every(([i])=>!WU.nb(i).includes(t));if(land)src=src.slice(0,4);else src=src.filter(([i])=>WU.nb(i).includes(t));if(!src.length)return{no:'出せる兵がいない'};
- return as(a,()=>{const room=Math.min(...L.map(b=>U.room(b,'a')))*(L.length>1?L.length:1);let fee=WU.strikeCost(n,src,undefined,t);if(fee>Math.min(room,s.N[n].mo)){const b=WU.strikeBase(n,t),k=(Math.min(room,s.N[n].mo)-b)/(fee-b)*.97;a.poor=1;if(!(k>.3))return{no:'攻撃の予算が足りない',poor:1};src=src.map(([i,p,z])=>[i,p*k,z]);fee=WU.strikeCost(n,src,undefined,t);if(fee>Math.min(room,s.N[n].mo))return{no:'攻撃の予算が足りない',poor:1}}
-  const gid=WU.genBest(n,src.map(x=>x[0]),t);let sp=false,f=WU.forecast(n,src,t,A.sims,gid,{sp:false});if(!f||f.am<A.min)return{no:'出せる兵が少ない'};const sf=a.sf,need=sf.odds||POLICY[P.eff].odds;
+ return as(a,()=>{const room=Math.min(...L.map(b=>U.room(b,'a')))*(L.length>1?L.length:1);let fee=WU.strikeCost(n,src,undefined,t);if(fee>Math.min(room,s.N[n].mo)){const b=WU.strikeBase(n,t),k=(Math.min(room,s.N[n].mo)-b)/(fee-b)*.97;a.poor=1;if(!(k>(X.easy?.02:.3)))return{no:'攻撃の予算が足りない',poor:1};src=src.map(([i,p,z])=>[i,p*k,z]);fee=WU.strikeCost(n,src,undefined,t);if(fee>Math.min(room,s.N[n].mo))return{no:'攻撃の予算が足りない',poor:1}}
+  const gid=WU.genBest(n,src.map(x=>x[0]),t);let sp=false,f=WU.forecast(n,src,t,(X.sims||A.sims),gid,{sp:false});if(!f||f.am<A.min)return{no:'出せる兵が少ない'};const sf=a.sf,need=X.odds?clamp(POLICY[P.eff].odds+X.odds(P),.5,.95):sf.odds||POLICY[P.eff].odds;
   // 必殺技は、使えば勝率の下限を超えるときと、首都を攻めるときだけ使う
-  const g=gid&&U.gen(n,gid);if(a.au.tac&&g&&WU.spReady(g)&&(f.p<need||s.N[o].cap===t&&f.p<.9)&&WU.realFight(f.am,f.dm)){const f2=WU.forecast(n,src,t,A.sims,gid,{sp:true});if(f2&&f2.p>f.p+.08){f=f2;sp=true}}
+  const g=gid&&U.gen(n,gid);if(a.au.tac&&g&&WU.spReady(g)&&(f.p<need||s.N[o].cap===t&&f.p<.9)&&WU.realFight(f.am,f.dm)){const f2=WU.forecast(n,src,t,(X.sims||A.sims),gid,{sp:true});if(f2&&f2.p>f.p+.08){f=f2;sp=true}}
   // 敵よりずっと多いときは、勝てる見込みを保てる範囲で人数を減らし、費用を抑える
-  if(f.p>=A.easy[0]&&f.am>f.dm*A.easy[1]&&f.am>3000){const k=Math.max(.2,f.dm*A.easy[1]/f.am),q=src.map(([i,p,z])=>[i,p*k,z]),f2=WU.forecast(n,q,t,A.sims,gid,{sp:false});if(f2&&f2.p>=A.easy[0]&&f2.take>=f.take-.08){src=q;f=f2;sp=false;fee=WU.strikeCost(n,src,undefined,t)}}
+  const ez=X.easy||A.easy;if(f.p>=ez[0]&&f.am>f.dm*ez[1]&&f.am>3000){const k=Math.max(X.easy?.05:.2,f.dm*ez[1]/f.am,X.easy?ez[2]/f.am:0),q=src.map(([i,p,z])=>[i,p*k,z]),f2=WU.forecast(n,q,t,(X.sims||A.sims),gid,{sp:false});if(f2&&f2.p>=ez[0]&&f2.take>=f.take-.08){src=q;f=f2;sp=false;fee=WU.strikeCost(n,src,undefined,t)}}
   const la=(f.la[0]+f.la[1])/2,lr=la/f.am,c=L.reduce((x,b)=>x+c$(b).m,0),r={t,src,gid,sp,f,fee,la,lr,L,land,need};
   if(f.p<need){r.no=`勝率${Math.round(f.p*100)}%で、下限の${Math.round(need*100)}%に届かない`;return r}if(f.am<f.dm*sf.ratio){r.no='敵との兵力の差が大きい';return r}if(lr>sf.loss){r.no=`見込みの損害が${Math.round(lr*100)}%で多すぎる`;return r}if(c-la<sf.keep&&t!==X.cap){r.no='攻めると最低維持兵力を割る';return r}
   // 取ったあとに、周りの敵から受ける反撃。見えない地域は数えない
@@ -88,19 +88,24 @@ function mood(a){const s=S(),n=a.n,x=s.N[n];if(!X.E.length)return'def';const e=X
 // 攻撃に移れるか。移れなければ理由
 function atkNo(a,P){const x=S().N[a.n],c=c$(a);if(!X.E.length)return P.j.s==='wait'?P.j.x:'交戦している国がない';if(!P.go&&!a.au.atk)return'自動攻撃がオフ';if(!POLICY[P.eff].atk&&!P.go)return'';if(a.rt)return'撤退して立て直している';if(P.by&&P.by.at0>T())return`攻撃の開始は${2027+Math.floor(P.by.at0/12)}年${P.by.at0%12+1}月`;if(x.we>a.sf.wear)return`戦争疲労度が上限の${a.sf.wear}を超えた`;if(c.m<a.sf.keep)return'最低維持兵力を下回っている';if(a.ro==='rear'||a.ro==='res')return'';return null}
 function* strike(L,Ps){const n=X.n,s=S(),cnt={},hit=new Set();let guard0=0;const ready=L.filter(a=>{const no=atkNo(a,Ps[a.id]);if(no)why(a,no);return no===null});if(!ready.length)return;
- while(X.total<A.total&&guard0++<A.total*2){let best=null;for(const a of ready){if((cnt[a.id]||0)>=A.strikes)continue;const P=Ps[a.id];fresh(P);if(P.o&&P.j.s==='done')continue;const out=reachOf(a),goals=P.j.R&&P.j.R.length?P.j.R:null;if(!out.size||goals&&!goals.some(t=>out.has(t)))byLand(a,goals,out);if(!out.size)continue;
+ while(X.total<(X.lim??A.total)&&guard0++<A.total*2){let best=null;for(const a of ready){if((cnt[a.id]||0)>=A.strikes)continue;const P=Ps[a.id];fresh(P);if(P.o&&P.j.s==='done')continue;const out=reachOf(a),goals=P.j.R&&P.j.R.length?P.j.R:null;if(!out.size||goals&&!goals.some(t=>out.has(t)))byLand(a,goals,out);if(!out.size)continue;
     if(a.pc&&a.pc.k===X.total){if(a.pc.r&&(!best||a.pc.r.v>best.v))best=a.pc.r;continue}
     // 目標があれば、いまいる所より目標に近づく地域だけを攻める
     let c=[...out.keys()].filter(t=>foe(t)&&!hit.has(a.id+'|'+t)&&!(a.cd[t]>T())&&!WU.opAt(t));if(goals){const d=steps(goals),at=Math.min(...spots(a).map(x=>d[x[0]]),998);c=c.filter(t=>d[t]<=at)}
-    c=c.map(t=>[t,wish(a,P,t)]).sort((p,q)=>q[1]-p[1]).slice(0,A.tries);let r0=null,no='';
+    c=c.map(t=>[t,wish(a,P,t)]).sort((p,q)=>q[1]-p[1]).slice(0,X.tries||A.tries);let r0=null,no='';
     for(const[t]of c){let r=draftPlan(a,P,t);if(r.no&&P.by&&!r.poor){const mates=ready.filter(b=>b!==a&&b.g===a.g&&(cnt[b.id]||0)<A.strikes&&reachOf(b).has(t));if(mates.length){const q=draftPlan(a,P,t,[a,...mates.slice(0,3)]);if(!q.no)r=q}}if(r.no){if(!no)no=`${M[t].n}:${r.no}`;continue}if(!r0||r.v>r0.v)r0={...r,a}}
     if(!r0&&no)a.wx=no;a.pc={k:X.total,r:r0};if(r0&&(!best||r0.v>best.v))best=r0}
   if(!best)break;const{a,t,src,gid,sp,f,fee}=best,o=s.R[t].o,big=s.N[o].cap===t||f.am>=X.men*.3;hit.add(a.id+'|'+t);for(const b of ready)delete b.pc;
   if(a.au.ask&&big&&n===s.me){const q=U.am().rq.find(q=>q.a===a.id&&q.t===t);if(!q||!q.ok){if(!q)U.am().rq.push({a:a.id,t,at:T(),p:Math.round(f.p*100),m:f.am,c:Math.ceil(fee),cap:s.N[o].cap===t?1:0});why(a,`${M[t].n}への攻撃の許可を待っている`);continue}U.am().rq=U.am().rq.filter(x=>x!==q)}
-  const mo=s.N[n].mo,tac=a.au.tac?Object.keys(WU.TAC)[(T()*7+t+a.id)%3]:undefined,res=as(a,()=>WU.attack(n,src,t,undefined,gid,{sp,...(tac?{tac}:{})}),best.L);if(!res){redo();continue}
+  const mo=s.N[n].mo,tac=n===s.me&&a.au.tac?Object.keys(WU.TAC)[(T()*7+t+a.id)%3]:undefined,npc=n!==s.me;let dt=null,own=false;
+  // コンピューターの国の海からの攻撃は、これまでどおり船団で向かい、着いた月に上陸する。途中で迎え撃たれることもある
+  if(npc&&src.every(([i])=>WU.crosses(i,t))){if(s.mv.some(f=>f.a&&f.n===n&&f.j===t))continue;as(a,()=>WU.sail(n,src,t),best.L);X.total++;for(const b of best.L){U.pay(b,'a',Math.max(0,mo-s.N[n].mo)/best.L.length);cnt[b.id]=(cnt[b.id]||0)+1}a.tt=t;a.tx=T();redo();continue}
+  // 自国が攻められるときは、守りの戦術を尋ねる。尋ねるあいだも、攻める兵の見込みが合うように所属を選んだままにする
+  if(npc){const q=as(a,()=>WU.foeAsk(n,src,t,gid),best.L);own=q.own;if(q.ask){WU.setPool(pool(a,best.L));try{dt=yield q.ask}finally{WU.setPool(null)}own=false}}
+  const res=as(a,()=>WU.attack(n,src,t,undefined,gid,{sp,...(tac?{tac}:{}),...(dt||(own?{help:[]}:{}))}),best.L);if(!res){redo();continue}if(dt)yield{res};
   X.total++;const cost=mo-s.N[n].mo;for(const b of best.L){U.pay(b,'a',Math.max(0,cost)/best.L.length);cnt[b.id]=(cnt[b.id]||0)+1}a.tt=t;a.tx=T();const mate=best.L.length>1?`${best.L.slice(1).map(b=>b.nm).join('・')}とともに`:'';
   if(res.took){delete a.cd[t];delete a.fl?.[t];set(a,'atk',`${M[t].n}を占領した`);U.note(a,`${mate}${M[t].n}を占領した(損害${WU.fmt(res.lossA)}人)`,'take',t)}else{a.fl=a.fl||{};a.fl[t]=Math.min(3,(a.fl[t]||0)+1);a.cd[t]=T()+A.cool[a.fl[t]];set(a,'atk',`${M[t].n}への攻撃は${res.win?'勝ったが占領できなかった':'失敗した'}`);U.note(a,`${mate}${M[t].n}への攻撃は${res.win?'勝ったが、占領できず引き揚げた':'失敗した'}(損害${WU.fmt(res.lossA)}人)`,'fail',t)}
-  a.cs=(a.cs||0)+Math.round(res.lossA/best.L.length);if(n===s.me&&a.au.rep)yield{res};yield* WU.draftAsk();if(!s.N[n].al)return;const X0=X;scan(n);X.total=X0.total;X.did=X0.did;if(!X.E.length)return}}
+  a.cs=(a.cs||0)+Math.round(res.lossA/best.L.length);if(n===s.me&&a.au.rep)yield{res};yield* WU.draftAsk();if(!s.N[n].al)return;const X0=X;scan(n);X.total=X0.total;X.did=X0.did;X.lim=X0.lim;X.odds=X0.odds;X.flee=X0.flee;X.first=X0.first;X.easy=X0.easy;X.sims=X0.sims;X.tries=X0.tries;if(!X.E.length)return}}
 /* ---- 進む ---- */
 // 攻めるために集まる地域。目標にいちばん近い、敵と隣り合う自国の地域
 function staging(a,P){const n=a.n,c=c$(a),at=U.main(c);if(at<0)return-1;if(a.sg!==undefined&&T()-(a.sgt||0)<A.hold&&WU.enter(n,a.sg)&&front(a.sg)&&(a.sgk===(P.o?U.goalX(P.o):P.eff)))return a.sg;
@@ -135,25 +140,30 @@ function staff(a){if(!a.au.gen)return;const c=c$(a),to=U.main(c);if(to<0||!WU.en
 // 指揮官がいなくなったとき。設定していれば、所属の将軍から後任を立てる
 function lead(x,isG){if(!x.ld||U.gen(x.n,x.ld))return;x.ld=0;x.lz=1;const w=isG?'司令官':'軍団長',a=isG?null:x;if(a)x.gs=x.gs.filter(id=>U.gen(x.n,id));let t=`${x.nm}の${w}がいなくなった`;if(U.am().cm&&x.n===S().me){const g=U.spareGen(x.n,a);if(g){U.setLead(x.id,g.id,isG);t+=`。後任は${WU.gname(g)}`}}if(a)U.note(a,t,'ld');else x.hi.push([T(),t]);if(x.n===S().me)U.alarm('ld'+x.id+T(),t)}
 /* ---- 1か月 ---- */
-function checkUp(a){a.gs=a.gs.filter(id=>U.gen(a.n,id));lead(a);const c=c$(a);for(const t in a.cd)if(a.cd[t]<=T())delete a.cd[t];if(a.b0===undefined){a.b0=c.m;a.cs=0}if(a.tg&&a.au.ret){const r=c.m/a.tg,cum=(a.cs||0)/Math.max(1,a.b0);if(!a.rt&&c.m>0&&(r<a.sf.ret||cum>a.sf.cum)){a.rt=T();U.note(a,`兵が減り、攻撃をやめて立て直しに入った`,'ret');U.alarm('rt'+a.id,`${a.nm}が、兵が減ったため攻撃をやめた`)}else if(a.rt&&(r>=A.resume||a.fp==='none'&&T()-a.rt>=3||T()-a.rt>=12)){delete a.rt;a.b0=c.m;a.cs=0;U.note(a,'立て直しを終えた')}}else if(a.rt&&!a.au.ret)delete a.rt}
+function checkUp(a){a.gs=a.gs.filter(id=>U.gen(a.n,id));lead(a);const c=c$(a);for(const t in a.cd)if(a.cd[t]<=T())delete a.cd[t];if(a.b0===undefined){a.b0=c.m;a.cs=0}if(a.tg&&a.au.ret){const r=c.m/a.tg,cum=(a.cs||0)/Math.max(1,a.b0);if(!a.rt&&c.m>0&&(r<a.sf.ret||cum>a.sf.cum)){a.rt=T();U.note(a,`兵が減り、攻撃をやめて立て直しに入った`,'ret');if(a.n===S().me)U.alarm('rt'+a.id,`${a.nm}が、兵が減ったため攻撃をやめた`)}else if(a.rt&&(r>=A.resume||a.fp==='none'&&T()-a.rt>=3||T()-a.rt>=12)){delete a.rt;a.b0=c.m;a.cs=0;U.note(a,'立て直しを終えた')}}else if(a.rt&&!a.au.ret)delete a.rt}
 const fresh=P=>{const n=X.n;if(P.o)P.j=judge(n,P.o);else if(P.pol==='back')P.j={s:'ok',R:lostLand(n)};else if(P.pol==='cap'&&X.E.length)P.j={s:'ok',R:[S().N[X.E.slice().sort((q,w)=>WU.est(n,q)-WU.est(n,w)||(q<w?-1:1))[0]].cap]}};
 // cache:方面軍の目標は、月に1回だけ見直す。渡さなければ、見るだけで何も書き換えない
 function planOf(a,cache){const p=U.plan(a),x=p.by||a;let r=p.by&&cache&&cache[p.by.id];if(!cache){const o=x.obj[x.ox]||null;r=[o,o?judge(a.n,o):{s:x.obj.length?'end':'none'}]}if(!r){r=review(x,p.by?null:a);if(p.by)cache[p.by.id]=r}const[o,j]=r,go=!!o&&['occ','nat','cap','back','def'].includes(o.k)&&j.s==='ok',P={by:p.by,pol:p.pol,obj:x.obj,o,j,go:go&&(a.au.atk||p.pol==='hand')};
  if(p.pol==='back'&&!o){const L=lostLand(a.n);if(L.length)P.j={s:'ok',R:L};else if(cache){x.pol='def';P.pol='def';const t='領土を取り返し終わり、防衛に切り替えた';if(p.by)p.by.hi.push([T(),t]);else U.note(a,t,'done')}}
  P.eff=P.pol==='auto'?go?mood(a)==='def'?'care':'auto':mood(a):P.pol;if(P.pol==='cap'&&!o)fresh(P);return P}
 // 国 n の軍団を1か月動かす。戦いを画面で見る軍団があると、{res} を渡して待つ
-function* run(n){const s=S(),m=U.am();if(!U.list(n).length)return;scan(n);m.bs=U.base(n);for(const g of U.groups(n))lead(g,true);const L=U.list(n);for(const a of L){delete a.why;delete a.nx;delete a.poor;delete a.wx;delete a.pc;checkUp(a)}
+function* run(n,opt){const s=S(),m=U.am();if(!U.list(n).length)return 0;scan(n);if(opt)Object.assign(X,opt);m.bs=U.base(n);for(const g of U.groups(n))lead(g,true);const L=U.list(n);for(const a of L){delete a.why;delete a.nx;delete a.poor;delete a.wx;delete a.pc;checkUp(a)}
  const cache={},Ps={};for(const a of L)Ps[a.id]=planOf(a,cache);for(const g of U.groups(n))if(!g.ps)U.roles(g,L,Ps,{threat,power,steps,c$});
  const on=L.filter(a=>{const c=c$(a);if(U.paused(a)){set(a,'pause','一時停止中');return false}if(!c.m){set(a,'empty','兵がいない。編成で兵を加える');supply(a,Ps[a.id]);return false}a.s='wait';return true}).sort((p,q)=>(Ps[q.id].by?.pr??2)-(Ps[p.id].by?.pr??2)||q.pr-p.pr||p.id-q.id),free=on.filter(a=>Ps[a.id].eff!=='hand');
  // 守り。首都がいちばん先
- for(const a of free)if(a.au.def)guard(a,[X.cap].filter(i=>i>=0&&own(i)),2,2);for(const a of free)if(a.au.def)guard(a,[...area(a,Ps[a.id])],1);rescue(free,Ps);for(const a of free)if(a.au.ret)flee(a);redo();
+ const cap1=()=>{for(const a of free)if(a.au.def)guard(a,[X.cap].filter(i=>i>=0&&own(i)),2,2)},hold=()=>{for(const a of free)if(a.au.def&&(!X.first||Ps[a.id].eff==='def'))guard(a,[...area(a,Ps[a.id])],1);rescue(free,Ps);for(const a of free)if(a.au.ret)flee(a);redo()},fight=()=>strike(on.filter(a=>Ps[a.id].eff!=='hand'||Ps[a.id].o),Ps);let hits=0;
+ // コンピューターの国は、首都の守りの次に攻める(first)。移動に資金を使いすぎて、攻められなくなるのを防ぐ。攻めた兵は、その月はもう動かない。地域ごとに兵を回すのも、防衛を任された軍団だけにする
+ cap1();if(X.first){redo();yield* fight();hits=X.total;if(!s.N[n].al)return hits;scan(n);Object.assign(X,opt);if(!X.E.length)return hits}hold();
  for(const a of on)supply(a,Ps[a.id]);redo();for(const a of free)quell(a,Ps[a.id]);
  // 移動が先、攻撃が後。隣に敵のいる兵は動かさないので、同じ兵が両方に使われることはない
- for(const a of on){const P=Ps[a.id];if(P.eff==='hand'&&!P.o){set(a,'hand','指示を待っている');continue}advance(a,P)}redo();yield* strike(on.filter(a=>Ps[a.id].eff!=='hand'||Ps[a.id].o),Ps);if(!s.N[n].al)return;scan(n);
+ for(const a of on){const P=Ps[a.id];if(P.eff==='hand'&&!P.o){set(a,'hand','指示を待っている');continue}advance(a,P)}redo();if(!X.first){yield* fight();hits=X.total;if(!s.N[n].al)return hits}scan(n);
  for(const a of on){if(!U.get(a.id))continue;staff(a);const P=Ps[a.id];delete a.pc;if(a.s==='wait'){const c=c$(a);if(a.poor)set(a,'poor','予算が足りず、行動を見送った');else if(c.mv>=c.m*.4){a.s='move';if(!a.why||a.why.includes('予算'))a.why='移動の途中'}else if(!P.o&&P.j.s==='end')set(a,'done','目標をすべて達成した。次の目標を待っている');else if(P.eff==='def'||a.ro==='rear')a.s='def';if(a.wx&&(P.go||a.au.atk)&&!a.poor)a.why=a.wx;why(a,P.eff==='hand'?'指示を待っている':'攻める機会を待っている')}
-  a.po=P.eff;a.idle=a.s==='wait'||a.s==='poor'?(a.idle||0)+1:0;if(a.idle===A.stall&&n===s.me&&P.o)U.alarm('st'+a.id,`${a.nm}は${A.stall}か月動けていない(${a.why})`);if(a.poor){if(a.ov==='stop'&&!a.ps){a.ps=1;U.note(a,'予算を超えたため、一時停止した')}if(a.idle>=2&&n===s.me)U.alarm('po'+a.id,`${a.nm}は予算が足りず、行動できない`)}}X=null}
+  a.po=P.eff;a.idle=a.s==='wait'||a.s==='poor'?(a.idle||0)+1:0;if(a.idle===A.stall&&n===s.me&&P.o)U.alarm('st'+a.id,`${a.nm}は${A.stall}か月動けていない(${a.why})`);if(a.poor){if(a.ov==='stop'&&!a.ps){a.ps=1;U.note(a,'予算を超えたため、一時停止した')}if(a.idle>=2&&n===s.me)U.alarm('po'+a.id,`${a.nm}は予算が足りず、行動できない`)}}X=null;return hits}
 function* step(){const m=U.am();if(!m)return;m.tm=0;const t=G.performance?performance.now():0;try{if(!m.ps)yield* run(S().me);else for(const a of U.list())set(a,'pause','全軍が一時停止中')}finally{X=null;WU.setPool(null)}if(t)WU.army.ms=performance.now()-t}
-Object.assign(U,{step,judge,
+// コンピューターの国 n の軍団を1か月動かす。lim:攻撃の上限。攻撃した回数を返す
+// 攻めるかどうかの厳しさは、難易度・政権の方針・戦争疲労度・兵の不足で変わる。これまでの判断と同じ決め方
+function* cpuStep(n,lim){const s=S(),x=s.N[n],lv=WU.wearLv(x.we),tired=WU.manShort(n),pa=WU.pol.ai.atk(n)-C.cpu.odds-(s.dif-1)*C.cpu.bold+Math.max(tired?.1:0,WU.WEAR.ai.atk[lv]||0),t=G.performance?performance.now():0;U.mind(n);let k=0;try{k=yield* run(n,{lim:tired||lv>=3?Math.ceil(lim/2):lim,odds:()=>pa,first:1,flee:C.cpu.flee,easy:C.cpu.easy,sims:C.cpu.sims,tries:C.cpu.tries})}finally{X=null;WU.setPool(null)}if(t)U.cms=(U.cms||0)+performance.now()-t;return k||0}
+Object.assign(U,{step,cpuStep,judge,
  // 地域 t を守る兵の半分以上が、守りと戦術を任せた軍団のものか。そのときは、攻められても画面を止めて尋ねない
  trust:t=>{const h=S().R[t],m=U.am();if(!m||m.ps||!h.ar)return false;let c=0;for(const id in h.ar){const a=U.get(id);if(a&&a.n===h.o&&a.au.def&&a.au.tac&&a.pol!=='hand'&&!U.paused(a))c+=h.ar[id]}return c>0&&c>=h.m*.5},lostLand,touch:L=>{const m=U.am();if(m)for(const i of L)if(i>=0)m.tk[i]=T()+1},allow:(q,ok)=>{const m=U.am();if(ok)q.ok=1;else{m.rq=m.rq.filter(x=>x!==q);const a=U.get(q.a);if(a)a.cd[q.t]=T()+A.hold}},
  // 画面で見込みを出す。軍団 a が、いま t を攻めたら。月は進めない
