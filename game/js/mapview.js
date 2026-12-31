@@ -15,10 +15,10 @@ const lakes=D.lakes.map(poly),decor=D.decor.map(([i,L])=>[i,L.map(poly)]),dot=M.
 const V={x:10,y:-40,z:3,mode:0,sel:-1,tg:null,src:null,pk:null,to:null,fo:null,nx:null,at:null,sf:null,sp:null,sl:0,al:null,cr:null,ui:[],ready:false};let fl=[],W=0,H=0,dp=1,base=null,dirty=true,raf=0,idle=0,moving=false,held=false;
 // 地図は360度で一周する。turn:横の差を、近いほうの向き(-180〜180)に直す
 const turn=d=>d-Math.round(d/360)*360,xl=Math.min(...abox.map(b=>b[0])),xr=Math.max(...abox.map(b=>b[2]));
-const MODES=['国別','友好','人口','視界','陣営','大戦','政治体制','国家方針'],SCOL=['#b03a2a','#2f6ea8'],BCOL=['#3f6f9b','#a8442e','#5d8442','#7d5a94','#c08a2e']; // BCOL:陣営の色 SCOL:大戦の枢軸国と同盟国の色
+const MODES=['国別','友好','人口','視界','陣営','大戦','政治体制','国家方針','軍団図'],SCOL=['#b03a2a','#2f6ea8'],BCOL=['#3f6f9b','#a8442e','#5d8442','#7d5a94','#c08a2e']; // BCOL:陣営の色 SCOL:大戦の枢軸国と同盟国の色
 const COL={me:'#c79a45',foe:'#a93222',fr:'#4d7a99',mid:'#b9b292',good:'#5b8a55',bad:'#b06a3a',few:'#c6bf9f',many:'#2f4a3a',see:'#9aa67c',hid:'#41463d',lone:'#e8d48a',other:'#8d7a9c',sea:'#35606a',dark:'#1a282b'};
 // 反乱軍のいる地域は、反乱軍の色に塗り替える。人口と視界の表示では、もとの意味が分からなくなるので塗り替えない
-const REBC='#6f4585',rebOn=()=>V.mode!==2&&V.mode!==3;
+const REBC='#6f4585',rebOn=()=>V.mode!==2&&V.mode!==3,armyOn=()=>V.mode===8&&!!WU.S&&!!WU.amap; // armyOn:軍団の表示(armyMap.js)
 // 表示ごとの凡例。[名前,色]
 // 大戦の表示。sm:WU.sideMap() の結果(地図を描くたびに調べ直す) sideC:X の i 番目の側の色
 let sm=null;const sideC=(m,i)=>SCOL[m.ax[i]<0?i:m.ax[i]];
@@ -26,13 +26,13 @@ const sideL=S=>{const m=WU.sideMap();if(!m)return[['いま大戦は起きてい�
 const legend=()=>[...legend0(),...(WU.S&&rebOn()&&WU.S.R.some(r=>r.rb)?[['反乱軍',REBC]]:[])];
 // 政治体制と、政権の方針の色分け。いまある色だけを説明に出す
 const polC=o=>{const S=WU.S;if(o===S.me)return COL.me;const c=WU.pol.C(o);return!c||!WU.pol.on(o)?COL.mid:V.mode===6?WU.REG[c.r].c:WU.IDEO[WU.pol.typeOf(c)].c},polL=S=>{const L=WU.alive().filter(n=>WU.pol.on(n)).map(n=>WU.pol.C(n));return[['自国',COL.me],...(V.mode===6?Object.keys(WU.REG).filter(k=>L.some(c=>c.r===k)).map(k=>[WU.REG[k].n,WU.REG[k].c]):WU.IDEO.map((x,i)=>[x.s,x.c,i]).filter(x=>L.some(c=>WU.pol.typeOf(c)===x[2])))]};
-const legend0=()=>{const S=WU.S;return!S||!V.mode?[]:V.mode===5?sideL(S):V.mode>5?polL(S):V.mode===1?[['自国',COL.me],['味方',COL.fr],['交戦中',COL.foe],['仲がよい',COL.good],['ふつう',COL.mid],['仲が悪い',COL.bad]]:V.mode===2?[['人口が多い',COL.many],['中くらい',mix(COL.few,COL.many,.5)],['人口が少ない',COL.few]]:V.mode===3?[['自国',COL.me],['味方',COL.fr],['兵力が見える',COL.see],['見えない',COL.hid],['見える海',COL.sea],['見えない海',COL.dark]]:[...S.bl.flatMap(b=>[[b.n,BCOL[b.c]],...(WU.joiners(b).length?[['その側の参戦国',mix(BCOL[b.c],'#ffffff',.42)]]:[])]),...(WU.sideOf(S.me)?[]:[['自国',COL.lone]]),['陣営に入っていない',COL.mid]]};
+const legend0=()=>{const S=WU.S;return!S||!V.mode?[]:V.mode===8?WU.amap.legend():V.mode===5?sideL(S):V.mode>5?polL(S):V.mode===1?[['自国',COL.me],['味方',COL.fr],['交戦中',COL.foe],['仲がよい',COL.good],['ふつう',COL.mid],['仲が悪い',COL.bad]]:V.mode===2?[['人口が多い',COL.many],['中くらい',mix(COL.few,COL.many,.5)],['人口が少ない',COL.few]]:V.mode===3?[['自国',COL.me],['味方',COL.fr],['兵力が見える',COL.see],['見えない',COL.hid],['見える海',COL.sea],['見えない海',COL.dark]]:[...S.bl.flatMap(b=>[[b.n,BCOL[b.c]],...(WU.joiners(b).length?[['その側の参戦国',mix(BCOL[b.c],'#ffffff',.42)]]:[])]),...(WU.sideOf(S.me)?[]:[['自国',COL.lone]]),['陣営に入っていない',COL.mid]]};
 const mix=(a,b,t)=>{const h=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),p=h(a),q=h(b);return`rgb(${p.map((v,i)=>Math.round(v+(q[i]-v)*t))})`};
 // 国の色は、印刷した地図の調子にそろえるため、少しだけ土色を混ぜて使う
 const natC={},natOf=o=>natC[o]||(natC[o]=mix(WU.NAT[o][2],'#77735c',.2));
 function color(i){const S=WU.S,r=S?S.R[i]:{o:M[i].o,pop:1},o=r.o;if(S&&r.rb&&rebOn())return REBC;if(!S||V.mode===0)return natOf(o);
  if(V.mode===1){if(o===S.me)return COL.me;if(WU.war(o,S.me))return COL.foe;if(WU.friend(o,S.me))return COL.fr;const v=WU.rel(o,S.me);return v>=0?mix(COL.mid,COL.good,Math.min(1,v/70)):mix(COL.mid,COL.bad,Math.min(1,-v/60))}
- if(V.mode>5)return polC(o);
+ if(V.mode===8)return WU.amap.color(i,mix);if(V.mode>5)return polC(o);
  if(V.mode===5){const k=sm?sm.of[o]:undefined;return k===undefined?o===S.me?COL.lone:COL.mid:k===2?COL.other:sideC(sm,k)}
  if(V.mode===4){const b=WU.blocOf(o),w=WU.sideOf(o);return w&&w!==b?mix(BCOL[w.c],'#ffffff',.42):b?BCOL[b.c]:o===S.me?COL.lone:COL.mid}
  if(V.mode===3)return o===S.me?COL.me:WU.friend(o,S.me)?COL.fr:WU.seen(S.me,i)?COL.see:COL.hid;
@@ -115,7 +115,7 @@ function draw(){raf=0;if(!W||!title.hidden)return; // 表紙に隠れている�
  // 海の上の部隊の矢印。V.sf から、選んだ海のマス(V.sp)か地域へ
  {const a=V.sf||V.sp&&V.sel>=0&&[M[V.sel].x,M[V.sel].y],L=V.sp?[V.sp]:V.sf?[...(V.pk||V.to||[])].map(ptOf):[];if(a)for(const[u,v]of L){const x=sx(u);arrow(x+turn(a[0]-u)*V.z,sy(a[1]),x,sy(v),V.sl?'#c2412c':'#7c9458',4)}}
  for(const o of S.jo)if(o.i!==V.sel)ring(o.i,'#e8b53c',2.2); // 共同作戦の目標
- labels(S);
+ const ae=armyOn()&&{sx,sy,turn,z:V.z,W,H,V,ring,arcs:V.z>=9?full:thin};if(ae)WU.amap.under(cx,ae);labels(S);if(ae)WU.amap.over(cx,ae);
  // キーで動かしているときの、真ん中の印
  if(V.cr){const[x,y]=V.cr;for(const[c,k]of[['#0b141a',5],['#fff',2]]){cx.strokeStyle=c;cx.lineWidth=k;cx.beginPath();for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1]]){cx.moveTo(x+u*5,y+v*5);cx.lineTo(x+u*15,y+v*15)}cx.stroke()}}}
 // 砦と建物と海外基地の小さな印。段階は下の点の数。基地の色は、置いた国に合わせる
@@ -177,7 +177,7 @@ function ticks(hit){const g=gridNow(base.z),[l,t]=V.fr||[0,54],out=(s,x,y)=>{con
  for(let a=Math.ceil(((-W/2)/V.z+V.x)/g/k)*g*k;(a-V.x)*V.z<W/2;a+=g*k){const x=(a-V.x)*V.z+W/2,v=turn(a);if(x>l+44&&x<W-12)out(n(v)+'°'+(v%180?v>0?'E':'W':''),x,t+11)}
  for(let a=Math.ceil(((t-H/2)/V.z+V.y)/g/k)*g*k;(a-V.y)*V.z<H/2;a+=g*k){const y=(a-V.y)*V.z+H/2,v=LATI(a);if(y>t+30&&y<H-70)out(n(v)+'°'+(n(v)?v>0?'N':'S':''),l+22,y)}}
 const req=()=>{if(!raf)raf=requestAnimationFrame(draw)};
-const refresh=()=>{dirty=true;req()};
+const refresh=()=>{if(WU.amap)WU.amap.clear();dirty=true;req()};
 function lim(){V.z=Math.max(2.4,Math.min(260,V.z));V.x=turn(V.x);V.y=Math.max(-150,Math.min(62,V.y))}
 function size(){const r=cv.getBoundingClientRect();dp=Math.min(2.5,G.devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*dp;cv.height=H*dp;base=null;refresh()}
 setTimeout(warm,250);
@@ -197,7 +197,7 @@ const P=new Map();let st=null,tap=null;
 cv.addEventListener('pointerdown',e=>{cancelAnimationFrame(anim);cv.setPointerCapture(e.pointerId);const r=cv.getBoundingClientRect();P.set(e.pointerId,[e.clientX-r.left,e.clientY-r.top]);tap=P.size===1?[e.clientX,e.clientY,performance.now()]:null;st=null});
 cv.addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;const r=cv.getBoundingClientRect(),n=[e.clientX-r.left,e.clientY-r.top],o=P.get(e.pointerId);P.set(e.pointerId,n);if(tap&&Math.hypot(e.clientX-tap[0],e.clientY-tap[1])>9)tap=null;if(tap)return;moving=true;
  if(P.size===1){V.x-=(n[0]-o[0])/V.z;V.y-=(n[1]-o[1])/V.z}else{const[a,b]=[...P.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];if(st){const wx=(st.m[0]-W/2)/V.z+V.x,wy=(st.m[1]-H/2)/V.z+V.y;V.z*=d/st.d;lim();V.x=wx-(m[0]-W/2)/V.z;V.y=wy-(m[1]-H/2)/V.z}st={d,m}}lim();req();settle()});
-const up=e=>{if(!P.delete(e.pointerId))return;st=null;if(tap&&e.type==='pointerup'&&performance.now()-tap[2]<600){const r=cv.getBoundingClientRect();const x=e.clientX-r.left,y=e.clientY-r.top;WU.onTap&&WU.onTap(at(x,y),fleetHit(x,y),sea(x,y))}tap=null};
+const up=e=>{if(!P.delete(e.pointerId))return;st=null;if(tap&&e.type==='pointerup'&&performance.now()-tap[2]<600){const r=cv.getBoundingClientRect();const x=e.clientX-r.left,y=e.clientY-r.top;WU.onTap&&WU.onTap(at(x,y),fleetHit(x,y),sea(x,y),[x,y])}tap=null};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 // 指を離したあとにブラウザが送る click を止める。止めないと、開いたばかりの画面の、同じ所にあるボタンまで押される
 cv.addEventListener('touchend',e=>{e.preventDefault();const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName))a.blur()},{passive:false});

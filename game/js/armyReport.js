@@ -18,5 +18,7 @@ function cpu(){const s=S(),m=U.am(),K=C.cpu;for(const a of m.L.filter(a=>a.n!==s
  if(T()%K.every)return;for(const n of WU.alive()){if(n===s.me||s.N[n].v<K.v||!WU.enemies(n).length)continue;const L=U.list(n);if(L.length)continue;if(WU.men(n)<K.men)continue;const P=U.form(n);if(!P.A)continue;P.A=P.A.slice(0,K.max);P.G=[];const pre=U.apply(P,n,'hand');pre.forEach((a,i)=>{a.nm=`第${i+1}軍団`;a.pol='auto'})}}
 // 記事や報告に使う、軍団の名前。res:戦いの結果 side:'a'なら自国側
 const who=res=>{const L=(res.army||[]).map(U.get).filter(Boolean);return L.length?L.slice(0,2).map(a=>a.nm).join('と'):''};
-Object.assign(U,{close,cpu,who});
+// 戦争の記録に残す [自国の軍団の名前,軍団長の名前,敵の軍団の名前]。軍団が戦いに出ていなければ null。あとで軍団が解散しても、記事の名前は変わらない
+const press=res=>{const n=S().me,x=who(res),f=(res.foeArmy||[]).map(U.get).find(Boolean),a=(res.army||[]).map(U.get).find(Boolean),g=a&&a.n===n&&U.gen(n,a.ld);return x||f?[x,g?WU.gname(g):'',f?f.nm:'']:null};
+Object.assign(U,{close,cpu,who,press});
 })(globalThis);

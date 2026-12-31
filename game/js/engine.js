@@ -756,7 +756,7 @@ function attack(n,src,t,land,gid,{tac,sp,dtac,dsp,help,paid,stay}={}){const g=ga
  if(took&&S.N[o].al&&S.N[o].cl&&t===seat(o)&&o!==S.me){const p=surrender(o),ok=rnd()*100<p;res.sur={p,ok};if(ok)capitulate(o);else log(`${nm(o)}は首都を失っても降伏せず、${M[S.N[o].cap].n}へ政府を移した`,1,[n,o])}
  // 率いた将軍が、パッシブスキルを習得するかの抽選。両軍の将軍が1人1回ずつ。守る兵がいなかった地域への進駐では引かない
  if(D.tm>0&&(GA||GD)){for(const[k,z,g]of[['a',n,GA],['d',o,GD]]){const v=PS.battle(z,g);if(v&&z===S.me)gr[k].pv=v}}
- if(S.am)WU.army?.fought(res,ba,bd);res.dead=!S.N[o].al;recall();
+ if(S.am){WU.army?.fought(res,ba,bd);const v=wb&&WU.army?.press?.(res);if(v)wb.ar=v}res.dead=!S.N[o].al;recall();
  // 画面で見せるための、この戦いで実際に効いたパッシブスキル。計算はもう終わっていて、ここでは書き出すだけ(くじも引かない)
  const bed=g=>{const r=S.R[g.at];return!!r&&gens(r.o).includes(g)&&r.w>=20},low=TERR[c.terr][1]>1,wall=!!(c.fort||c.def),mk=(q,E,F,H,x)=>D.tm>0&&q?PS.fired(E,{lost:x.lost,won:x.won,real,duel:!!H.gen,sp:!!F.sp,esp:!!H.sp,took,fort:wall,rough:low,sea:g.sea>0,vs:x.vs,at:x.at,exp:real&&!!x.r&&x.r.st!=='dead',hurt:x.r&&x.r.st==='hurt',k:x.r?x.r.k0:0,jam:x.foe.power>0,care:bed(q)}).map(z=>({type:'passive',side:x.at?'a':'d',g:q.id,...z})):[];
  res.fx=[...mk(GA,ea,g.A,D,{at:true,won:s.win,vs:res.tac.v,lost:lossA,foe:ed,r:gr.a}),...mk(GD,ed,D,g.A,{at:false,won:!s.win,vs:-res.tac.v,lost:lossD+lossH,foe:ea,r:gr.d})];
@@ -1569,7 +1569,7 @@ function sail(n,src,t){const x=S.N[n],fee=strikeCost(n,src,take,t);if(x.mo<fee)r
 function* landing(n){const by=new Map();for(const f of S.mv)if(f.a&&f.n===n&&f.t<=S.t&&war(n,S.R[f.j].o))by.set(f.j,[...(by.get(f.j)||[]),f]);
  for(const[t,L]of by){if(!S.N[n].al||!war(n,S.R[t].o))continue;S.mv=S.mv.filter(f=>!L.includes(f));const src=L.filter(f=>f.m>0).map(f=>[f.i,1,n,f.ar?{m:f.m,ar:f.ar}:{m:f.m,ar:undefined}]),gid=genBest(n,src.map(x=>x[0]),t),g=gather(n,src,t,gid),o=S.R[t].o;
   if(!g.A.m||!sim(g.A,defender(t,[],n,n),ctxOf(t,g.sea,g.far,n,g.dirs),null).win){for(const f of L)homeward(n,t,f,S.mv);if(o===S.me)log(`${nm(n)}の船団は、${M[t].n}への上陸をあきらめて引き返した`,1,[n,o]);continue}
-  const own=o===S.me&&!S.auto.def;let dt;const ask=asks(t,g,defender(t,[],undefined,n),[n]);if(ask)dt=yield{def:1,n,src,t,gid,foes:[n]};
+  const own=o===S.me&&!trusts(t);let dt;const ask=asks(t,g,defender(t,[],undefined,n),[n]);if(ask)dt=yield{def:1,n,src,t,gid,foes:[n]};
   for(const[i,,,f]of src)add(box(i,n),f);const res=attack(n,src,t,undefined,gid,{...(dt||(own&&!ask?{help:[]}:{})),paid:1});if(res&&dt)yield{res};yield* draftAsk()}}
 
 /* ---- 通行協定 ---- */
@@ -2107,7 +2107,9 @@ function aiMove(n){const B={c:S.N[n].mo*MVF.ai},R=regs(n),own=new Set(R),fr=fron
 const aiMoves=n=>{aiMove(n);if(skf(n).qk>0&&S.N[n].al)aiMove(n)};
 // 自国が攻められて、守りの戦術を任せていないときは {def:1,…} を渡して止まる。next({dtac,dsp,help}) で続き、結果を {res} で渡す
 // 大差で負けそうでも、ほかの地域や、まだ頼んでいない同盟国の援軍で守れる見込みがあれば聞く
-const asks=(t,g,D,foes)=>S.R[t].o===S.me&&!(S.auto&&S.auto.def)&&(Math.min(g.tm,D.tm)>=100&&Math.min(g.tm,D.tm)>.08*Math.max(g.tm,D.tm)||g.tm>=100&&g.tm>D.tm&&aiders(t,foes).filter(z=>!S.N[S.me].dn['rf'+z]).reduce((a,z)=>a+aidMen(aidSrc(S.me,z,t)),D.tm+aidMen(afford(S.me,ownSrc(t),take)))>.4*g.tm);
+// 守りの戦術を、国の自動運営か、その地域を守る軍団に任せているか
+const trusts=t=>!!(S.auto&&S.auto.def)||!!S.am&&!!WU.army?.trust?.(t);
+const asks=(t,g,D,foes)=>S.R[t].o===S.me&&!trusts(t)&&(Math.min(g.tm,D.tm)>=100&&Math.min(g.tm,D.tm)>.08*Math.max(g.tm,D.tm)||g.tm>=100&&g.tm>D.tm&&aiders(t,foes).filter(z=>!S.N[S.me].dn['rf'+z]).reduce((a,z)=>a+aidMen(aidSrc(S.me,z,t)),D.tm+aidMen(afford(S.me,ownSrc(t),take)))>.4*g.tm);
 // 首都のある陸地と陸続きで隣り合っていない敵には、海を渡って上陸する。前線でない沿岸の部隊のうち、遠さで弱まる分を引いても多い順に4地域から出す
 const AILAND={n:4,m:1000,p:.6,km:8000,t:12};
 function aiLand(n,tg){const c=LAND[S.N[n].cap],E=enemies(n).filter(e=>![...tg].some(([t,s])=>S.R[t].o===e&&s.some(i=>LAND[i]===c&&!isSea(i,t))));if(!E.length)return;const P=regs(n).filter(i=>COAST[i]&&movable(i).m>AILAND.m&&!locked(n,i)&&!threat(n,i));if(!P.length)return;
@@ -2123,7 +2125,7 @@ function* aiAttackG(n,cap=8){if(n!==S.me){yield* landing(n);if(!S.N[n].al)return
   const gid=genBest(n,src.map(x=>x[0]),t);let g=gather(n,src,t,gid);const D=defender(t,[],n,n);if(!g.A.m||g.A.m<300&&D.m>50)continue;let sm=sim(g.A,D,ctxOf(t,g.sea,g.far,n,g.dirs),null);
   // 1国で勝てないときは、同じ敵と戦う同盟国に出兵を頼む
   if(!sm.win&&sm.pd<.85&&n!==S.me){const h=partners(n,t).filter(z=>z!==S.me&&war(z,S.R[t].o)&&rnd()*100<coChance(n,z,t,'ask'));if(h.length){for(const z of h)for(const i of coRegs(z,t))src.push([i,.45]);g=gather(n,src,t,gid);sm=sim(g.A,D,ctxOf(t,g.sea,g.far,n,g.dirs),null)}}
-  const shy=agg(n)<50&&n!==S.me&&M[t].g!==n,must=M[t].g===n||S.N[S.R[t].o].cap===t||D.tm<g.tm*.1||sm.pa>=WEAR.ai.sure,good=()=>sm.win&&sm.pa*bold>(shy?.74:.66)+pa+(Math.max(tired?.1:0,must?0:hold)),own=S.R[t].o===S.me&&!S.auto.def;
+  const shy=agg(n)<50&&n!==S.me&&M[t].g!==n,must=M[t].g===n||S.N[S.R[t].o].cap===t||D.tm<g.tm*.1||sm.pa>=WEAR.ai.sure,good=()=>sm.win&&sm.pa*bold>(shy?.74:.66)+pa+(Math.max(tired?.1:0,must?0:hold)),own=S.R[t].o===S.me&&!trusts(t);
   // 援軍が来そうなら、それも数えて決める。ただし、読みが外れて数えないことも半分ある。自国が援軍を出すかは、任せていなければ分からない
   if(good()&&!own&&rnd()<.5){const c=ctxOf(t,g.sea,g.far,n,g.dirs),h=resPlan(g.A,t,c,n);if(h.length)sm=sim(g.A,defender(t,h,n,n),c,null)}
   if(good()){if(n!==S.me&&!g.A.co.length&&src.every(([i])=>crosses(i,t))){if(!S.mv.some(f=>f.a&&f.n===n&&f.j===t)){sail(n,src,t);c++}continue}

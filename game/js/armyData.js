@@ -51,7 +51,7 @@ const FILL={all:['未所属と徴兵','近くの未所属を加え、足りな�
 const BMODE=['上限なし','固定額','収入の%','利用できる資金の%'],BKIND={t:'合計',d:'徴兵',a:'攻撃',v:'移動'},OVERB={wait:['止まって待つ','翌月、資金が戻れば自動で再開する'],def:['守りだけ続ける','首都と領土を守る行動だけは続ける'],stop:['一時停止する','自分で再開するまで止まる']};
 // 安全設定の初期値。odds:0なら作戦方針の値 keep:最低維持兵力 loss:最大許容損害率(1回の攻撃) ret:撤退を始める兵力の割合 cum:最大許容損耗率(目標を決めてからの累計) wear:戦争疲労度の上限 ratio:最低戦力比 home:元の地域に残す割合
 const SAFE={odds:0,keep:500,loss:.35,ret:.35,cum:.6,wear:80,ratio:.8,home:.2},SAFEN={odds:'最低予想勝率',keep:'最低維持兵力',loss:'1回の攻撃の最大損害率',ret:'撤退を始める兵力の割合',cum:'累計の最大損耗率',wear:'戦争疲労度の上限',ratio:'最低戦力比',home:'元の地域に残す割合'};
-const COLOR=['#c79a45','#5d8442','#3f7ea6','#a8442e','#8a5fa8','#2f8f83','#b5622a','#6b7a3a','#9c4a6e','#4d5fa0','#7a6248','#5c6f78'],MARK=['剣','盾','鷲','獅','龍','星','虎','狼','炎','雷','海','山'];
+const COLOR=['#8a6414','#47692f','#2f6a91','#a8442e','#7a4f99','#1f7168','#9a4d18','#5b6a2c','#9c4a6e','#4d5fa0','#7a6248','#50626b'],MARK=['剣','盾','鷲','獅','龍','星','虎','狼','炎','雷','海','山'];
 const STATE={wait:'待機中',atk:'交戦中',move:'進軍中',def:'防衛中',ret:'撤退中',help:'援軍中',mass:'集結中',reb:'鎮圧中',poor:'予算不足',done:'目標達成',pause:'一時停止',hand:'手動指揮',empty:'兵がいない'};
 const ROLE={main:'正面攻撃',side:'側面攻撃',rear:'後方防衛',res:'予備'};
 Object.assign(WU,{ARMY,POLICY,GOALS,AUTO,PRESET,FILL,BMODE,BKIND,OVERB,SAFE,SAFEN,ACOLOR:COLOR,AMARK:MARK,ASTATE:STATE,ROLE});

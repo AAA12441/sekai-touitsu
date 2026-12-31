@@ -78,7 +78,7 @@ const paused=a=>!!(am()&&am().ps&&a.n===S().me||a.ps||a.g&&group(a.g)?.ps);
 const bmax=(b,base)=>!b||!b[0]?Infinity:b[0]===1?b[1]:Math.max(0,(b[0]===2?base.inc:base.mo)*b[1]/100);
 // 今月の使った額の入れ物。月が変わると0から
 const used=x=>{if(!x.us||x.us.t!==T())x.us={t:T(),d:0,a:0,v:0,s:0};return x.us};
-const base=n=>{const x=S().N[n],u=am().bs;return u&&u.t===T()&&u.n===n?u:{t:T(),n,mo:x.mo,inc:Math.max(0,WU.income(n).base)}};
+const base=n=>{const x=S().N[n],u=am()&&am().bs;return u&&u.t===T()&&u.n===n?u:{t:T(),n,mo:x.mo,inc:Math.max(0,WU.income(n).base)}};
 // 軍団 a が、種類 k(d徴兵 a攻撃 v移動)に、いま使える資金。方面軍と国の上限も同時に見るが、使った額はそれぞれ1回だけ足す
 // key:首都や領土を守る行動。軍団と国の残す資金を取りくずしてよい
 function room(a,k,key){const B=base(a.n),u=used(a),h=a.g&&group(a.g),mo=S().N[a.n].mo,free=key===2?mo:key&&a.ov==='def'?mo-am().keep*.5:mo-Math.max(am().keep,a.ke||0);let r=free;if(!(key&&a.ov==='def'))r=Math.min(r,bmax(a.bd.t,B)-u.s,bmax(a.bd[k],B)-u[k]);if(h&&key!==2)r=Math.min(r,bmax(h.bd,B)-used(h).s);if(a.n===S().me&&key!==2)r=Math.min(r,bmax(am().bd,B)-used(am()).s);return Math.max(0,r)}
