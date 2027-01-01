@@ -11,7 +11,12 @@ const shut=()=>{if(am()&&!am().L.length&&!am().cpu)delete S().ta};
 /* ---- 担当地域と兵 ---- */
 const regsOf=a=>WU.regs(a.n).filter(i=>S().R[i].th===a.id),of=i=>get(S().R[i]?.th);
 // 地域を受け持たせる(id が0なら、どこにも属さない)。兵は動かない。変わった数を返す
-function assign(L,id,n=S().me){const a=id?get(id):null;if(id&&(!a||a.n!==n))return 0;let k=0;const old=new Set();for(const i of L){const r=S().R[i];if(!r||r.o!==n||(r.th||0)===(id||0))continue;if(r.th)old.add(r.th);if(id)r.th=id;else delete r.th;k++}
+// 自分の手で方面軍から外した地域や、自分だけで取った地域。その月に、勝手に受け持たない
+const stay=i=>{const m=S().ta;if(m)(m.nj=m.nj||{})[i]=S().t};
+// 降伏・講和・返還で手に入れた地域は、いちばん多く接している方面軍が受け持つ。守備兵のいない土地を残さないため
+function adopt(n){const s=S(),m=s.ta;if(!m||!list(n).length)return;const L=WU.regs(n).filter(i=>{const r=s.R[i];return!r.th&&r.tk>=s.t-1&&!(m.nj&&m.nj[i]>=r.tk)}),got={};for(let go=L.length>0;go;){go=false;for(const i of L){if(s.R[i].th)continue;const c={};for(const j of M[i].a){const t=s.R[j].o===n&&s.R[j].th;if(t)c[t]=(c[t]||0)+1}const b=Object.keys(c).sort((p,q)=>c[q]-c[p]||p-q)[0];if(b){s.R[i].th=+b;(got[b]=got[b]||[]).push(i);go=true}}}
+ for(const b in got){const a=get(+b);a.ch=1;note(a,`手に入れた${M[got[b][0]].n}${got[b].length>1?`など${got[b].length}地域`:''}を担当に加えた`,'add',got[b][0])}if(m.nj)for(const i in m.nj)if(m.nj[i]<s.t-1)delete m.nj[i];if(Object.keys(got).length&&WU.army.dirty)WU.army.dirty()}
+function assign(L,id,n=S().me){const a=id?get(id):null;if(id&&(!a||a.n!==n))return 0;let k=0;const old=new Set();for(const i of L){const r=S().R[i];if(!r||r.o!==n||(r.th||0)===(id||0))continue;if(r.th)old.add(r.th);if(id)r.th=id;else{delete r.th;stay(i)}k++}
  if(k&&WU.army.refresh)for(const q of[...old,id]){const b=q&&get(q);if(b){for(const i in b.fx)if(S().R[i].th!==b.id)delete b.fx[i];WU.army.refresh(b)}}return k}
 // 国 n の部隊のある所すべて。[入れ物,地域(海の上は−1),種類 r:自国 g:他国の領土 mv:移動中 sea:海の上]
 function* units(n){const s=S();for(let i=0;i<s.R.length;i++)if(s.R[i].o===n)yield[s.R[i],i,'r'];for(const g of s.gs)if(g.n===n)yield[g,g.i,'g'];for(const f of s.mv)if(f.n===n)yield[f,f.q&&f.t<=s.t?-1:f.j,f.q?'sea':'mv']}
@@ -64,11 +69,11 @@ function alarm(key,x){const s=am();if(T()-(s.nt[key]??-99)<C.note.again)return f
 // 戦いで方面軍ごとに [出した兵,失った兵] を数える。engine.js から呼ばれる
 function book(o,i,n,m,l){const r=S().R[i];if(!r.th||r.o!==n)return;const x=o[r.th]=o[r.th]||[0,0];x[0]+=m;x[1]+=l}
 function fought(res,A,D){const me=S().me;
- for(const[o,won,cas,at]of[[A,res.win,res.cas.a,1],[D,!res.win,res.cas.d,0]]){const T0=cas.reduce((a,b)=>a+b,0)||1;for(const id in o){const a=get(id);if(!a)continue;const[m,l]=o[id];if(m<1)continue;a.st.b++;won?a.st.w++:a.st.l++;a.st.ls+=l;a.st.kd+=Math.round(l*cas[0]/T0);a.st.ek+=Math.round((at?res.lossD:res.lossA)*Math.min(1,m/Math.max(1,at?res.am:res.dm)));if(at&&res.took&&res.to===a.n)a.st.tk++;if(!at&&res.took)a.st.lo=(a.st.lo||0)+1;
-   if(a.n===me){if(!at)note(a,`${M[res.t].n}で${WU.nm(res.a)}の攻撃を${won?'退けた':'受けて敗れた'}(損害${WU.fmt(l)}人)`,won?'dw':'dl',res.t);const q=am().rb=am().rb||[];q.push([a.id,res.t,at,won?1:0,res.took?1:0,l,m]);if(q.length>200)q.shift();if(l>=1000&&l>=m*C.note.crush)alarm('big'+a.id,`${a.nm}が${M[res.t].n}の戦いで大きな損害を受けた(${WU.fmt(l)}人)`)}}}
+ for(const[o,won,cas,at]of[[A,res.win,res.cas.a,1],[D,!res.win,res.cas.d,0]]){const T0=cas.reduce((a,b)=>a+b,0)||1;for(const id in o){const a=get(id);if(!a)continue;const[m,l]=o[id];if(m<1)continue;a.st.b++;won?a.st.w++:a.st.l++;a.st.ls+=l;a.st.kd+=Math.round(l*cas[0]/T0);const ek=Math.round((at?res.lossD:res.lossA)*Math.min(1,m/Math.max(1,at?res.am:res.dm)));a.st.ek+=ek;if(at&&res.took&&res.to===a.n)a.st.tk++;if(!at&&res.took)a.st.lo=(a.st.lo||0)+1;
+   if(a.n===me){if(!at)note(a,`${M[res.t].n}で${WU.nm(res.a)}の攻撃を${won?'退けた':'受けて敗れた'}(損害${WU.fmt(l)}人)`,won?'dw':'dl',res.t);const q=am().rb=am().rb||[];q.push([a.id,res.t,at,won?1:0,res.took?1:0,l,m,ek]);if(q.length>200)q.shift();if(l>=1000&&l>=m*C.note.crush)alarm('big'+a.id,`${a.nm}が${M[res.t].n}の戦いで大きな損害を受けた(${WU.fmt(l)}人)`)}}}
  const top=o=>Object.keys(o).filter(id=>get(id)).sort((p,q)=>o[q][0]-o[p][0]).map(Number);if(res.a===me||res.d===me){const L=top(res.a===me?A:D),E=top(res.a===me?D:A);if(L.length)res.army=L;if(E.length)res.foeArmy=E}
  // 取った地域は、いちばん多く兵を出した方面軍が受け持つ。味方へ返した土地や、方面軍の兵が半分に届かない攻撃では、どこにも入れない
- if(res.took&&res.to===res.a&&S().R[res.t].o===res.a){const L=top(A),all=L.reduce((t,id)=>t+A[id][0],0);if(L.length&&all>=(res.am-res.co.reduce((t,z)=>t+z.m,0))*.5){S().R[res.t].th=L[0];get(L[0]).ch=1}}
+ if(res.took&&res.to===res.a&&S().R[res.t].o===res.a){const L=top(A),all=L.reduce((t,id)=>t+A[id][0],0);if(L.length&&all>=(res.am-res.co.reduce((t,z)=>t+z.m,0))*.5){S().R[res.t].th=L[0];get(L[0]).ch=1}else stay(res.t)}
  if(res.took)for(const id in D){const b=get(id);if(b)b.ch=1}}
 // 戦い以外で失った兵(反乱・海の上)。k:そのうちの戦死
 function lossOf(i,l,k){const a=of(i);if(a){a.st.ls+=l;a.st.kd+=k}}
@@ -84,5 +89,5 @@ function fill(o){if('am'in o)WU.army.migrate(o);const s=o.ta;if(!s||typeof s!=='
   a.ln=a.ln.filter(l=>WU.GOALS[l.g?.k]&&WU.KIND[l.k]);for(const l of a.ln){l.nm=clean1(l.nm,'攻撃線');l.w=rg(l.w);l.g.r=rg(l.g.r);if(l.g.n&&!o.N[l.g.n])l.g.n='';if(!WU.START[l.md])l.md='auto';l.cd=l.cd||{};l.dv=num(l.dv,1,0,4);if(l.f&&!a.fr.some(f=>f.id===l.f))l.f=0;if(!WU.LSTATE[l.s])l.s='plan'}
   a.df=a.df.filter(d=>WU.DLINE[d.k]);for(const d of a.df){d.nm=clean1(d.nm,WU.DLINE[d.k][0]);d.R=rg(d.R);d.min=num(d.min,0,0,1e7)}}
  s.k=Math.max(+s.k||1,...[...seen].map(v=>v+1));const A=new Map(s.L.map(a=>[a.id,a.n]));for(const r of o.R)if(r.th!==undefined&&A.get(r.th)!==r.o)delete r.th;s.rq=s.rq.filter(q=>q&&A.has(q.a));if(!s.L.length&&!s.cpu)delete o.ta}
-WU.army=Object.assign(WU.army||{},{am,open,shut,list,get,of,regsOf,assign,units,force,totals,gen,fit,leader,duty,skill,suit,setLead,spareGen,leadOf,boss,nameFor,create,remove,split,merge,fix,setPolicy,paused,bmax,used,spentOf,base,room,pay,note,alarm,book,fought,lossOf,fill,name:s=>clean1(s,''),clean1,clamp});
+WU.army=Object.assign(WU.army||{},{am,open,shut,list,get,of,regsOf,assign,adopt,units,force,totals,gen,fit,leader,duty,skill,suit,setLead,spareGen,leadOf,boss,nameFor,create,remove,split,merge,fix,setPolicy,paused,bmax,used,spentOf,base,room,pay,note,alarm,book,fought,lossOf,fill,name:s=>clean1(s,''),clean1,clamp});
 })(globalThis);
