@@ -157,3 +157,6 @@ body[data-calm="1"] *,body[data-calm="1"] *::before,body[data-calm="1"] *::after
 @media(min-width:760px){#app.qs #nav #end{order:9}}
 /* 自主併合の一覧(js/nationView.js) */
 .jrow{padding:10px 0;border-bottom:1px solid var(--line)}.jrow>div:first-child{display:flex;gap:8px;align-items:flex-start}#modal .jrow .btn+.btn{margin-top:0}.jrow small{display:block;font-size:13px;color:var(--dim)}
+
+/* 狭い画面では、国の画面の「交戦」の判子を省く。同じことが国名の下の文字にある */
+@media(max-width:359px){#panel .head .seal{display:none}}

@@ -12,12 +12,13 @@ const LATE={
  // 残りは見込みに足し引きする点。国力差は log2(倍率/ratio)×power で powerMax まで
  call:{ratio:3,cool:6,lo:1,hi:95,power:13,powerMax:42,econ:3,econMax:10,army:14,cap:20,lost:45,tired:.28,around:10,alone:6,long:5,longAt:24,friend:70,friendMax:35,winning:14,capHeld:12,intact:12,fresh:8,big:160,bigMax:40},
  /* 自主併合 */
- // from:自国のシェア ratio:相手に対する国力の倍率 p:基本の確率(毎月) max:1か月に届く申し出の上限 hold:断ったあと、同じ国から届かない月数 keep:返事を待つ月数
- join:{from:.6,ratio:15,p:.012,max:3,hold:24,keep:6,cap:.12},
+ // from:自国のシェア ratio:相手に対する国力の倍率 p:基本の確率(毎月) max:1か月に届く申し出の上限 hold:断ったあと、同じ国から届かない月数 keep:返事を待つ月数 cap:1か月の確率の上限
+ // hate・awe:友好度が hate より低い国は、国力の差が awe 倍以上のときだけ申し出る cold:仲の悪い国の確率の下限(倍率) grow:[シェア from のときの倍率,シェア1あたりの増え方,上限]
+ join:{from:.6,ratio:15,p:.012,max:3,hold:24,keep:6,cap:.12,hate:-40,awe:60,cold:.3,grow:[.5,6,2.6]},
  /* 自動侵攻 */
  // odds:攻撃する勝率の下限 sea:海からの上陸をする勝率の下限 most:1か月の攻撃の上限(国ごと) all:全部の侵攻を合わせた上限 look:1つの国で調べる地域の数の上限 plans:全部の侵攻を合わせて調べる数の目安 cool:攻撃に失敗した地域を、次に攻めるまでの月数(続けて失敗した回数の順)
  // keep:残す資金の割合 near:まず兵を集める範囲(着くまでの月数) far・lump:足りないときに呼ぶ範囲(月数)と、1か所から出す余った兵の下限 hold・stick:兵を集めている目標を変えない月数と、その重み many:敵の何倍まで集めるか back:送った兵を逆向きに戻さない月数 share:地域の値打ちの重み
- drive:{odds:.72,sea:.85,most:4,all:10,look:10,plans:48,cool:[0,1,2,4],keep:.25,near:4,far:10,lump:2000,hold:10,stick:2.5,many:4,back:3,cap:1.15}};
+ drive:{odds:.72,sea:.85,most:6,all:10,look:16,plans:48,cool:[0,1,2,4],keep:.25,near:4,far:10,lump:2000,hold:10,stick:2.5,many:4,back:3,cap:1.15}};
 /* ---- 地域 ---- 隣:統合の相手になりうる、つながりの深い地域 */
 const AREA={
  north:{n:'北ヨーロッパ',c:'eu',near:['west','east'],u:['北欧連邦','北海連邦'],m:'DEN NOR SWE FIN ICE EST LAT LIT'},

@@ -12,7 +12,7 @@ if(o.大戦){const ok=L=>L.split(' ').filter(n=>S().N[n].al&&n!==me),F=ok('FRA G
 if(act){Q.policy('exp');Q.put({atk:0,keep:0})}
 const z={勧告:[0,0],申出:0,併合:0,国月:0,攻撃:0,勝:0,負:0,占領:0,停滞:0,状態:{},時:[],誤り:0,統合:[],流れ:[]},err=console.error;console.error=(...a)=>{z.誤り++;err(...a)};
 const clear=()=>{const s=S();for(const q of s.dq.slice()){W.draftRun(q);W.draftEnd(q)}for(const q of['ev','nw','wd','dv','dq','of'])s[q].length=0};let t;
-for(t=0;t<T&&!S().end;t++){const s=S();clear();if(act){for(const e of W.enemies(me)){if(I.start(e));if(o.勧告!=='0'&&W.war(e,me)&&!X.callNo(e)&&X.callP(e).p>=25){z.勧告[X.call(e).ok?0:1]++;clear()}}
+for(t=0;t<T&&!S().end;t++){const s=S();clear();if(act){for(const e of W.enemies(me)){if(I.start(e));if(o.勧告!=='0'&&W.war(e,me)&&!X.callNo(e)&&X.callP(e).p>=25&&(g=>g[0]*2>=g[1])(W.draftGuess(e,me))){z.勧告[X.call(e).ok?0:1]++;clear()}}
   const n=W.enemies(me).length+W.preps(me).length,v=X.share(me),lim=v>=.5?3:v>=.3?2:1;if(n<lim&&t>2&&s.N[me].we<45){const c=L=>L.filter(c=>c!==me&&s.N[c].al&&!s.N[c].vs&&!W.friend(c,me)&&!W.can('war',me,c)).sort((a,b)=>W.est(me,a)-W.est(me,b)),q=c([...W.borders(me).keys()])[0]||c(W.alive())[0];if(q&&W.est(me,q)*1.6<W.est(me,me))W.act('war',me,q)}}
  const A=X.offers().map(x=>x.f);if(A.length){z.申出+=A.length;if(o.併合==='0')X.refuse(A);else z.併合+=X.accept(A).ok.length}if(s.end)break;clear();
  const a=process.hrtime.bigint(),u=(s.uh||[]).filter(h=>h.k==='union').length;W.endTurn();z.時.push(Number(process.hrtime.bigint()-a)/1e6);const U=(s.uh||[]).filter(h=>h.k==='union');if(U.length>u){const h=U.at(-1),f=X.facts(h.a);z.統合.push(`${h.t}月目 ${h.n}(${h.was.join('+')}) 国力${f.sh}%・${f.rk}位`)}

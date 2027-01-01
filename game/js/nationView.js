@@ -8,13 +8,13 @@ const ok=n=>n!==me()&&WU.war(n,me()),BAD=new Set(['weak','money','sea','none']);
 function btn(n){if(!ok(n))return'';const x=I.of(n),no=x?'':I.no(n);return`<button class="btn sub w" data-a="${x?'invno':'invgo'}" data-v="${n}" ${no?'disabled':''}>${GI(x?'close':'front')}${x?'自動侵攻を停止':'自動侵攻を開始'}<small>${no||(x?`${nm(n)}・${I.ST[x.st][0]}`:`${nm(n)}を、毎月自動で攻める`)}</small></button>`}
 // 国の画面の枠
 function war(n){if(!ok(n))return'';const x=I.of(n);if(!x)return`<h3>自動侵攻</h3><p class="lab">毎月、守りを残しながら、勝てる所から攻める。宣戦・講和・徴兵は行わない。</p>${btn(n)}`;const[t,d]=I.ST[x.st],m=x.m,s=x.s;
- return`<h3>自動侵攻</h3>${kv('現在の状況',t,BAD.has(x.st)?'warn':'')}<p class="lab">${x.why||d}</p>${kv('今月の占領',`${m.c}地域<small>(攻撃${m.a}回・${m.w}勝${m.l}敗)</small>`)}${kv('今月の損害',`${fmt(m.x)}人`)}${s.a>m.a?kv('開始からの合計',`${s.c}地域・${s.w}勝${s.l}敗<small>(損害 ${fmt(s.x)}人)</small>`):''}${btn(n)}`}
+ return`<h3>自動侵攻</h3>${kv(`現在の状況${WU.gloss.b('inv')}`,t,BAD.has(x.st)?'warn':'')}<p class="lab">${x.why||d}</p>${kv('今月の占領',`${m.c}地域<small>(攻撃${m.a}回・${m.w}勝${m.l}敗)</small>`)}${kv('今月の損害',`${fmt(m.x)}人`)}${s.a>m.a?kv('開始からの合計',`${s.c}地域・${s.w}勝${s.l}敗<small>(損害 ${fmt(s.x)}人)</small>`):''}${btn(n)}`}
 // 軍事の画面。交戦中の国を国力の小さい順に並べる
 function wars(){const E=WU.enemies(me());if(!E.length)return'';const k=me(),L=E.map(n=>[n,WU.est(k,n)]).sort((a,b)=>!!I.of(b[0])-!!I.of(a[0])||a[1]-b[1]),on=I.list().length,row=([n])=>{const x=I.of(n);return`<button class="row" data-a="nat" data-v="${n}">${K.mark(n,1)}<span>${nm(n)}<small>残り${WU.regs(n).length}地域</small></span><span class="r">${x?I.ST[x.st][0]:'見る'}</span></button>`};
  return`<h3>自動侵攻</h3>${L.slice(0,4).map(row).join('')}${L.length>4?K.fold('invl',`<span>ほかの交戦国<small>${L.length-4}か国</small></span>`,L.slice(4).map(row).join('')):''}<div class="btns">${on<E.length?`<button class="btn sub" data-a="invall">${GI('front')}${E.length>1?'すべての国へ開始':'自動侵攻を開始'}</button>`:''}${on?`<button class="btn sub" data-a="invoff">${GI('close')}${on>1?'すべて停止':'停止'}</button>`:''}</div>`}
 /* 降伏勧告 */
-function call(n){if(!ok(n))return'';const no=X.callNo(n),c=X.callP(n),wx=Math.round(c.we),li=(L,m)=>L.slice(0,4).map(z=>`<li${m?' class="m"':''}>${z[1]}</li>`).join('');
- return`<h3>降伏勧告</h3>${kv('受諾の見込み',`${c.p}%`,c.p>=60?'':'warn')}${kv('国力の差<small>(相手:自国)</small>',c.r>=1?`1:${pw(c.r)}`:`${pw(1/c.r)}:1`)}<button class="btn sub w" data-a="callgo" data-v="${n}" ${no?'disabled':''}>${GI('peace')}降伏を勧告する<small>${no||`断られると、${WU.LATE.call.cool}か月は勧告できない`}</small></button>${K.fold('callx','<span>見込みの理由<small>受諾すると、ふつうの降伏と同じく領土を分ける</small></span>',`${kv('相手の戦争疲労度',wx)}${kv('相手の首都',c.cl?'占領した':'健在')}<ul class="why">${li(c.up)}${li(c.dn,1)}</ul><p class="lab">▲は受け入れやすくなる理由、▼は受け入れにくい理由。</p>`)}`}
+function call(n){if(!ok(n))return'';const no=X.callNo(n),c=X.callP(n),wx=Math.round(c.we),[got,all]=WU.draftGuess(n,me()),li=(L,m)=>L.slice(0,4).map(z=>`<li${m?' class="m"':''}>${z[1]}</li>`).join('');
+ return`<h3>降伏勧告</h3>${kv(`受諾の見込み${WU.gloss.b('call')}`,`${c.p}%`,c.p>=60?'':'warn')}${kv('受諾されたら取れる領土',`約${got}<small>/${all}地域</small>`,got*3<all?'warn':'')}${got*3<all?'<p class="lab">貢献ポイントが少ない。先に攻めてポイントをためると、多く取れる。</p>':''}${kv('国力の差<small>(相手:自国)</small>',c.r>=1?`1:${pw(c.r)}`:`${pw(1/c.r)}:1`)}<button class="btn sub w" data-a="callgo" data-v="${n}" ${no?'disabled':''}>${GI('peace')}降伏を勧告する<small>${no||`断られると、${WU.LATE.call.cool}か月は勧告できない`}</small></button>${K.fold('callx','<span>見込みの理由<small>受諾すると、ふつうの降伏と同じく領土を分ける</small></span>',`${kv('相手の戦争疲労度',wx)}${kv('相手の首都',c.cl?'占領した':'健在')}<ul class="why">${li(c.up)}${li(c.dn,1)}</ul><p class="lab">▲は受け入れやすくなる理由、▼は受け入れにくい理由。</p>`)}`}
 /* 自主併合 */
 const due=()=>X.offers().some(o=>!later.has(o.f+o.t));
 const info=n=>{const d=X.joinInfo(n);return`${kv('領土',`${d.land}地域`)}${kv('人口',`${man(d.pop)}人`)}${kv('兵力',`${man(d.men)}人`)}${kv('将軍',`${d.gen}人`)}${kv('国庫',fmt(d.mo))}${kv('収入の増加',`毎月 ${sgn(d.inc)}`)}${kv('維持費の増加',`毎月 ${fmt(d.up)}`)}`};
@@ -28,7 +28,7 @@ function joinUI(next){const L=X.offers().map(o=>o.f);if(!L.length)return next();
  $('#jl').onclick=e=>{const b=e.target.closest('[data-j]');if(!b)return;$('#modal').hidden=true;const again=()=>X.offers().length&&!S().end?joinUI(next):next();(b.dataset.j==='1'?take:drop)([b.dataset.n],again)}}
 const ask=n=>X.offers().some(o=>o.f===n)?`<button class="row go1" data-a="joinask">${GI('capture')}<span>自国への併合を申し出ている<small>受け入れるか、断るかを決める</small></span><span class="r">決める</span></button>`:'';
 /* 統合でできた国 */
-function made(n){const m=(S().nn||{})[n];return m?K.fold('nnm',`<span>統合でできた国<small>${ym(m.t)}・もとは${m.m.length+1}か国</small></span>`,`<p>${[n,...m.m].map(c=>WU.NAT[c][0]).join('・')}</p>`):''}
+function made(n){const m=(S().nn||{})[n];return m?K.fold('nnm',`<span>統合でできた国<small>${ym(m.t)}・もとは${m.m.length+1}か国</small></span>`,`<p>${[n,...m.m].map(c=>WU.NAT[c][0]).join('・')}${WU.gloss.b('lord')}</p>`):''}
 const redo=()=>{const p=K.panel();if(p)K.show(p==='nat'&&!S().N[K.P.n].al?'dip':p,1);else{const q=K.sheet();if(q&&q.t==='region')K.region(q.i)}};
 function init(k){K=k;return{
  invgo:n=>{if(!I.start(n))return K.toast(I.no(n)||'もう始めている');WU.snd.play('declare');K.done();redo();K.toast(`${nm(n)}への自動侵攻を始めた・${I.ST[I.of(n).st][0]}`,1,3200)},
