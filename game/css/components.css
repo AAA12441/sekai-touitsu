@@ -155,3 +155,5 @@ body[data-calm="1"] *,body[data-calm="1"] *::before,body[data-calm="1"] *::after
 .stw{padding:6px 0;border-bottom:1px solid var(--line)}.stw b{display:block;font-size:15px}.stw small{font-size:13px;color:var(--dim)}
 @media(max-width:359px){#app.qs .acts .btn{font-size:13px;letter-spacing:-.04em}#app.qs #guide{gap:7px;padding-left:8px}#app.qs #guide>.gi{display:none}.qf b{font-size:15px}.btns>.qbig .gi{display:none}.rung .btn{font-size:14px}}
 @media(min-width:760px){#app.qs #nav #end{order:9}}
+/* 自主併合の一覧(js/nationView.js) */
+.jrow{padding:10px 0;border-bottom:1px solid var(--line)}.jrow>div:first-child{display:flex;gap:8px;align-items:flex-start}#modal .jrow .btn+.btn{margin-top:0}.jrow small{display:block;font-size:13px;color:var(--dim)}

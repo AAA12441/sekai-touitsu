@@ -56,7 +56,7 @@ const heir=g=>S.ur&&S.ur[g]||g,hm=i=>heir(M[i].g);
 function log(x,imp,who){who=who?who.slice():[];S.log.push({t:S.t,x,i:imp||0,w:who||[],k:S.lc=(S.lc||0)+1});if(S.log.length>260)S.log.splice(0,60);if(imp)yearLog(x,who||[])}
 /* ---- 1年の記録 ---- */
 // S.yr={t:数え始めた月,v:{国:経済力},r:{国:地域の数},dd:世界の戦死者,w:宣戦布告の数,f:なくなった国の数} S.yl=[{t,x:出来事,w:関わった国,s:重み}]。毎年1月に新聞の特別号(S.nw の y が付いた1件)にして、数え直す
-const YEV=[[/が滅亡した$/,6],[/に降伏した$/,6],[/を併合した$/,5],[/国として復活した$/,4.8],[/の首都.+の手に落ちた$/,4],[/が首都を.+へ移した$/,2.5],[/の属国になった$/,4],[/包囲網.*(宣戦布告した|を結んだ)/,4],[/に宣戦布告した$/,3],[/が講和した/,2.5],[/世界大戦が始まった$/,9],[/世界大戦が終わった$/,8],[/が大戦に突入した$/,6],[/の大戦が終わった$/,5],[/の側で大戦に参戦した(。決め手は.+)?$/,2],[/が分裂し/,4.5],[/を結成した$/,4],[/で解散した$|を解散した$|末に解散した$/,4],[/を脱退した$/,2],[/同盟を結んだ$/,1]],YMAX=60;
+const YEV=[[/が滅亡した$/,6],[/に降伏した$/,6],[/を併合した$/,5],[/に自主的に併合された$/,5],[/が統合し、「.+」が誕生した$/,8],[/国として復活した$/,4.8],[/の首都.+の手に落ちた$/,4],[/が首都を.+へ移した$/,2.5],[/の属国になった$/,4],[/包囲網.*(宣戦布告した|を結んだ)/,4],[/に宣戦布告した$/,3],[/が講和した/,2.5],[/世界大戦が始まった$/,9],[/世界大戦が終わった$/,8],[/が大戦に突入した$/,6],[/の大戦が終わった$/,5],[/の側で大戦に参戦した(。決め手は.+)?$/,2],[/が分裂し/,4.5],[/を結成した$/,4],[/で解散した$|を解散した$|末に解散した$/,4],[/を脱退した$/,2],[/同盟を結んだ$/,1]],YMAX=60;
 function yearLog(x,w){const e=YEV.find(e=>e[0].test(x));if(!e||!S.yr)return;if(/宣戦布告した$/.test(x))S.yr.w++;if(e[1]>=5)S.yr.f++;S.yl.push({t:S.t,x,w,s:e[1]+Math.log2(1+Math.max(0,...w.map(n=>S.N[n]?S.N[n].v:0)))*.8});if(S.yl.length>YMAX)S.yl.splice(S.yl.reduce((a,l,i)=>l.s<S.yl[a].s?i:a,0),1)}
 function yearStart(){S.yl=[];S.yr={t:S.t,v:{},r:{},dd:S.dd||0,w:0,f:0};for(const n of alive()){S.yr.v[n]=S.N[n].v;S.yr.r[n]=regs(n).length}}
 function yearEnd(){const fell=/(滅亡した|に降伏した)$/;for(const l of S.yl.filter(l=>fell.test(l.x))){const d=S.yl.find(q=>/宣戦布告した$/.test(q.x)&&!/包囲網/.test(q.x)&&q.t<=l.t&&q.w[1]===l.w[0]&&q.w[0]===l.w[1]);if(d){l.d=l.t-d.t;S.yl=S.yl.filter(q=>q!==d)}} // 国を失わせた宣戦は、滅亡の1件にまとめる。d:開戦から何か月か
@@ -590,7 +590,7 @@ function spent(n,k,c){if(n!==S.me||!c)return;const l=S.wr.length;for(const r of 
 function warToll(n,foe,c){const me=S.me,ours=x=>x===me||friend(x,me);for(const r of S.wr){const s=fighting(r,foe)&&ours(n)?n===me?'me':'al':fighting(r,n)&&ours(foe)?'en':null;if(s)r.k[s]=r.k[s].map((x,j)=>x+c[j])}}
 // 開戦の知らせ S.nw=[{t:月,E:[新しい敵国],by:宣戦した国,to:宣戦された国,sd:味方した同盟国,bl:その国と同じ陣営にいるときの陣営の名前,co:包囲網の約束か,add:続いている戦争に敵が加わったか,rl:開戦前の友好度,no:号数}]。y があるものは年始の特別号、ww があるものは世界大戦の号外(wwNews)、bf があるものは大戦の特報(formStep)。同じきっかけの分は1件にまとめ、画面が新聞にして見せたら消す
 let cue={};
-function newsOpen(e,add,rl){if(cue.mute)return;const l=S.nw[S.nw.length-1];if(l&&!l.y&&!l.ww&&!l.bf&&l.t===S.t&&['by','to','sd','co'].every(k=>l[k]===cue[k]))return void(l.E.includes(e)||l.E.push(e));S.nw.push({t:S.t,no:issue(),vn:S.vo=(S.vo||0)+1,E:[e],...cue,...(add?{add:1}:{}),rl})}
+function newsOpen(e,add,rl){if(cue.mute)return;const l=S.nw[S.nw.length-1];if(l&&!l.y&&!l.ww&&!l.bf&&!l.mg&&l.t===S.t&&['by','to','sd','co'].every(k=>l[k]===cue[k]))return void(l.E.includes(e)||l.E.push(e));S.nw.push({t:S.t,no:issue(),vn:S.vo=(S.vo||0)+1,E:[e],...cue,...(add?{add:1}:{}),rl})}
 const cued=(c,f)=>{const o=cue;cue=c;try{f()}finally{cue=o}};
 // n と自国の戦いが x という形で終わった。n が自国なら、すべての戦争が終わる
 function warOver(n,x){for(const r of S.wr.slice()){for(const e in r.E)if(fighting(r,e)&&(e===n||n===S.me)){r.E[e]=n===S.me?`自国が${x}`:x;S.hb=1}if(Object.values(r.E).includes(null))continue;

@@ -28,13 +28,15 @@ function worth(t,n){const k=me(),s=S(),N=WU.nb(t),my=N.filter(j=>s.R[j].o===k).l
  return v/(1+Q.foeM(t)/4e4)}
 // 勝ったあとに攻め返される心配。取った地域に残る兵と、隣の敵の兵を比べる(0〜.5)
 function risk(p){const m=p.src.reduce((a,x)=>a+WU.movable(x[0],me()).m*x[1],0)*Math.max(.2,p.f.p*.75),e=Math.max(0,...WU.nb(p.t).filter(j=>WU.war(S().R[j].o,me())).map(Q.foeM));return Math.min(.5,Math.max(0,(e*.6-m)/Math.max(1,e))*.5)}
+// 出兵に要る勝率。海からの上陸は、失敗したときの損害が大きいので高くする
+const sure=p=>p.f.p>=(p.src.some(x=>!WU.M[x[0]].a.includes(p.t))?C.sea:C.odds);
 const cold=(x,t)=>(x.cl[t]||[0])[0]>S().t;
 const score=(p,w)=>p.f.p*w*(1-risk(p))/(1+(p.f.lossA||0)/6e4);
 const budget=()=>{const c=Q.get();const mo=S().N[me()].mo;return Math.max(0,Math.min(mo*(1-C.keep),mo-(c.fin?Q.floorOf(c):0)))};
 // 国 n を攻める候補。攻撃の組み立ては「おすすめで攻撃」と同じで、守備兵は必ず残す
 // 調べる数は、全部の侵攻を合わせて plans まで。相手が多いほど、1つの国で調べる数を減らす
 function options(n,b,look=Math.max(3,Math.min(C.look,Math.floor(C.plans/Math.max(1,list().length))))){const x=of(n),{L,sea}=reachT(n),O=[],b0=WU.strikeBase(me()),P=WU.garrison(me());let best=null,poor=b<20,cool=0;if(!poor)for(const[t,w]of L.slice(0,look+6)){if(cold(x,t)){cool++;continue}if(O.length>=look)break;const sb=b0*WU.farX(me(),t);/* 費用が足りないと分かっている所は、組み立てない */if(sb*.6>b){poor=true;continue}const p=Q.withPurse(b,()=>Q.atkPlan(t,{safe:1,N:24,sb,P}));if(!p){const i=[...WU.nb(t),...WU.landSrc(me(),t)].find(i=>S().R[i].o===me()&&WU.movable(i,me()).m>150);if(i!==undefined&&b<WU.strikeCost(me(),[[i,.2,me()]],undefined,t,sb))poor=true;if(!best)best={t,w,p:null};continue}O.push({t,w,p,z:score(p,w)});if(!best||!best.p||p.f.p*w>best.p.f.p*best.w)best={t,w,p}}
- return{O:O.filter(o=>o.p.f.p>=C.odds).sort((a,b)=>b.z-a.z),best,sea,n:L.length,poor,cool}}
+ return{O:O.filter(o=>sure(o.p)).sort((a,b)=>b.z-a.z),best,sea,n:L.length,poor,cool}}
 function strike(n,o){const x=of(n),p=o.p,r=Q.runAtk(p);if(!r)return null;for(const m of[x.m,x.s]){m.a++;r.took||r.win?m.w++:m.l++;if(r.took)m.c++;m.x+=r.lossA||0;m.y+=r.lossD||0}
  if(r.took)delete x.cl[p.t];else{const k=((x.cl[p.t]||[0,0])[1]||0)+1;x.cl[p.t]=[S().t+1+C.cool[Math.min(k,C.cool.length-1)],k]}return r}
 /* 兵を集める */
@@ -51,10 +53,10 @@ function step(){const s=S();if(!s.inv)return;tidy();if(!s.inv||!s.N[me()].al)ret
  pool(()=>{const L=list(),did={},now={};let b=budget(),all=0;/* 出せる攻撃の数だけ候補がそろえば、残りの国は調べない。月ごとに始める国をずらし、どの国にも番が回るようにする */const r0=s.t%L.length,cap=Math.min(C.all,Math.floor(b/Math.max(1,WU.strikeBase(me()))))*2+2;let got=0;L.push(...L.splice(0,r0));for(const n of L){const x=of(n);x.m=zero(s.t);for(const i in x.cl)if(x.cl[i][0]+6<s.t)delete x.cl[i];did[n]=0;if(got>=cap){now[n]=null;continue}now[n]=options(n,b);got+=now[n].O.length}
   const most=n=>Math.min(C.most,1+Math.floor(WU.regs(me()).length/40)+(WU.regs(n).length>20?1:0)),run=new Set(L);
   while(run.size&&all<C.all)for(const n of L){if(!run.has(n))continue;if(did[n]>=most(n)||all>=C.all||!of(n)||!s.N[n].al||!WU.war(n,me())){run.delete(n);continue}
-   /* 前の攻撃で兵と資金が減っているので、出す直前にもう一度組み立てる */let hit=false;if(!now[n]){run.delete(n);continue}for(const o of now[n].O.splice(0)){if(s.R[o.t].o!==n)continue;const p=Q.withPurse(b,()=>Q.atkPlan(o.t,{safe:1,N:40}));if(!p||p.lack||p.f.p<C.odds||p.c>b)continue;if(hit){now[n].O.push(o);continue}const m0=s.N[me()].mo;if(strike(n,{t:o.t,p})){did[n]++;all++;hit=true;b=Math.max(0,b-Math.max(0,m0-s.N[me()].mo))}if(did[n]>=most(n))break}if(!hit)run.delete(n)}
+   /* 前の攻撃で兵と資金が減っているので、出す直前にもう一度組み立てる */let hit=false;if(!now[n]){run.delete(n);continue}for(const o of now[n].O.splice(0)){if(s.R[o.t].o!==n)continue;const p=Q.withPurse(b,()=>Q.atkPlan(o.t,{safe:1,N:40}));if(!p||p.lack||!sure(p)||p.c>b)continue;if(hit){now[n].O.push(o);continue}const m0=s.N[me()].mo;if(strike(n,{t:o.t,p})){did[n]++;all++;hit=true;b=Math.max(0,b-Math.max(0,m0-s.N[me()].mo))}if(did[n]>=most(n))break}if(!hit)run.delete(n)}
   const P=WU.garrison(me()),F=new Map(Q.fronts().map(f=>[f.i,f]));tidy();for(const n of list())state(n,now[n],did[n]||0,b,F,P,1)});if(s.it&&!Object.keys(s.it).length)delete s.it}
 // 状態を決め、攻めきれないときは兵を集める。act がなければ、見込みを出すだけで動かさない
-function state(n,o,did,b,F,P,act){const x=of(n);if(!o){x.st='wait';x.why=ST.wait[1];return}let st;const win=o.best&&o.best.p&&o.best.p.f.p>=C.odds,moved=act?mass(n,x,did&&o.O.length||win||o.poor&&!(o.best&&o.best.p)?null:o.best,b*.5,F,P):0;
+function state(n,o,did,b,F,P,act){const x=of(n);if(!o){x.st='wait';x.why=ST.wait[1];return}let st;const win=o.best&&o.best.p&&sure(o.best.p),moved=act?mass(n,x,did&&o.O.length||win||o.poor&&!(o.best&&o.best.p)?null:o.best,b*.5,F,P):0;
  if(did)st='go';else if(!o.n)st=WU.regs(n).some(t=>WU.nb(t).some(i=>!WU.isSea(i,t)&&S().R[i].o===me()))?'none':WU.regs(n).some(i=>WU.coast(i))&&WU.regs(me()).some(i=>WU.coast(i))?'none':'sea';
  else if(o.O.length&&!act)st='go';else if(moved)st='mass';else if(o.poor||b<20||win)st='money';else if(o.cool&&!o.best)st='wait';else{let q=0,t=0;for(const[i,f]of F){t++;if(S().R[i].m<Math.max(P(i,true),f.e*.8))q++}st=t&&q/t>.5?'guard':'weak'}x.st=st;x.why=ST[st][1]}
 // 始めたときに、来月どうなりそうかを先に示す

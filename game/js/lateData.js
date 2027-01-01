@@ -15,9 +15,9 @@ const LATE={
  // from:自国のシェア ratio:相手に対する国力の倍率 p:基本の確率(毎月) max:1か月に届く申し出の上限 hold:断ったあと、同じ国から届かない月数 keep:返事を待つ月数
  join:{from:.6,ratio:15,p:.012,max:3,hold:24,keep:6,cap:.12},
  /* 自動侵攻 */
- // odds:攻撃する勝率の下限 most:1か月の攻撃の上限(国ごと) all:全部の侵攻を合わせた上限 look:1つの国で調べる地域の数の上限 plans:全部の侵攻を合わせて調べる数の目安 cool:攻撃に失敗した地域を、次に攻めるまでの月数(続けて失敗した回数の順)
+ // odds:攻撃する勝率の下限 sea:海からの上陸をする勝率の下限 most:1か月の攻撃の上限(国ごと) all:全部の侵攻を合わせた上限 look:1つの国で調べる地域の数の上限 plans:全部の侵攻を合わせて調べる数の目安 cool:攻撃に失敗した地域を、次に攻めるまでの月数(続けて失敗した回数の順)
  // keep:残す資金の割合 near:兵を集める月数の上限 back:送った兵を逆向きに戻さない月数 share:地域の値打ちの重み
- drive:{odds:.72,most:4,all:10,look:10,plans:48,cool:[0,1,2,4],keep:.25,near:4,back:3,cap:1.15}};
+ drive:{odds:.72,sea:.85,most:4,all:10,look:10,plans:48,cool:[0,1,2,4],keep:.25,near:4,back:3,cap:1.15}};
 /* ---- 地域 ---- 隣:統合の相手になりうる、つながりの深い地域 */
 const AREA={
  north:{n:'北ヨーロッパ',c:'eu',near:['west','east'],u:['北欧連邦','北海連邦'],m:'DEN NOR SWE FIN ICE EST LAT LIT'},
