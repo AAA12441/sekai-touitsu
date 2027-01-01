@@ -41,7 +41,7 @@ const AREA={
  safr:{n:'南部アフリカ',c:'af',near:['cafr','eafr'],u:['南部アフリカ連邦'],m:'ANG ZAM MWI MOZ ZIM BWA NAM RSA LSO SWZ MAD MUS'}};
 // 2つ以上の地域にまたがる統合の名前。大陸の中なら大陸の名前、大陸をまたぐなら、その2つに合う名前
 const LAND={eu:['ヨーロッパ連邦','欧州連合国','大ヨーロッパ共同体'],as:['アジア連邦','アジア共同体'],am:['アメリカ大陸連邦','汎アメリカ共同体'],af:['アフリカ連合国','アフリカ連邦'],ca:['中央ユーラシア連邦'],oc:['オセアニア連邦'],me:['中東連邦']},
- SPAN={'af|me':['中東・アフリカ連邦','アラブ・アフリカ共同体'],'ca|me':['西・中央アジア連邦'],'as|ca':['中央・南アジア連邦'],'as|oc':['アジア太平洋連邦','環太平洋共同体'],'ca|eu':['ユーラシア連邦','東方共同体']};
+ SPAN={'eu|me':['東地中海連邦','ユーラシア連邦'],'af|me':['中東・アフリカ連邦','アラブ・アフリカ共同体'],'ca|me':['西・中央アジア連邦'],'cent|sasia':['中央・南アジア連邦'],'as|oc':['アジア太平洋連邦','環太平洋共同体'],'ca|eu':['ユーラシア連邦','東方共同体']};
 const IN={};for(const k in AREA)for(const c of AREA[k].m.split(' '))IN[c]=k;
 Object.assign(WU,{LATE,AREA,AREAOF:IN,LANDNAME:LAND,SPANNAME:SPAN});
 })(globalThis);

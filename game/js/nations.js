@@ -13,15 +13,15 @@ function chance(s){let p=0;for(const[a,q]of U.p)if(s>=a)p=q;return p}
 const lords=()=>Object.keys(S().nn||{}).filter(n=>N(n).al);
 // 国 m が、国 h を中心とする統合に加わりたい度合い。友好・同盟・共通の敵・近さ・同じ地域・首位の国への警戒で増え、対立・過去の戦争・国力が近いことで減る
 function want(h,m,L,B){const s=S(),b=B.get(m),gv=k=>s.gv&&s.gv[k]!==undefined,bm=WU.blocOf(m),bh=WU.blocOf(h);let v=WU.bond(h,m)+(b?b.l?18:8:0);const am=AREAOF[m],ah=AREAOF[h];v+=am===ah?12:AREA[ah].near.includes(am)?4:-25;
- if(bm&&bh)v+=bm===bh?15:-40;v+=cl((L.s-U.from)*90,0,30)+(WU.war(m,L.n)||WU.war(h,L.n)?12:0)+(WU.borders(m).has(L.n)?10:0)-Math.max(0,WU.rel(m,L.n))*.25+Math.min(12,Math.max(0,lg(L.p/Math.max(1,WU.pwr(m))))*1.5);
+ if(WU.sameSide(h,m)||bm&&bm===bh)v+=15;else if(bm&&bh)v-=40;v+=cl((L.s-U.from)*90,0,30)+(WU.war(m,L.n)||WU.war(h,L.n)?12:0)+(WU.borders(m).has(L.n)?10:0)-Math.max(0,WU.rel(m,L.n))*.25+Math.min(12,Math.max(0,lg(L.p/Math.max(1,WU.pwr(m))))*1.5);
  if(gv(h+'>'+m)||gv(m+'>'+h))v-=30;const r=WU.pwr(m)/Math.max(1,WU.pwr(h));if(r>.7)v-=(r-.7)*70;return v}
 // 参加国と地理に合う名前。すでに使われている名前は避ける
 function nameOf(G,rnd=WU.rnd){const s=S(),h=G[0],all=[...new Set(G.flatMap(n=>[n,...((s.nn||{})[n]||{m:[]}).m]))],R=[...new Set(all.map(n=>AREAOF[n]))],C=[...new Set(R.map(r=>AREA[r].c))].sort(),used=new Set([...WU.CODES.filter(n=>n!==h).map(nm),...WU.CODES.map(n=>WU.NAT[n][0])]);
- const own=(s.nn||{})[h];let P=R.length===1?AREA[R[0]].u:C.length===1?LANDNAME[C[0]]:C.length===2?SPANNAME[C.join('|')]:null;if(!P&&C.every(c=>['as','ca','me'].includes(c)))P=LANDNAME.as;P=(P||[]).filter(x=>!used.has(x));if(own&&P.includes(own.n))return own.n;
+ const own=(s.nn||{})[h];let P=R.length===1?AREA[R[0]].u:C.length===1?LANDNAME[C[0]]:SPANNAME[R.slice().sort().join('|')]||SPANNAME[C.join('|')];if(!P&&C.every(c=>['as','ca','me'].includes(c)))P=LANDNAME.as;P=(P||[]).filter(x=>!used.has(x));if(own&&P.includes(own.n))return own.n;
  if(P.length)return P[Math.floor(rnd()*P.length)];const z=G.slice(1).sort((a,b)=>WU.pwr(b)-WU.pwr(a))[0];return`${WU.NAT[h][0]}・${WU.NAT[z][0]}連邦`}
 // 統合の組み合わせを1つ選ぶ。まとまらなければ null。全部の組み合わせは調べず、力のある国を中心に、近い国だけを見る
 function pickUnion(L,rnd=WU.rnd){const s=S(),ok=n=>n!==me()&&n!==L.n&&!N(n).vs&&!s.rd[n]&&!(s.co&&s.co.h===n)&&!((s.nn||{})[n]&&s.t-s.nn[n].t<U.rest),X=WU.alive().filter(ok),H=X.slice().sort((a,b)=>WU.pwr(b)-WU.pwr(a)).slice(0,U.cand).map(n=>[n,Math.sqrt(WU.pwr(n))*(.3+rnd())]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
- for(const h of H.slice(0,6)){if(WU.inBig(h)||WU.preps(h).length)continue;const B=WU.borders(h),ah=AREAOF[h],pool=X.filter(m=>m!==h&&WU.pwr(m)<=WU.pwr(h)&&(AREAOF[m]===ah||AREA[ah].near.includes(AREAOF[m])||B.has(m)&&B.get(m).l)),c=pool.map(m=>[m,want(h,m,L,B)]).filter(x=>x[1]>=U.want).map(x=>[x[0],x[1]+rnd()*30]).sort((a,b)=>b[1]-a[1]);if(!c.length)continue;
+ for(const h of H.slice(0,6)){if(WU.preps(h).length)continue;const B=WU.borders(h),ah=AREAOF[h],pool=X.filter(m=>m!==h&&WU.pwr(m)<=WU.pwr(h)&&(AREAOF[m]===ah||AREA[ah].near.includes(AREAOF[m])||B.has(m)&&B.get(m).l)),c=pool.map(m=>[m,want(h,m,L,B)]).filter(x=>x[1]>=U.want).map(x=>[x[0],x[1]+rnd()*30]).sort((a,b)=>b[1]-a[1]);if(!c.length)continue;
   const size=U.size[0]+Math.floor(rnd()*(U.size[1]-U.size[0]+1)),G=[];let p=WU.pwr(h);for(const[m]of c){if(G.length+1>=size)break;if(p+WU.pwr(m)>L.p*U.top||G.some(g=>WU.rel(g,m)<-25)||WU.uniteNo(h,[...G,m]))continue;G.push(m);p+=WU.pwr(m)}
   if(G.length+1>=U.size[0]&&p/L.T>=U.min)return{a:h,L:G}}return null}
 // 統合を行い、記録と号外を残す

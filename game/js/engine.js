@@ -1931,10 +1931,12 @@ function answer0(k,yes){const o=S.of.splice(k,1)[0];if(!o||!S.N[o.f].al)return;i
 // 領土・人口・兵(負傷・移動中・国外・捕虜)・資金・将軍・建物は、足し合わせるだけで、増やしも減らしもしない
 // 1.事前確認:できない理由を返す。できれば ''
 const inBig=n=>S.bj[S.N[n].vs||n]!==undefined||!!blocOf(n)&&inBigWar(blocOf(n));
+// 大戦中の統合。同じ側で戦っている国どうしだけ。盟主と主要国は動かさず、陣営の国の数が足りなくなる統合もしない。戦死者の記録(S.bt)は、もとの国の名前で残る
+function uniteWar(a,L){const G=[a,...L],s=sideOf(a);if(!s||G.some(n=>!inBig(n)||sideOf(n)!==s||quitWar(n)))return'大戦で同じ側に立っていない';if(L.some(n=>S.bl.some(b=>b.h===n)||S.ww&&S.ww.M&&S.ww.M.some(m=>m.includes(n))))return'大戦の中心の国';return S.bl.some(b=>L.some(n=>b.m.includes(n))&&b.m.filter(n=>!L.includes(n)).length<BLOC.min)?'陣営が保てなくなる':''}
 function uniteNo(a,L,join){const G=[a,...L],X=S.N;if(!L.length||new Set(G).size!==G.length)return'相手の国がない';if(L.includes(S.me)||!join&&a===S.me)return'自国は統合の対象にならない';
  const d=G.find(n=>!X[n]||!X[n].al);if(d)return`${nm(d)}はもう存在しない`;const v=G.find(n=>X[n].vs);if(v)return`${nm(v)}は他国の属国`;
  if(S.dq.some(q=>G.includes(q.n)||q.P.some(p=>L.includes(p[0]))))return'降伏した国の領土を分けている途中';if(L.some(n=>preps(n).length||S.rd[n])||!join&&preps(a).length)return'開戦の準備が進んでいる';
- if(L.some(n=>inBig(n))||!join&&inBig(a))return'大戦に加わっている';if(S.co&&L.includes(S.co.h))return'包囲網の対象になっている';
+ if(join?L.some(inBig):G.some(inBig)){if(join)return'大戦に加わっている';const w=uniteWar(a,L);if(w)return w}if(S.co&&L.includes(S.co.h))return'包囲網の対象になっている';
  if(join){const w=L.find(n=>enemies(n).length);return w?`${nm(w)}は戦争中`:''}
  if(S.co&&S.co.h===a)return'包囲網の対象になっている';for(const n of G)if(G.some(m=>m!==n&&war(n,m)))return'交戦中の国どうし';
  if(L.some(n=>war(n,S.me))&&!war(a,S.me))return'自国との戦争に、知らせなく国が加わることになる';
