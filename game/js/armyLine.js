@@ -1,5 +1,5 @@
-// 攻撃線と防衛線。攻撃線は「どの前線から、どこを通って、どこまで進むか」の計画で、経路は地域の隣り合いから毎回求める(保存しない)
-// 攻撃線={id,nm,f:前線(0はどこからでも),k:種類,g:{k:目標,r:[地域],n:国},w:[経由地],s0:出発地,dv:寄り道してよい幅0〜3,md:始め方 auto|ok|date,at:始める月,pol:攻撃の方針,pr:優先度,
+// 攻撃線と防衛線。攻撃線は「どこを通って、どこまで進むか」の計画で、経路は地域の隣り合いから毎回求める(保存しない)
+// 攻撃線={id,nm,k:種類,g:{k:目標,r:[地域],n:国},w:[経由地],s0:出発地,dv:寄り道してよい幅0〜3,md:始め方 auto|ok|date,at:始める月,pol:攻撃の方針,pr:優先度,
 //  go:開始を命じたか,on:攻撃に移ったか,ps:停止,s:状態,x:理由,cd:{地域:次に攻められる月},fl:続けて失敗した回数,wd:失敗で広げた幅,d0:始めたときの残り,tk:占領した数,ls:損害,t0:始めた月,ai:自動で作ったか,pp:提案中}
 // 防衛線={id,nm,k:種類(DLINE),R:[地域],min:地域ごとの最低の兵(0は自動)}
 (function(G){'use strict';const WU=G.WU,U=WU.army,M=WU.MAP.reg,{TH:C,POLICY,GOALS,KIND,DLINE}=WU,K=C.ai.route,S=()=>WU.S,T=()=>S().t;
@@ -23,10 +23,10 @@ function dijkstra(a,from,to,P){const s=S(),n=a.n,N=M.length,d=new Float64Array(N
  const cost=j=>{const r=s.R[j],o=r.o;if(o===n)return K.own;if(!P.has(o))return Infinity;const m=WU.seen(n,j)?r.m:WU.guess(j,1).m,t=M[j].t;return K.foe+K.str*Math.min(2.5,WU.strength(o,m)/avg)+K.fort*(r.f||0)+(t==='m'||t==='a'?.35:t==='j'||t==='f'?.15:0)};
  for(const i of from){d[i]=0;push(0,i)}while(H.length){const[v,i]=pop();if(v>d[i])continue;if(goal.has(i)){const p=[i];for(let k=pv[i];k>=0;k=pv[k])p.push(k);return{p:p.reverse(),c:v}}
   const step=(j,x)=>{const c=cost(j);if(c===Infinity)return;const q=v+c+x;if(q<d[j]){d[j]=q;pv[j]=i;push(q,j)}};for(const j of M[i].a)step(j,0);for(const j of M[i].s)if(a.sea||s.R[i].o===n&&s.R[j].o===n)step(j,K.sea)}return null}
-// 攻撃線の全体の道。いまの前線から、残った経由地を通って、いちばん近い目標へ
+// 攻撃線の全体の道。敵国と接する所から、残った経由地を通って、いちばん近い目標へ
 // {p:[地域](先頭は出発地),next:次に落とす経由地か目標,foe:[これから取る地域],c:費用,land:上陸から始まるか,no:理由}
-function route(a,l){const s=S(),n=a.n,R=left(a,l);if(!R.length)return{p:[],foe:[],next:-1,c:0};const f=l.f&&U.front(a,l.f),L=U.regsOf(a);if(!L.length)return{p:[],foe:[],next:-1,no:'担当地域がない'};
- const way=l.w.filter(i=>!ours(n,i)),P=new Set([...WU.enemies(n),...[...R,...way].map(i=>s.R[i].o).filter(o=>!WU.friend(n,o))]);let from=f&&f.R.some(i=>U.mine(a,i))?f.R.filter(i=>U.mine(a,i)):L.filter(i=>WU.nb(i).some(j=>P.has(s.R[j].o)));if(!l.on&&l.s0!==undefined&&U.mine(a,l.s0))from=[l.s0];if(!from.length)from=L;
+function route(a,l){const s=S(),n=a.n,R=left(a,l);if(!R.length)return{p:[],foe:[],next:-1,c:0};const L=U.regsOf(a);if(!L.length)return{p:[],foe:[],next:-1,no:'担当地域がない'};
+ const way=l.w.filter(i=>!ours(n,i)),P=new Set([...WU.enemies(n),...[...R,...way].map(i=>s.R[i].o).filter(o=>!WU.friend(n,o))]);let from=L.filter(i=>WU.nb(i).some(j=>P.has(s.R[j].o)));if(!l.on&&l.s0!==undefined&&U.mine(a,l.s0))from=[l.s0];if(!from.length)from=L;
  const all=[];let c=0,at=from,land=0;for(const to of[...way.map(i=>[i]),R]){let q=dijkstra(a,at,to,P);
    // 陸の道がなければ、海上攻撃を許していれば、いちばん近い海岸どうしを結ぶ
    if(!q&&a.sea){const E=to.length>1?to:to.concat(M[to[0]].a.filter(j=>P.has(s.R[j].o))),A=at.filter(i=>WU.coast(i)).concat(at===from?L.filter(i=>WU.coast(i)):[]);let b=null;for(const t of E)if(WU.coast(t))for(const i of A)if(WU.lands(i,t)){const k=WU.dist(i,t);if(k<=8000&&(!b||k<b[2]))b=[i,t,k]}if(b){land=1;const z=to.includes(b[1])?{p:[b[1]],c:0}:dijkstra(a,[b[1]],to,P);if(z)q={p:[b[0],...z.p],c:z.c+3+b[2]/2000}}}
@@ -40,7 +40,7 @@ function fromTrace(a,L){const s=S(),s0=L.find(i=>U.mine(a,i)),F=[...new Set(L)].
 /* ---- 作る・命じる ---- */
 function make(a,{g,nm,k,...x}={}){if(!g||!GOALS[g.k]||a.ln.length>=C.lmax)return null;const q=GOALS[g.k],s=S(),G0={k:g.k,r:(g.r||[]).filter(i=>M[i]),n:g.n||''};if(g.k==='cap'){if(!G0.n&&G0.r.length)G0.n=s.R[G0.r[0]].o;if(!s.N[G0.n]||s.N[G0.n].cap<0)return null;G0.r=[s.N[G0.n].cap]}if(q.on==='n'&&!s.N[G0.n]||q.on==='r'&&!G0.r.length)return null;
  const kind=KIND[k]?k:g.k==='home'?'back':g.k==='ring'?'ring':a.ln.some(l=>l.k==='main')?'side':'main',used=a.ln.map(l=>l.nm);let no=1;while(used.includes('攻撃線'+no))no++;
- const l={id:U.am().k++,f:0,nm:U.clean1(nm,'攻撃線'+no),k:kind,g:G0,w:[],dv:1,md:'auto',pol:'',pr:KIND[kind].pr,go:0,on:0,ps:0,s:'plan',cd:{},fl:0,tk:0,ls:0,...x};l.w=l.w.filter(i=>!G0.r.includes(i));a.ln.push(l);return l}
+ const l={id:U.am().k++,nm:U.clean1(nm,'攻撃線'+no),k:kind,g:G0,w:[],dv:1,md:'auto',pol:'',pr:KIND[kind].pr,go:0,on:0,ps:0,s:'plan',cd:{},fl:0,tk:0,ls:0,...x};l.w=l.w.filter(i=>!G0.r.includes(i));a.ln.push(l);return l}
 function drop(a,id){const l=line(a,id);if(!l)return false;a.ln=a.ln.filter(x=>x!==l);U.am().rq=U.am().rq.filter(q=>!(q.a===a.id&&q.l===l.id));return true}
 // 作戦開始。守りだけの自動化では攻撃線が動かないので、「指定作戦自動」まで上げる。上げたら 1 を返す
 function start(a,l){l.go=1;l.ps=0;l.fl=0;l.wd=0;l.cd={};delete l.pp;l.t0=T();l.d0=Math.max(1,route(a,l).foe.length,1);l.n0=left(a,l).length;l.s='mass';l.x='';if(a.au<2){a.au=3;return 1}return 0}
@@ -55,6 +55,6 @@ const goalX=(l)=>{const g=l.g,r=g.r[0];return g.k==='cap'?`${WU.nm(g.n)}の首�
 function makeD(a,{k='def',R=[],nm,min=0}={}){if(!DLINE[k]||a.df.length>=C.dmax)return null;R=R.filter(i=>U.mine(a,i));if(!R.length)return null;const d={id:U.am().k++,nm:U.clean1(nm,DLINE[k][0]),k,R,min};a.df.push(d);return d}
 const dropD=(a,id)=>{const n=a.df.length;a.df=a.df.filter(d=>d.id!==+id);return a.df.length<n};
 // 種類に合った地域のおすすめ
-function suggestD(a,k){const s=S(),L=U.regsOf(a),F=new Set(a.fr.flatMap(f=>f.R)),c=s.N[a.n].cap,d=U.stepsOf([...F],6);if(k==='cap')return c>=0&&U.mine(a,c)?[c,...M[c].a.filter(i=>U.mine(a,i))]:[];if(k==='sea')return L.filter(i=>WU.coast(i)).sort((p,q)=>WU.value(q)-WU.value(p)).slice(0,10);if(k==='city')return L.filter(i=>M[i].t==='c'||WU.value(i)>=4).sort((p,q)=>WU.value(q)-WU.value(p)).slice(0,6);if(k==='def')return L.filter(i=>F.has(i));return L.filter(i=>!F.has(i)&&d.get(i)===(k==='two'?1:2))}
-Object.assign(U,{line,dline,ours,lostLand,left,judgeLine:judge,route,corridor,fromTrace,makeLine:make,dropLine:drop,startLine:start,stopLine:stop,resumeLine:resume,editLine:edit,progress,goalX,makeD,dropD,suggestD,policyOf:(a,l)=>{const f=l.f&&U.front(a,l.f);return POLICY[l.pol||f&&f.ap||f&&f.pol||a.pol]}});
+function suggestD(a,k){const s=S(),L=U.regsOf(a),F=U.edge(a),c=s.N[a.n].cap,d=U.stepsOf([...F],6);if(k==='cap')return c>=0&&U.mine(a,c)?[c,...M[c].a.filter(i=>U.mine(a,i))]:[];if(k==='sea')return L.filter(i=>WU.coast(i)).sort((p,q)=>WU.value(q)-WU.value(p)).slice(0,10);if(k==='city')return L.filter(i=>M[i].t==='c'||WU.value(i)>=4).sort((p,q)=>WU.value(q)-WU.value(p)).slice(0,6);if(k==='def')return L.filter(i=>F.has(i));return L.filter(i=>!F.has(i)&&d.get(i)===(k==='two'?1:2))}
+Object.assign(U,{line,dline,ours,lostLand,left,judgeLine:judge,route,corridor,fromTrace,makeLine:make,dropLine:drop,startLine:start,stopLine:stop,resumeLine:resume,editLine:edit,progress,goalX,makeD,dropD,suggestD,policyOf:(a,l)=>POLICY[l.pol||a.pol]});
 })(globalThis);

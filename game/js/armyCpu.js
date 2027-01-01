@@ -12,9 +12,8 @@ function form(n=S().me,most=C.form.max){const s=S(),R=WU.regs(n).filter(i=>!s.R[
  // 3地域に満たない方面軍は、近い方面軍にまとめる
  for(let q=B.length;q--&&B.length>1;){const x=B[q];if(x.R.length>=3)continue;B.splice(q,1);B.reduce((p,z)=>far(x.c,z.c)<far(x.c,p.c)?z:p).R.push(...x.R)}
  const taken=new Set(),used=[];return{A:B.map(x=>{const cnt={};for(const i of x.R)for(const o of foes(i))cnt[o]=(cnt[o]||0)+(WU.war(n,o)?5:WU.prepOf(n,o)?3:1);const foe=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]||(a<b?-1:1)),pol=foe.length?'bal':'save',g=WU.gens(n).filter(g=>U.fit(g)&&!taken.has(g.id)&&!U.duty(g.id,n)).sort((p,q)=>U.suit(q,{pol})-U.suit(p,{pol})||p.id-q.id)[0];if(g)taken.add(g.id);let nm=U.nameFor(x.R,n);for(let z=2;used.includes(nm);z++)nm=`第${z}${U.nameFor(x.R,n)}`;used.push(nm);return{nm,R:x.R,pol,ld:g?g.id:0,foe,m:x.R.reduce((t,i)=>t+s.R[i].m,0)}})}}
-// 案のとおりに作る。交戦中と開戦準備中の国、なければいちばん接する国に、前線も引く
-function apply(P,n=S().me,o={}){const made=[];for(const x of P.A){const a=U.create(n,{nm:x.nm,R:x.R,pol:x.pol,ld:x.ld,...o});if(!a)break;fronts(a);made.push(a)}return made}
-function fronts(a,most=3){let k=0;for(const x of U.suggest(a)){if(k>=most)break;if(x.x==='接している国'&&k)break;if(U.makeFront(a,{o:[x.o]}))k++}return k}
+// 案のとおりに作る
+function apply(P,n=S().me,o={}){const made=[];for(const x of P.A){const a=U.create(n,{nm:x.nm,R:x.R,pol:x.pol,ld:x.ld,...o});if(!a)break;made.push(a)}return made}
 /* ---- コンピューターの国 ---- */
 function disband(n){const m=U.am();if(!m)return;for(const a of m.L.filter(a=>a.n===n))U.remove(a.id);if(U.am()?.cp)delete U.am().cp[n]}
 const leads=n=>{const m=U.am();return!!m&&!!m.cpu&&n!==S().me&&m.L.some(a=>a.n===n)};
@@ -22,10 +21,10 @@ const leads=n=>{const m=U.am();return!!m&&!!m.cpu&&n!==S().me&&m.L.some(a=>a.n==
 function cpu(){const s=S(),m=U.am();m.cp=m.cp||{};const on=()=>new Set(m.L.map(a=>a.n).filter(n=>n!==s.me));
  for(const n of new Set([...on(),...Object.keys(m.cp)])){const x=s.N[n],c=m.cp[n]||(m.cp[n]={});if(!x||!x.al){disband(n);continue}if(WU.enemies(n).length)delete c.pt;else{c.pt??=T();if(T()-c.pt>=K.calm){disband(n);continue}}for(const a of U.list(n))if(!U.regsOf(a).length)U.remove(a.id);if(!U.list(n).length)disband(n)}
  const room=K.nations-on().size;if(room<1)return;
- for(const n of WU.alive().filter(n=>n!==s.me&&s.N[n].v>=K.v&&WU.enemies(n).length&&!leads(n)&&WU.men(n)>=K.men).sort((a,b)=>!!WU.war(b,s.me)-!!WU.war(a,s.me)||s.N[b].v-s.N[a].v||(a<b?-1:1)).slice(0,Math.min(room,K.every))){const P=form(n,K.max);if(!P.A)continue;apply(P,n,{au:4,bd:[3,K.move*3],gar:200,sea:1,sup:2}).forEach(a=>a.cpu=1);m.cp[n]={}}}
+ for(const n of WU.alive().filter(n=>n!==s.me&&s.N[n].v>=K.v&&WU.enemies(n).length&&!leads(n)&&WU.men(n)>=K.men).sort((a,b)=>!!WU.war(b,s.me)-!!WU.war(a,s.me)||s.N[b].v-s.N[a].v||(a<b?-1:1)).slice(0,Math.min(room,K.every))){const P=form(n,K.max);if(!P.A)continue;apply(P,n,{au:4,bd:[3,K.move*3],gar:200,sea:1,sup:2,dr:0}).forEach(a=>a.cpu=1);m.cp[n]={}}}
 // 国の戦況から、方針を決める。同じ方針を K.hold か月は続ける
 function mind(n){const s=S(),m=U.am(),c=(m.cp=m.cp||{})[n]||(m.cp[n]={}),x=s.N[n],E=WU.enemies(n),r=WU.pwr(n)/Math.max(1,E.reduce((t,z)=>t+WU.est(n,z),0)),mode=!E.length?'flex':x.we>=K.tired?'flex':r<K.weak?'ctr':r>K.strong?'push':'bal';if(c.m===mode||T()-(c.t??-99)<K.hold)return;c.m=mode;c.t=T();for(const a of U.list(n))U.setPolicy(a,mode)}
 // 設定を切り替える。オフにすると、ほかの国の方面軍はすぐに解ける
 function setCpu(on){if(!on&&!U.am())return;const m=U.open();m.cpu=on?1:0;if(on)return;for(const n of new Set(m.L.map(a=>a.n)))if(n!==S().me)disband(n);if(U.am())delete U.am().cp;U.shut()}
-Object.assign(U,{form,apply,autoFronts:fronts,cpu,setCpu,leads,mind,disband});
+Object.assign(U,{form,apply,cpu,setCpu,leads,mind,disband});
 })(globalThis);
