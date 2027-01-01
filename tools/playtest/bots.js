@@ -1,9 +1,9 @@
 // 作戦ごとの自動プレイヤー(調査用)。1回分を最後まで遊び、記録を返す
 // 使い方:const {play}=require('./bots.js');play({s:'A',me:'JPN',dif:1,seed:1,max:400})
 // 他国の強さは、画面で見えるのと同じ W.est と、見込みの W.chance(…,true) だけで判断する
-for (const f of ['map', 'data', 'generals', 'passives', 'demodata', 'demography', 'engine', 'politicsData', 'partiesData', 'partyNames', 'election', 'politics', 'politicsAI']) require(`../../game/js/${f}.js`);
+for (const f of ['map', 'data', 'generals', 'passives', 'demodata', 'demography', 'engine', 'politicsData', 'partiesData', 'partyNames', 'election', 'politics', 'politicsAI', 'steward', 'lateData', 'nations', 'invade', 'worldStats']) require(`../../game/js/${f}.js`);
 const W = WU, S = () => W.S;
-const NAMES = { A: '同盟で進む', B: '陣営で進む', C: '同盟を結ばない', D: '中立で育てる', E: '外交で従わせる', F: '序盤から速攻', G: '同盟を裏切る', H: '初心者', I: '小国をていねいに' };
+const NAMES = { A: '同盟で進む', B: '陣営で進む', C: '同盟を結ばない', D: '中立で育てる', E: '外交で従わせる', F: '序盤から速攻', G: '同盟を裏切る', H: '初心者', I: '小国をていねいに', J: '小国をていねいに(自動侵攻・降伏勧告・併合も使う)' };
 
 const others = me => W.alive().filter(n => n !== me);
 const est = (me, n) => W.est(me, n);
@@ -48,13 +48,15 @@ function fight(st, help) {
   }
   W.aiAttack(me, 30); if (!S().end) W.aiAttack(me, 30);
 }
+// 作戦Jは、世界の国力の半分を超えたら、条件なしの講和をしない(12か月の条約で、最後の国を攻められなくなるため)
+const pressOn = st => st.s === 'J' && W.infl(st.me) > .5;
 // 講和。勝っていれば属国化を求め、行き詰まったら条件なしで終える
 function talks(st, vs = true) {
   const me = st.me;
   for (const e of W.enemies(me)) {
     if (!W.war(me, e) || W.can('peace', me, e)) continue;
     if (vs && !W.vsNo(me, e, 1)) { const T = { ...W.noTerms(), vs: 1 }; if (W.peaceP(me, e, T, me) >= 45) { const r = W.propose(e, T); if (r.ok) { st.ok.vsWar = (st.ok.vsWar || 0) + 1; continue; } } }
-    const x = S().N[me], tired = x.we > 60, lose = foePow(me) > x.pw * 1.6, stall = S().t - st.lastGain > 10;
+    const x = S().N[me], tired = x.we > 60, lose = foePow(me) > x.pw * 1.6, stall = S().t - st.lastGain > 10; if (pressOn(st)) continue;
     if ((tired || lose || stall) && !W.wwHold(me, e) && W.peaceP(me, e, W.noTerms(), me) >= 25) W.propose(e, W.noTerms());
   }
 }
@@ -119,14 +121,20 @@ const BOT = {
     if (!wr && inc.net < inc.base * .25) { const c = Math.min(.9, (inc.base * .25 - inc.net) / Math.max(1, inc.up)); W.disbandAll(me, c, false); st.cut++; }
     if (S().t === 0 && !wr) war(st, target(st, .5));
     befriend(st, 4); fight(st, true); talks(st); vassalize(st, 35);
-    for (const i of W.regs(me)) if (x.mo > W.devCost() && (S().R[i].dv || 0) < 3) W.develop(me, i);
+    { const Q = W.steward, p = Q.devPlan(x.mo * .5, 'rec'); if (p) Q.runDev(p); }
     if (calm(me)) { const n = target(st, .9 + .1 * W.allies(me).length); if (n) { if (x.mo > 200) W.draftAll(me, x.mo * .5); war(st, n); } else if (!others(me).some(o => !W.can('war', me, o))) turnOn(st); }
+  },
+  // I に、3.5.0 の仕組みを足したもの。攻めるのは自動侵攻に任せ、領土の半分以上を取れる見込みになったら降伏を勧告し、併合の申し出は受ける
+  J(st) {
+    const me = st.me, X = W.nations; for (const e of W.enemies(me)) W.invade.start(e);
+    for (const e of W.enemies(me)) if (W.war(me, e) && !X.callNo(e) && X.callP(e).p >= 30) { const g = W.draftGuess(e, me); if (g[0] * 2 >= g[1]) { const ok = X.call(e).ok; st.call[ok ? 0 : 1]++; } }
+    const L = X.offers().map(o => o.f); if (L.length) st.join += X.accept(L).ok.length; if (S().end) return; BOT.I(st);
   }
 };
 // 届いた申し出への返事
 function reply(st, o) {
-  const me = st.me, s = st.s, t = o.ty;
-  if (t === 'peace') { const T = o.T || W.noTerms(), v = W.standing(o.f); return s === 'H' ? true : W.isYield(T) && (s !== 'F') || v < -10 || S().N[me].we > 60 || foePow(me) > S().N[me].pw * 1.5; }
+  const me = st.me, s = st.s === 'J' ? 'I' : st.s, t = o.ty;
+  if (t === 'peace') { const T = o.T || W.noTerms(), v = W.standing(o.f); if (pressOn(st) && !W.isYield(T)) return false; return s === 'H' ? true : W.isYield(T) && (s !== 'F') || v < -10 || S().N[me].we > 60 || foePow(me) > S().N[me].pw * 1.5; }
   if (t === 'bpeace') return S().N[me].we > 40; if (t === 'vote') return S().N[me].we > 40 || foePow(me) > S().N[me].pw;
   if (s === 'C') return false; if (s === 'H') return t !== 'deal' || true;
   if (t === 'deal') return true; if (t === 'trade') return true; if (t === 'nap') return 'DABGI'.includes(s);
@@ -135,7 +143,8 @@ function reply(st, o) {
   return false;
 }
 function month(st) {
-  const s = S(), me = st.me, x = s.N[me];
+  const s = S(), me = st.me, x = s.N[me], small = st.s === 'I' || st.s === 'J';
+  for (const q of s.dq.slice()) { W.draftRun(q); W.draftEnd(q); } s.dq.length = 0;
   // 向こうから何も求められず、戦争もなく、始められるスキルも警告もない月
   const canSk = W.SKS.some(c => !W.learnNo(me, c)) || W.CIVS.some(c => !W.learnNo(me, c));
   if (!s.of.length && !s.ev.length && !W.enemies(me).length && !W.alarms().length) { st.idle++; if (!canSk) st.idle2++; }
@@ -143,17 +152,17 @@ function month(st) {
   st.lines += Math.min(14, s.rep.filter(l => l.w.includes(me)).length) + Math.min(10, s.rep.filter(l => !l.w.includes(me)).length); if (s.rep.length) st.reps++;
   while (s.ev.length) { st.evs++; const e = s.ev[0], full = W.used(me) >= W.slots(me); if (full) { W.hire(-1); continue; } if (!W.hire(0)) { if (s.ev[0] === e) s.ev.shift(); } }
   let g = 0; while (s.of.length && g++ < 50) { const o = s.of[0]; st.of[o.ty] = (st.of[o.ty] || 0) + 1; const y = reply(st, o); W.answer(0, y); if (s.of[0] === o) s.of.shift(); if (y) st.yes++; if (S().end) return; }
-  s.auto = st.s === 'I' ? { econ: false, move: true, res: true, def: true } : st.s === 'H' && s.t < 3 ? { econ: false, move: false, res: false, def: true } : { econ: true, move: true, res: true, def: true };
-  if (st.s !== 'H' && st.s !== 'I') { const w = W.enemies(me).length; for (let l = w ? 3 : 2; l >= 0; l--) if (s.ten >= W.lawReq(me, l)) { W.setLaw(me, l); break; } }
+  s.auto = small ? { econ: false, move: true, res: true, def: true } : st.s === 'H' && s.t < 3 ? { econ: false, move: false, res: false, def: true } : { econ: true, move: true, res: true, def: true };
+  if (st.s !== 'H' && !small) { const w = W.enemies(me).length; for (let l = w ? 3 : 2; l >= 0; l--) if (s.ten >= W.lawReq(me, l)) { W.setLaw(me, l); break; } }
   // 資金が尽きかけたら、画面の案内どおり後方の兵を減らす
-  if (st.s !== 'I' && x.mo < 50 && W.income(me).net < 0) { W.disbandAll(me, .15, true); st.cut++; }
+  if (!small && x.mo < 50 && W.income(me).net < 0) { W.disbandAll(me, .15, true); st.cut++; }
   BOT[st.s](st);
 }
 function bad(st) { const s = S(), B = []; for (const n in s.N) { const x = s.N[n]; for (const k of ['mo', 'we', 'v', 'pw', 'pk']) if (x[k] !== undefined && !Number.isFinite(x[k])) B.push(n + '.' + k); if (x.mo < -1e-6) B.push(n + '.mo<0'); if (!x.al && s.R.some(r => r.o === n)) B.push(n + ' 滅亡したのに領土'); if (x.al && !s.R.some(r => r.o === n)) B.push(n + ' 領土なしで存続'); }
   s.R.forEach((r, i) => { for (const k of ['m', 'fm', 'w', 'pop', 'dr', 'od']) if (!Number.isFinite(r[k]) || r[k] < -1e-6) B.push(`R${i}.${k}=${r[k]}`); }); for (const b of B) if (st.bad.length < 20 && !st.bad.some(x => x[1] === b)) st.bad.push([s.t, b]); }
 function play({ s, me, dif = 1, seed = 1, max = 400, stop, snap }) {
   W.newGame(me, dif, seed);
-  const st = { s, me, dif, seed, act: {}, ok: {}, of: {}, yes: 0, evs: 0, papers: 0, lines: 0, reps: 0, idle: 0, idle2: 0, wars: 0, atk: 0, took: 0, coAtk: 0, co: 0, op: 0, bloc: 0, bigWar: 0, cut: 0, firstWar: null, firstLand: null, lastGain: 0, turned: null, coal: [], ww: [], broke: 0, rebel: 0, rebLost: 0, maxAl: 0, warMon: 0, drop: [0, 0, 0], tl: [], ms: [], bad: [], blocMon: 0, left: [] };
+  const st = { s, me, dif, seed, act: {}, ok: {}, of: {}, yes: 0, evs: 0, papers: 0, lines: 0, reps: 0, idle: 0, idle2: 0, wars: 0, atk: 0, took: 0, coAtk: 0, co: 0, op: 0, bloc: 0, bigWar: 0, call: [0, 0], join: 0, cut: 0, firstWar: null, firstLand: null, lastGain: 0, turned: null, coal: [], ww: [], broke: 0, rebel: 0, rebLost: 0, maxAl: 0, warMon: 0, drop: [0, 0, 0], tl: [], ms: [], bad: [], blocMon: 0, left: [] };
   const r0 = W.regs(me).length; let pk = r0, prev = r0, mark = 0, hist = [r0]; const t0 = Date.now();
   while (!S().end && S().t < max) {
     month(st); if (S().end) break; const a = performance.now(); W.endTurn(); st.ms.push(Math.round(performance.now() - a)); if (S().end) break;
