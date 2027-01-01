@@ -25,7 +25,9 @@ const STEP=[
  {k:'atk',g:'attack',t:'敵の地域を攻撃する',y:'敵の地域を押して「攻撃」。勝率を見て決められる',b:'敵を見る',ok:d=>d.atk,no:()=>target()===undefined,go:()=>X.A.jump(target())}];
 const prog=()=>X.ui.on&&X.ui.gp&&X.ui.gp[X.slot()]||null,put=o=>X.uiSet({gp:{...X.ui.gp,[X.slot()]:o}});
 let now=null;
-function guide(){const el=$('#guide');if(!el)return;const d=S()&&!S().end&&$('#title').hidden?prog():null,L=d?STEP.filter(s=>!s.ok(d)):[];now=null;
+// 次の一手を出し入れしたら、同じ内容のお知らせが重ならないように描き直す
+function guide(){const h=$('#guide')&&$('#guide').hidden;guide0();if(WU.notices&&$('#guide')&&h!==$('#guide').hidden)WU.notices.draw()}
+function guide0(){const el=$('#guide');if(!el)return;const d=S()&&!S().end&&$('#title').hidden?prog():null,L=d?STEP.filter(s=>!s.ok(d)):[];now=null;
  if(d&&!L.length){put(null);X.uiSet({gd:1});el.hidden=true;$('#end').classList.remove('next');return X.toast('案内はここまで。困ったら「国勢」の注意か、「設定・遊び方」の「遊び方」を見る',1,6000)}
  if(!d){el.hidden=true;$('#end').classList.remove('next');return}
  // 資金や兵が足りなくて進めないときは、月を進めることをすすめる

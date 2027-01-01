@@ -203,7 +203,7 @@ const P=new Map();let st=null,tap=null;
 // 長押し(WU.onHold)・ダブルタップ(WU.onDbl)・範囲の枠(WU.onRect)は ui.js が受け取る。使わない場面では false が返り、ふつうのタップになる
 let hold=0,last=null,vel=null,rect=null;const spot=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]},unhold=()=>{clearTimeout(hold);hold=0};
 const pressed=q=>!!WU.onHold&&WU.onHold(at(...q),fleetHit(...q),q);
-cv.addEventListener('pointerdown',e=>{cancelAnimationFrame(anim);if(moving)settle();cv.setPointerCapture(e.pointerId);const q=spot(e);P.set(e.pointerId,q);unhold();tap=P.size===1?[e.clientX,e.clientY,performance.now()]:null;st=null;vel=null;
+cv.addEventListener('pointerdown',e=>{cancelAnimationFrame(anim);if(moving)settle();cv.setPointerCapture(e.pointerId);const q=spot(e);P.set(e.pointerId,q);unhold();tap=P.size===1?[e.clientX,e.clientY,e.timeStamp]:null;st=null;vel=null;
  if(V.ranging&&P.size===1)rect=q;else if(rect){rect=V.rb=null;req()}
  if(tap&&!rect&&!e.button&&on('lp'))hold=setTimeout(()=>{hold=0;if(tap&&P.size===1&&pressed(q))tap=null},WU.prefs?WU.prefs.get('lpt'):450)});
 cv.addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;const n=spot(e),o=P.get(e.pointerId);if(tap&&Math.hypot(e.clientX-tap[0],e.clientY-tap[1])>9){tap=null;unhold();if(!rect)P.set(e.pointerId,n)}else if(!tap)P.set(e.pointerId,n);if(tap)return;
@@ -213,7 +213,7 @@ cv.addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;const n=spot
 const glide=v=>{let t0=performance.now();const f=t=>{const d=Math.min(40,t-t0),k=Math.exp(-d/110);t0=t;V.x-=v.x*d/V.z;V.y-=v.y*d/V.z;v.x*=k;v.y*=k;lim();req();if(Math.hypot(v.x,v.y)>.03){moving=true;anim=requestAnimationFrame(f)}else settle()};anim=requestAnimationFrame(f)};
 const up=e=>{if(!P.delete(e.pointerId))return;st=null;unhold();const q=spot(e),ok=e.type==='pointerup';
  if(rect){const r=V.rb;rect=V.rb=null;req();if(r&&ok){tap=null;return WU.onRect&&WU.onRect(M.reduce((a,m,i)=>{const x=sx(m.x),y=sy(m.y);if(x>=r[0]&&x<=r[2]&&y>=r[1]&&y<=r[3])a.push(i);return a},[]))}}
- if(tap&&ok&&performance.now()-tap[2]<600){const now=performance.now();if(on('dt')&&last&&now-last.t<300&&Math.hypot(q[0]-last.q[0],q[1]-last.q[1])<26&&WU.onDbl&&WU.onDbl(last.i,q)){last=null;tap=null;return}
+ if(tap&&ok&&e.timeStamp-tap[2]<600){/* 画面を組む遅れに左右されないよう、指が離れた時刻で測る */const now=e.timeStamp;if(on('dt')&&last&&now-last.t<300&&Math.hypot(q[0]-last.q[0],q[1]-last.q[1])<26&&WU.onDbl&&WU.onDbl(last.i,q)){last=null;tap=null;return}
   const i=at(...q);last={t:now,q,i};WU.lastTap={t:now,x:e.clientX,y:e.clientY,i};WU.onTap&&WU.onTap(i,fleetHit(...q),sea(...q),q)}
  else if(ok&&!tap&&!P.size&&vel&&on('inr')&&!calm()&&performance.now()-vel.t<50&&Math.hypot(vel.x,vel.y)>.25){const c=Math.min(1,2.2/Math.hypot(vel.x,vel.y));glide({x:vel.x*c,y:vel.y*c})}
  vel=null;tap=null};

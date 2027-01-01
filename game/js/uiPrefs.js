@@ -22,7 +22,7 @@ function setX(){return`<h3>表示</h3>${pick('fz','文字の大きさ',SIZE)}${p
  ${X.fold('pfm','<span>地図に出すもの<small>国名・地域名・兵力・軍団・矢印</small></span>',tog('mn','国の名前')+tog('mr','地域の名前')+tog('mt','地域の兵力')+tog('ma','軍団の印')+tog('mv','軍団の進軍の矢印'))}
  ${X.fold('pfv','<span>見やすさ<small>動きを減らす・はっきり表示</small></span>',tog('calm','動きを減らす','画面と地図の動きを止める')+tog('hc','視認性を高める','文字と枠の線を濃くする'))}
  <h3>操作</h3>${X.fold('pfo','<span>地図の指の操作<small>長押し・ダブルタップ・慣性</small></span>',tog('lp','長押しメニュー','地図を押しつづけると、よく使う操作が出る')+pick('lpt','長押しの時間',HOLD)+tog('dt','ダブルタップで拡大')+tog('inr','地図の慣性','指を離したあと、少しだけ動きつづける')+tog('ac','地図の自動位置調整','選んだ地域が隠れたら、見える所へ動かす'))}
- ${tog('cf','取り消せない操作の確認','ターン終了の前に、やり残しを知らせる')}${tog('vb','振動','対応した端末だけ')}
+ ${tog('cf','ターン終了の前の確認','今月が約束の共同作戦を、まだ攻めていないとき')}${tog('vb','振動','対応した端末だけ')}
  <h3>お知らせ</h3>${tog('ntop','重要なお知らせだけ出す','地図の下の帯を、緊急だけにする')}${X.fold('pfn','<span>お知らせの種類<small>戦争・軍団・経済・外交</small></span>',tog('nwar','戦争の警告')+tog('ncorps','軍団の報告')+tog('neco','経済の警告')+tog('ndip','外交の警告'))}`}
 function init(x){X=x;apply();return{pf:(k,b)=>{set(k,+b.dataset.x);X.show('set',1)},pft:k=>{set(k,on(k)?0:1);if(k==='vb')buzz('go');X.show('set',1)}}}
 WU.prefs={init,get,on,set,rm,mem,put,forget,buzz,setX,sw,DEF};
