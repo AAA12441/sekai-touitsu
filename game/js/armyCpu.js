@@ -22,7 +22,7 @@ const leads=n=>{const m=U.am();return!!m&&!!m.cpu&&n!==S().me&&m.L.some(a=>a.n==
 function cpu(){const s=S(),m=U.am();m.cp=m.cp||{};const on=()=>new Set(m.L.map(a=>a.n).filter(n=>n!==s.me));
  for(const n of new Set([...on(),...Object.keys(m.cp)])){const x=s.N[n],c=m.cp[n]||(m.cp[n]={});if(!x||!x.al){disband(n);continue}if(WU.enemies(n).length)delete c.pt;else{c.pt??=T();if(T()-c.pt>=K.calm){disband(n);continue}}for(const a of U.list(n))if(!U.regsOf(a).length)U.remove(a.id);if(!U.list(n).length)disband(n)}
  const room=K.nations-on().size;if(room<1)return;
- for(const n of WU.alive().filter(n=>n!==s.me&&s.N[n].v>=K.v&&WU.enemies(n).length&&!leads(n)&&WU.men(n)>=K.men).sort((a,b)=>!!WU.war(b,s.me)-!!WU.war(a,s.me)||s.N[b].v-s.N[a].v||(a<b?-1:1)).slice(0,Math.min(room,K.every))){const P=form(n,K.max);if(!P.A)continue;apply(P,n,{au:4,bd:[3,K.move*3],gar:200,sea:1,sup:2}).forEach(a=>a.cpu=1);m.cp[n]={}}}
+ for(const n of WU.alive().filter(n=>n!==s.me&&s.N[n].v>=K.v&&WU.enemies(n).length&&!leads(n)&&WU.men(n)>=K.men).sort((a,b)=>!!WU.war(b,s.me)-!!WU.war(a,s.me)||s.N[b].v-s.N[a].v||(a<b?-1:1)).slice(0,Math.min(room,K.every))){const P=form(n,K.max);if(!P.A)continue;apply(P,n,{au:4,bd:[3,K.move*3],gar:200,sea:1,sup:2,dr:0}).forEach(a=>a.cpu=1);m.cp[n]={}}}
 // 国の戦況から、方針を決める。同じ方針を K.hold か月は続ける
 function mind(n){const s=S(),m=U.am(),c=(m.cp=m.cp||{})[n]||(m.cp[n]={}),x=s.N[n],E=WU.enemies(n),r=WU.pwr(n)/Math.max(1,E.reduce((t,z)=>t+WU.est(n,z),0)),mode=!E.length?'flex':x.we>=K.tired?'flex':r<K.weak?'ctr':r>K.strong?'push':'bal';if(c.m===mode||T()-(c.t??-99)<K.hold)return;c.m=mode;c.t=T();for(const a of U.list(n))U.setPolicy(a,mode)}
 // 設定を切り替える。オフにすると、ほかの国の方面軍はすぐに解ける
