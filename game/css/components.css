@@ -1,0 +1,139 @@
+/* 画面の部品。お知らせ・長押しメニュー・まとめて操作・設定の切り替え・お気に入り・用語の説明・戦闘の要点 */
+/* 色と寸法は style.css の最初にある変数を使う。--dk:下に出ているものの高さ --nt:お知らせの高さ(ui.js の dock が入れる) */
+
+/* 上の帯の国の欄。押すと国勢が開く */
+#top{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:1fr}
+#top .who{min-width:0;height:44px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 8px;align-items:center;text-align:left;background:none;color:inherit;padding:0;border-radius:var(--r)}
+#top .who>span{min-width:0;display:grid}
+#top .who .em{grid-row:auto}
+#top .who strong,#top .who .d{grid-column:auto}
+#top .r{grid-column:2;grid-row:1}
+#top .r b small{font-size:12px;font-weight:600;margin-left:1px}
+#top .r b.dn{color:var(--bad)}
+@media(max-width:400px){#top{gap:0 5px;padding-inline:calc(6px + var(--sl)) calc(5px + var(--sr))}#top .who{gap:0 6px}#top:has(.wr+.wr) .who{grid-template-columns:minmax(0,1fr)}#top:has(.wr+.wr) .who .em{display:none}#top .r{gap:3px}#top .r>button{padding-inline:5px}#top .r b{font-size:18px}#top .who strong{font-size:15px}#top .who .d{font-size:13px}}
+@media(max-width:340px){#top .r>button{padding-inline:3px;min-width:38px;font-size:12px}#top .r b{font-size:15px}#top .who strong{font-size:13px}}
+
+/* 地図の右のボタン。狭い画面では、親指の届く右下に置き、下に出たものの上に乗る */
+#tools button[hidden]{display:none}#tools.two{grid-template-columns:1fr 1fr}#tools.two.odd button:last-child{grid-column:1/-1;width:100%}
+@media(max-width:759.98px){
+ #tools{top:auto;bottom:calc(var(--dk,66px) + 8px)}
+ #modes{top:auto;bottom:calc(var(--dk,66px) + 8px);max-height:calc(100% - var(--toph) - var(--dk,66px) - 24px)}
+ #guide{bottom:calc(var(--navh) + var(--sb) + var(--nt,0px))}
+ #legend{top:calc(var(--toph) + 8px + var(--st))}
+}
+
+/* お知らせの帯。いちばん重い1件だけを出し、残りは件数で示す */
+#notes{position:absolute;left:0;right:0;bottom:calc(var(--navh) + var(--sb));z-index:1;display:flex;align-items:stretch;background:var(--panel);border-top:1px solid var(--edge);padding:0 var(--sr) 0 var(--sl)}
+#notes[hidden],#app:has(#hint:not([hidden])) #notes,#app:has(#sheet:not([hidden])) #notes,#app:has(#panel:not([hidden])) #notes{display:none}
+#notes .nb{flex:1 1 0;min-width:0;min-height:46px;display:flex;align-items:center;gap:9px;padding:5px 8px 5px 10px;background:none;color:var(--ink);text-align:left;border-left:5px solid var(--plate)}
+#notes .nb.l3{border-color:var(--foe);background:#4a211b}#notes .nb.l2{border-color:var(--warn)}
+#notes .nb .gi{width:22px;height:22px;flex:none;margin:0}#notes .l3 .gi{color:#ffc2b5}#notes .l2 .gi{color:var(--warn)}
+#notes .nb>span{min-width:0;display:block}
+#notes strong,#notes small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#notes strong{font-size:14px;line-height:1.35}#notes small{font-size:12px;line-height:1.35;color:var(--dim)}
+#notes em{font-style:normal;font-size:12px;font-weight:700;margin-right:7px;color:var(--dim)}#notes .l3 em{color:#ffc2b5}#notes .l2 em{color:var(--warn)}
+#notes .nn{flex:none;min-width:52px;padding:0 8px;background:var(--panel3);color:var(--ink);font:600 15px/1 var(--num);border-left:1px solid var(--line)}
+#notes .x{flex:none;width:44px;height:auto;min-height:46px;margin:0;background:none;border-left:1px solid var(--line)}
+#notes .stg{margin:0;padding:12px 14px;font-size:14px;font-weight:700}
+#modal .ntc{width:100%}
+@media(min-width:760px){#notes{left:calc(var(--rail) + 8px + var(--sl));right:auto;width:min(440px,calc(100% - var(--rail) - 16px));bottom:calc(8px + var(--sb));border:1px solid var(--k)}#guide{bottom:calc(8px + var(--sb) + var(--nt,0px))}}
+
+/* 短い知らせ。下に出して、画面の見出しを隠さない */
+#toast{top:auto;bottom:calc(var(--dk,66px) + 10px)}
+#app:has(#panel:not([hidden])) #toast,#app:has(#panel:not([hidden])) #toast.act{top:auto;bottom:calc(var(--navh) + var(--sb) + 10px)}
+#app:has(#panel:not([hidden]) .sbar) #toast,#app:has(#panel:not([hidden]) .sbar) #toast.act{bottom:calc(var(--navh) + var(--sb) + 96px)}
+#app:has(#modal:not([hidden])) #toast,#app:has(#modal:not([hidden])) #toast.act{top:calc(var(--st) + 8px);bottom:auto}
+@media(max-width:759.98px){#app:not(:has(#panel:not([hidden]))):not(:has(#modal:not([hidden]))) #toast{left:8px;max-width:calc(100% - 76px);transform:translateY(8px)}#app:not(:has(#panel:not([hidden]))):not(:has(#modal:not([hidden]))) #toast.on{transform:none}}
+@media(min-width:760px){#toast{bottom:calc(20px + var(--sb) + var(--nt,0px))}#app:has(#panel:not([hidden])) #toast,#app:has(#panel:not([hidden])) #toast.act{bottom:calc(20px + var(--sb))}}
+
+/* 長押しのメニュー */
+#quick{position:absolute;z-index:5;width:min(304px,calc(100% - 16px));background:var(--panel);border:1px solid var(--k);box-shadow:0 0 0 1px var(--edge),0 6px 16px #000a;border-radius:var(--r);overflow:hidden}
+#quick[hidden]{display:none}
+#quick .qh{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--panel2);border-bottom:1px solid var(--line)}
+#quick .qh strong{font-size:16px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#quick .qh small{font-size:13px;color:var(--dim);white-space:nowrap}#quick .qh .em{width:26px;height:19px;flex:none}
+#quick .qg{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line)}
+#quick .qg button{display:flex;align-items:center;gap:8px;min-height:50px;padding:5px 8px;text-align:left;background:var(--panel);color:var(--ink);font-size:14px;font-weight:700;line-height:1.25}
+#quick .qg button:nth-child(odd):last-child{grid-column:1/-1}
+#quick .qg .gi{width:22px;height:22px;flex:none;margin:0;color:var(--gold)}
+#quick .qg small{display:block;font-size:12px;font-weight:500;color:var(--dim)}
+#quick .qg button:active{background:var(--sel)}
+#quick .qg [aria-disabled]{color:var(--off)}#quick .qg [aria-disabled] .gi{color:var(--off)}
+#app:has(#quick:not([hidden])) #tools{pointer-events:none}
+
+/* まとめて選ぶときの帯。青い縁で、ふだんの選択と分ける */
+#hint.ms{display:block;padding:8px 10px;border-top:3px solid var(--plate)}
+#hint.ms .msh{display:flex;align-items:baseline;gap:10px}#hint.ms .msh b{font-size:17px}#hint.ms .msh small{flex:1;font-size:13px;color:var(--dim)}#hint.ms .msh .x{align-self:center;min-height:44px;margin:-6px -6px -6px 0;background:none;border:0;box-shadow:none}
+#hint.ms .chips{margin:6px 0}#hint.ms .chips button{min-height:44px;margin:0;background:var(--panel2);box-shadow:none}#hint.ms .chips .on{background:var(--onb);color:var(--oni)}
+#hint.ms .msg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}#hint.ms .msg button{min-width:0;min-height:52px;padding:4px 0;font-size:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;grid-column:auto}#hint.ms .msg .gi{width:20px;height:20px;margin:0}
+.alarm+.seg{margin-top:8px}.seg[data-s=fix]{display:grid;gap:6px}.seg[data-s=fix] button{width:100%}
+.stp.wd{width:auto;min-width:56px;padding:0 8px;font-size:14px}
+
+/* 切り替えと、いくつかから1つを選ぶボタン */
+.pfr{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
+.pfr>span{font-weight:700}
+.seg{display:flex;flex-wrap:wrap;gap:0;border-radius:var(--r)}
+.seg button{min-height:44px;min-width:52px;padding:4px 11px;background:var(--panel2);color:var(--ink);border:1px solid var(--edge);margin-left:-1px;font-size:14px;font-weight:700}
+.seg button:first-child{border-radius:var(--r) 0 0 var(--r);margin-left:0}.seg button:last-child{border-radius:0 var(--r) var(--r) 0}
+.seg .on{background:var(--onb);color:var(--oni);border-color:var(--edge);position:relative}.seg .on::before{content:"✓ ";font-weight:900}
+.swr{grid-template-columns:0 1fr auto!important}
+.sw{display:block;width:44px;height:24px;border-radius:12px;background:var(--panel2);border:1px solid var(--edge);position:relative;margin-left:auto;transition:background var(--fx)}
+.sw::after{content:"";position:absolute;left:2px;top:2px;width:18px;height:18px;border-radius:9px;background:var(--off);transition:transform var(--fx)}
+.sw.on{background:var(--onb);border-color:var(--edge)}.sw.on::after{transform:translateX(20px);background:var(--oni)}
+.swr .r small{text-align:center}
+.nin{display:flex;align-items:center;gap:6px;font-size:14px}.nin input,.mvn input{width:118px;min-height:44px;padding:4px 10px;background:var(--panel2);color:var(--ink);border:1px solid var(--edge);border-radius:var(--r);font:600 18px/1 var(--num);text-align:right;user-select:text;-webkit-user-select:text}
+#modal select#msa{min-height:44px;max-width:190px}
+
+/* 人数を決める部品 */
+.qr{margin:2px 0 6px;font-size:14px;color:var(--dim);font-variant-numeric:tabular-nums}.qr.warn{color:var(--warn)}
+.qp.q5{grid-template-columns:repeat(5,1fr)}
+.qo{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:8px}.qo label{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--dim)}.qo select{min-height:44px;min-width:96px}.qo .btn{width:auto;min-height:44px;padding:4px 12px;margin:0}
+.mvn{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.mvn label{font-size:13px;color:var(--dim)}.mvn input{display:block;width:100%;margin-top:3px}
+
+/* 攻撃の前の要点と、戦いのあとの近道 */
+.pc{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.pc>div{background:var(--panel2);border-top:3px solid var(--good);padding:7px 9px;font-size:13px;line-height:1.45}.pc>.r{border-color:var(--foe)}
+.pc b{display:block;font-size:14px;color:var(--good)}.pc .r b{color:var(--bad)}.pc span{display:block}.pc .off{color:var(--dim)}
+.aft{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.aft .btn{margin:0;min-height:50px;font-size:14px}.aft .btn:nth-child(odd):last-child{grid-column:1/-1}.aft .btn small{display:block}
+
+/* お気に入り・近くの地域・用語の説明 */
+.x.fav{color:var(--dim)}.x.fav.on{color:var(--gold)}.head.pl .x.fav{color:inherit}.head.pl .x.fav.on{color:inherit}
+.nbr{margin:0 0 8px}
+.brow{display:flex;align-items:stretch;gap:4px}.brow>.row{flex:1;min-width:0}.brow>.stp{flex:none;align-self:center}
+#ft{margin:0 0 10px}
+.gq{display:inline-grid;place-items:center;width:44px;height:44px;margin:-14px -8px -14px -4px;background:none;color:var(--blue);vertical-align:middle}.gq i{display:grid;place-items:center;width:20px;height:20px;border:1.5px solid currentColor;border-radius:50%;font:700 13px/1 var(--num)}
+.nrow small em{font-style:normal;font-weight:700;margin-left:7px}
+
+/* 文字の大きさと情報量(設定)。新聞と、上下の帯には効かない */
+body[data-fz="0"] :is(#sheet,#panel,#modal>div:not(:has(.np))){zoom:.93}
+body[data-fz="2"] :is(#sheet,#panel,#modal>div:not(:has(.np))){zoom:1.12}
+body[data-den="0"] :is(#sheet,#panel) :is(.row,.kv){padding-block:3px}
+body[data-den="0"] :is(#sheet,#panel) h3{margin-top:10px}
+body[data-den="0"] #panel .row>span>small:not(:has(.tag,b,.sk)){overflow:hidden;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical}
+/* 視認性を高める */
+body[data-hc="1"],body[data-hc="1"] .sbar,body[data-hc="1"] #panel:is([data-doc=plan],[data-doc=board]){--ink:#fff;--dim:#e3e7de;--off:#c5ccc1;--line:#7f8a80;--edge:#adb6ac}
+body[data-hc="1"] :is(#panel:not([data-doc=plan],[data-doc=board]),#sheet,#modal>div){--ink:#12140f;--dim:#2c2c20;--off:#45422f;--line:#756c50;--edge:#4a4938}
+body[data-hc="1"] :is(.btn,.row,.chips button,.seg button,.ntc){outline:1px solid var(--edge);outline-offset:-1px}
+/* 動きを減らす */
+body[data-calm="1"] *,body[data-calm="1"] *::before,body[data-calm="1"] *::after{animation-duration:.01ms!important;transition-duration:.01ms!important;animation-iteration-count:1!important}
+
+
+/* 軍団の一覧 */
+.amc .bar{margin:0 0 6px}.amt{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;color:var(--dim)}.amc .kv small{font-size:12px;color:var(--dim);margin-left:8px}.amc .btns{margin-top:8px}.amh>.r small{color:var(--dim)}
+.fold>summary .amb+span{text-align:left;flex:1}
+#hint.goal{border-top:3px solid var(--warn);background:#3a3420}
+/* 将軍の比較 */
+.gcs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.gcs select{min-width:0;width:100%;min-height:44px}
+.gct{width:100%;border-collapse:collapse;margin:10px 0;table-layout:fixed;font-size:14px}.gct th{width:22%;text-align:left;font-weight:500;color:var(--dim);font-size:13px}.gct td,.gct th{padding:7px 4px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.gct td small{font-size:12px;display:block;color:var(--dim)}
+/* 月の報告 */
+#modal .repl{list-style:none;padding:0;margin:4px 0}#modal .repl li{margin:0;border-bottom:1px solid var(--line);padding:9px 0;font-size:14px;line-height:1.5}#modal .repl li:has(button){padding:0}.repl button{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:8px 0;text-align:left;background:none;color:inherit;font-size:14px;line-height:1.5}.repl button strong{flex:1}
+.lab.dsec{margin:12px 0 2px;font-size:14px;font-weight:700;color:var(--blue)}
+.kv+.btns,.ntc+.btns{margin:6px 0}
+.kv>span{flex-shrink:0;max-width:60%}
+.find:has(#gxs){grid-template-columns:1fr auto}.find:has(#gxs) select{max-width:none;min-width:0}
+@media(max-width:360px){#hint.ms .msg{grid-template-columns:repeat(4,1fr)}#hint.ms .msg button{min-height:44px;flex-direction:row}}
+@media(max-width:430px){.gct .pmi{display:grid;grid-template-columns:repeat(3,auto);justify-content:start}.gct th{width:20%}.gct .tr{white-space:normal}}
+/* 低い横長の画面では、地図の道具を2列に畳む。下にはみ出さない */
+@media(min-width:760px) and (max-height:520px){#tools{grid-template-columns:1fr 1fr;top:calc(var(--toph) + 8px + var(--st))}#tools button:last-child:nth-child(odd){grid-column:1/-1;width:100%}#modes{left:calc(var(--rail) + 116px + var(--sl))}#legend{left:calc(var(--rail) + 120px + var(--sl))}}
+/* 低い画面では、シートに地図を隠させないため、近くの地域の候補は出さない(拡大すれば選べる) */
+@media(max-height:600px) and (max-width:759.98px){.nbr{display:none}}
+/* 低い画面でシートを開いているあいだは、知らせを上の帯に重ね、選んだ地域を隠さない */
+@media(max-height:600px) and (max-width:759.98px){#app:has(#sheet:not([hidden])) #toast,#app:has(#sheet:not([hidden])) #toast.act{top:calc(var(--st) + 1px);bottom:auto}}

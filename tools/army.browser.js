@@ -4,7 +4,7 @@ const http=require('http'),fs=require('fs'),path=require('path'),{chromium}=requ
 const ROOT=path.join(__dirname,'..'),MIME={html:'text/html',css:'text/css',js:'text/javascript',svg:'image/svg+xml',png:'image/png',webp:'image/webp'};
 const serve=()=>new Promise(r=>{const s=http.createServer((q,a)=>fs.readFile(path.join(ROOT,decodeURIComponent(q.url.split('?')[0])),(e,d)=>{a.writeHead(e?404:200,{'content-type':MIME[q.url.split('?')[0].split('.').pop()]||'application/octet-stream'});a.end(e?'':d)})).listen(0,'127.0.0.1',()=>r(s))});
 // 見やすさの検査は uitest.js と同じもの(44px・はみ出し・文字切れ・文字の濃さ・名前のないボタン)
-const src=fs.readFileSync(path.join(__dirname,'uitest.js'),'utf8'),a0=src.indexOf('function audit'),AUDIT=src.slice(a0,src.indexOf('\nasync function run'));
+const AUDIT=require('./uiaudit.js').toString();
 const arg=process.argv.slice(2),shot=(arg.find(a=>a.startsWith('--shot='))||'').slice(7),sizes=arg.filter(a=>/^\d+x\d+$/.test(a)),bad=[];
 async function run(b,url,size){const[W,H]=size.split('x').map(Number),c=await b.newContext({viewport:{width:W,height:H},hasTouch:true,isMobile:W<900,deviceScaleFactor:shot?2:1}),p=await c.newPage(),no=t=>{bad.push(`[${size}] ${t}`)};p.setDefaultTimeout(9000);p.on('pageerror',e=>no('JSエラー '+e.message+' '+(e.stack||'').split('\n')[1]));
  const w=t=>p.waitForTimeout(t),ev=(f,a)=>p.evaluate(f,a),ok=(x,t)=>{if(!x)no(t)},q=(a,v)=>`[data-a="${a}"]${v===undefined?'':`[data-v="${v}"]`}:visible >> nth=0`,tap=async(a,v)=>{await p.tap(q(a,v));await w(160)},say=async t=>{await p.locator('#modal [data-m]:visible',{hasText:t}).first().tap();await w(160)};

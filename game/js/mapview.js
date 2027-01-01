@@ -12,7 +12,8 @@ const cells=[thin,full].map(A=>{const c=[];return i=>c[i]||(c[i]=(()=>{const q=n
 // 一番大きい陸のかたまりの大きさ(文字を出すかの目安)
 const span=M.map(r=>Math.max(...r.r.map(g=>{const p=ringPts(g,thin);let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const[x,y]of p){a=Math.min(a,x);b=Math.max(b,x);c=Math.min(c,y);d=Math.max(d,y)}return Math.sqrt((b-a)*(d-c))})));
 const lakes=D.lakes.map(poly),decor=D.decor.map(([i,L])=>[i,L.map(poly)]),dot=M.map((r,i)=>r.k===1),dotR=5;
-const V={x:10,y:-40,z:3,mode:0,sel:-1,tg:null,src:null,pk:null,to:null,fo:null,nx:null,at:null,sf:null,sp:null,sl:0,al:null,cr:null,ui:[],ready:false};let fl=[],W=0,H=0,dp=1,base=null,dirty=true,raf=0,idle=0,moving=false,held=false;
+const on=k=>!WU.prefs||WU.prefs.on(k),calm=()=>WU.prefs?WU.prefs.rm():matchMedia('(prefers-reduced-motion:reduce)').matches; // on:設定(uiPrefs.js) calm:動きを減らすか
+const V={ms:null,rb:null,x:10,y:-40,z:3,mode:0,sel:-1,tg:null,src:null,pk:null,to:null,fo:null,nx:null,at:null,sf:null,sp:null,sl:0,al:null,cr:null,ui:[],ready:false};let fl=[],W=0,H=0,dp=1,base=null,dirty=true,raf=0,idle=0,moving=false,held=false;
 // 地図は360度で一周する。turn:横の差を、近いほうの向き(-180〜180)に直す
 const turn=d=>d-Math.round(d/360)*360,xl=Math.min(...abox.map(b=>b[0])),xr=Math.max(...abox.map(b=>b[2]));
 const MODES=['国別','友好','人口','視界','陣営','大戦','政治体制','国家方針','軍団図'],SCOL=['#b03a2a','#2f6ea8'],BCOL=['#3f6f9b','#a8442e','#5d8442','#7d5a94','#c08a2e']; // BCOL:陣営の色 SCOL:大戦の枢軸国と同盟国の色
@@ -73,7 +74,7 @@ function seaGrid(c,z,vx){const g=gridNow(z),px=1/z,x0=Math.max(-180,Math.floor(v
 const shape=i=>{if(dot[i]&&span[i]*V.z<14){const q=new Path2D();q.arc(M[i].x,M[i].y,dotR/V.z,0,7);return q}return cells[V.z>=9?1:0](i)};
 // 下絵に出るもの(地域の色と持ち主・交戦相手・船団・見える海)をまとめた文字列。前と同じなら描き直さない。行き先を選んでいるあいだは null(いつも描く)
 function look(){const S=WU.S;if(!S||V.tg||V.to||V.sp||V.sf)return null;const a=[V.mode,S.me],N=new Set(),rb=rebOn();S.R.forEach((r,i)=>{N.add(r.o);a.push(color(i),r.rb&&rb?WU.rebG(i):r.o)});for(const n of N)if(WU.war(n,S.me))a.push(n);for(const{f,at}of fl)a.push(f.n,at);return a.join()+WU.seaEye(S.me).join('')}
-const scan=()=>{sm=WU.S&&V.mode===5?WU.sideMap():null;fl=WU.S?WU.fleets(WU.S.me):[]},near=()=>V.z===base.z&&Math.abs(turn(V.x-base.x))*V.z<W*.15&&Math.abs(V.y-base.y)*V.z<H*.15;
+const scan=()=>{sm=WU.S&&V.mode===5?WU.sideMap():null;fl=WU.S?WU.fleets(WU.S.me):[]},near0=()=>V.z===base.z&&Math.abs(turn(V.x-base.x))*V.z<W*.15&&Math.abs(V.y-base.y)*V.z<H*.15;
 // lite:指で動かしている途中の下絵。半分の細かさで、岸の浅瀬と地域ごとのふちを省く。指が止まったら、ふつうに描き直す
 function drawBase(lite,sig=null){const w=W*1.5,h=H*1.5,q=lite?dp/2:dp;off.width=w*q;off.height=h*q;base={x:V.x,y:V.y,z:V.z,w,h,sig};const c=ox,z=V.z;c.setTransform(q,0,0,q,0,0);const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#1e2f31');g.addColorStop(1,'#182629');c.fillStyle=g;c.fillRect(0,0,w,h);
  c.translate(w/2,h/2);c.scale(z,z);c.translate(-V.x,-V.y);c.lineJoin='round';const px=1/z,S=WU.S,A=z>=9?full:thin,cell=cells[z>=9?1:0];
@@ -100,12 +101,14 @@ const title=document.getElementById('title');
 // 表紙を出しているあいだの空き時間に、地域の形を少しずつ作り、下絵を1回だけ描いておく。始めるを押したあとの最初の1枚を待たせないため
 let warmI=0;const warm=()=>{if(title.hidden||warmI<0)return;const t=performance.now();while(warmI<M.length&&performance.now()-t<8)cells[0](warmI++);if(warmI<M.length)return setTimeout(warm,16);warmI=-1;if(W&&!base){drawBase();dirty=true}};
 function draw(){raf=0;if(!W||!title.hidden)return; // 表紙に隠れているあいだは描かない
- if(!base||(dirty&&!moving)){scan();const s=look();if(base&&s&&s===base.sig&&near())dirty=false;else drawBase(false,s)}else if(bare()||held){scan();drawBase(true)}held=false;cx.setTransform(dp,0,0,dp,0,0);cx.fillStyle='#1b2a2d';cx.fillRect(0,0,W,H);const k=V.z/base.z;cx.drawImage(off,W/2+turn(base.x-V.x)*V.z-base.w*k/2,H/2+(base.y-V.y)*V.z-base.h*k/2,base.w*k,base.h*k);
+ if(!base||(dirty&&!moving)){scan();const s=look();if(base&&s&&s===base.sig&&near0())dirty=false;else drawBase(false,s)}else if(bare()||held){scan();drawBase(true)}held=false;cx.setTransform(dp,0,0,dp,0,0);cx.fillStyle='#1b2a2d';cx.fillRect(0,0,W,H);const k=V.z/base.z;cx.drawImage(off,W/2+turn(base.x-V.x)*V.z-base.w*k/2,H/2+(base.y-V.y)*V.z-base.h*k/2,base.w*k,base.h*k);
  const S=WU.S;if(!S)return;
  // 攻める相手につける、四隅のかぎ
  const cross=i=>{const x=sx(M[i].x),y=sy(M[i].y),b=box[i],w=Math.min(90,Math.max(26,(b[2]-b[0])*V.z/2+8)),h=Math.min(90,Math.max(26,(b[3]-b[1])*V.z/2+8)),l=11;for(const[c,k]of[['#0b141a',6],['#f0573f',3]]){cx.strokeStyle=c;cx.lineWidth=k;cx.lineCap='square';cx.lineJoin='miter';cx.beginPath();for(const u of[-1,1])for(const v of[-1,1]){cx.moveTo(x+u*w,y+v*(h-l));cx.lineTo(x+u*w,y+v*h);cx.lineTo(x+u*(w-l),y+v*h)}cx.stroke()}};
  const ring=(i,col,lw)=>{cx.save();cx.translate(W/2,H/2);cx.scale(V.z,V.z);cx.translate(turn(M[i].x-V.x)-M[i].x,-V.y);cx.strokeStyle=col;cx.lineWidth=lw*2/V.z;cx.stroke(shape(i));cx.restore()};
  const aim=V.sel>=0&&V.src&&!V.to&&S.R[V.sel].o!==S.me;if(V.sel>=0){ring(V.sel,'#0f1210',4);ring(V.sel,aim?'#f0573f':'#e6cb86',2.8);ring(V.sel,'#fff',.9);if(aim)cross(V.sel)}if(V.at&&V.at[2]>=0)ring(V.at[2],'#ffe59a',2.6); // V.at:選んだ船団の [x,y,行き先の地域。海の上なら-1]
+  // 一括操作で選んだ地域(V.ms)。青く塗って白い線で囲む。画面の外は描かない
+  if(V.ms&&V.ms.size){const inV=i=>{const b=box[i],x=sx(M[i].x),y=sy(M[i].y),w=(b[2]-b[0])*V.z,h=(b[3]-b[1])*V.z;return x+w>0&&x-w<W&&y+h>0&&y-h<H};for(const i of V.ms){if(!inV(i))continue;cx.save();cx.translate(W/2,H/2);cx.scale(V.z,V.z);cx.translate(turn(M[i].x-V.x)-M[i].x,-V.y);const q=shape(i);cx.fillStyle='#e6cb8688';cx.fill(q);cx.lineWidth=4.4/V.z;cx.strokeStyle='#0b1016';cx.stroke(q);cx.lineWidth=2/V.z;cx.strokeStyle='#fff';cx.stroke(q);cx.restore();if(dot[i]||span[i]*V.z<18){const x=sx(M[i].x),y=sy(M[i].y);cx.beginPath();cx.arc(x,y,6,0,7);cx.fillStyle='#c4a96f';cx.fill();cx.lineWidth=2;cx.strokeStyle='#fff';cx.stroke()}}}
  // 矢印。to:行き先が複数のとき。なければ、選んだ地域へ向かう
  const arrow=(x,y,u,v,col,lw=5)=>{const L=Math.hypot(u-x,v-y);if(L<16)return;const c=(u-x)/L,n=(v-y)/L,B=Math.min(26,L*.12),e=L-9,h=Math.min(20,L*.45),q=(d,w)=>{const k=d/L,m=4*k*(1-k)*B;return[x+c*d-n*(w-m),y+n*d+c*(w-m)]},up=[],lo=[];
   for(let j=0;j<=8;j++){const d=(e-h)*j/8,w=lw*(.35+.75*j/8);up.push(q(d,-w));lo.unshift(q(d,w))}cx.beginPath();[...up,q(e-h-4,-lw*2.5),q(e,0),q(e-h-4,lw*2.5),...lo].forEach((p,j)=>j?cx.lineTo(...p):cx.moveTo(...p));cx.closePath();cx.lineJoin='miter';cx.strokeStyle='#12150f';cx.lineWidth=3;cx.stroke();cx.fillStyle=col;cx.fill();cx.strokeStyle='#ece3cb99';cx.lineWidth=.8;cx.stroke()};
@@ -116,6 +119,7 @@ function draw(){raf=0;if(!W||!title.hidden)return; // 表紙に隠れている�
  {const a=V.sf||V.sp&&V.sel>=0&&[M[V.sel].x,M[V.sel].y],L=V.sp?[V.sp]:V.sf?[...(V.pk||V.to||[])].map(ptOf):[];if(a)for(const[u,v]of L){const x=sx(u);arrow(x+turn(a[0]-u)*V.z,sy(a[1]),x,sy(v),V.sl?'#c2412c':'#7c9458',4)}}
  for(const o of S.jo)if(o.i!==V.sel)ring(o.i,'#e8b53c',2.2); // 共同作戦の目標
  const ae=armyOn()&&{sx,sy,turn,z:V.z,W,H,V,ring,arcs:V.z>=9?full:thin};if(ae)WU.amap.under(cx,ae);labels(S);if(ae)WU.amap.over(cx,ae);
+  if(V.rb){const[a,b,c,d]=V.rb;cx.fillStyle='#e6cb8633';cx.fillRect(a,b,c-a,d-b);cx.strokeStyle='#fff';cx.lineWidth=2;cx.setLineDash([6,4]);cx.strokeRect(a,b,c-a,d-b);cx.setLineDash([])} // 範囲で選ぶ枠
  // キーで動かしているときの、真ん中の印
  if(V.cr){const[x,y]=V.cr;for(const[c,k]of[['#0b141a',5],['#fff',2]]){cx.strokeStyle=c;cx.lineWidth=k;cx.beginPath();for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1]]){cx.moveTo(x+u*5,y+v*5);cx.lineTo(x+u*15,y+v*15)}cx.stroke()}}}
 // 砦と建物と海外基地の小さな印。段階は下の点の数。基地の色は、置いた国に合わせる
@@ -160,10 +164,10 @@ function convoys(S,box){marks=[];const go=!!(V.tg||V.to||V.sp),g=gridNow(base.z)
 // 押した所の船団。まとめた札なら、船団の一覧(配列)を返す
 const fleetHit=(px,py)=>{let b=null,d=14;for(const[L,x,y,w,h]of marks){const q=Math.max(Math.abs(px-x)-w,0)+Math.max(Math.abs(py-y)-h,0)+Math.abs(py-y)/100;if(q<d){d=q;b=L.length>1?L:L[0]}}return b};
 function labels(S){const gm=new Set();for(const n in S.G)if(n===S.me||WU.war(n,S.me))for(const g of S.G[n])if(g.at>=0&&WU.seen(S.me,g.at))gm.add(g.at);const box=V.ui.slice(),at=new Map();vis=[];const hit=(a)=>box.some(b=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1]);cx.textAlign='center';cx.textBaseline='middle';convoys(S,box);const q=[],big=i=>V.z>=9&&(span[i]*V.z>30||V.z>90||(dot[i]&&V.z>=36));
- M.forEach((r,i)=>{const x=sx(r.x),y=sy(r.y);if(x<-30||y<40||x>W+30||y>H-40)return;const o=S.R[i].o,cap=S.N[o].cap===i;const p=(i===V.sel?1e4:0)+(cap?S.N[o].v+30:0)+(o===S.me?(cap?999:25):WU.war(o,S.me)?12:0)+M[i].v*2;if(big(i)||cap||i===V.sel)q.push([p,i,x,y,cap,o])});
- q.sort((a,b)=>b[0]-a[0]);for(const[,i,x,y,cap,o]of q){const r=S.R[i],near=V.z>=9&&(big(i)||i===V.sel);if(!near){const t=WU.nm(o);cx.font=`400 ${S.N[o].v>30?17:14}px "Zen Antique","Zen Kaku Gothic New",serif`;const w=cx.measureText(t).width/2+3,b=[x-w,y-10,x+w,y+10];if(hit(b))continue;box.push(b);at.set(i,[y-10,y+10]);cx.strokeStyle='#12150fb0';cx.lineWidth=4;cx.lineJoin='round';cx.strokeText(t,x,y);cx.fillStyle=o===S.me?'#f0d68c':'#f3efe1';cx.fillText(t,x,y);continue}
-  const t=V.tg&&V.tg.has(i)?V.fo&&V.fo.has(i)&&!V.tg.get(i)?'攻撃':V.tg.get(i)+'ターン':WU.seen(S.me,i)?WU.man(r.m):'?';cx.font='600 13px Oswald,sans-serif';const w=cx.measureText(t).width/2+6,named=i===V.sel||span[i]*V.z>(cap?22:46),nw=named?Math.max(w,M[i].n.length*6.8):w,b=[x-nw-2,y-11,x+nw+2,y+(named?28:12)];if(hit(b))continue;box.push(b);const[bg,ink,band]=tone(o,S);at.set(i,[gm.has(i)||cap||V.z>=22?y-18:y-11,b[3]]);
-  cx.fillStyle='#0f121066';cx.fillRect(x-w+1.5,y-7,w*2+1,18);cx.fillStyle=bg;cx.fillRect(x-w,y-9,w*2,18);cx.fillStyle=band;cx.fillRect(x-w,y-9,w*2,3);cx.strokeStyle='#0f1210';cx.lineWidth=1;cx.strokeRect(x-w,y-9,w*2,18);cx.fillStyle=ink;cx.fillText(t,x,y+2);if(V.z>=22&&!gm.has(i)&&!cap&&!V.tg&&WU.seen(S.me,i)){const e=ech(r.m);if(e)mark(x,y-14,e,'#f3efe1')}
+ M.forEach((r,i)=>{const x=sx(r.x),y=sy(r.y);if(x<-30||y<40||x>W+30||y>H-40)return;const o=S.R[i].o,cap=S.N[o].cap===i;const p=(i===V.sel?1e4:0)+(cap?S.N[o].v+30:0)+(o===S.me?(cap?999:25):WU.war(o,S.me)?12:0)+M[i].v*2;if(big(i)||cap||i===V.sel)q.push([p,i,x,y,cap,o])});const LN=on('mn'),LR=on('mr'),LT=on('mt')||!!V.tg;
+ q.sort((a,b)=>b[0]-a[0]);for(const[,i,x,y,cap,o]of q){const r=S.R[i],near=V.z>=9&&(big(i)||i===V.sel);if(!near){if(!LN)continue;const t=WU.nm(o);cx.font=`400 ${S.N[o].v>30?17:14}px "Zen Antique","Zen Kaku Gothic New",serif`;const w=cx.measureText(t).width/2+3,b=[x-w,y-10,x+w,y+10];if(hit(b))continue;box.push(b);at.set(i,[y-10,y+10]);cx.strokeStyle='#12150fb0';cx.lineWidth=4;cx.lineJoin='round';cx.strokeText(t,x,y);cx.fillStyle=o===S.me?'#f0d68c':'#f3efe1';cx.fillText(t,x,y);continue}
+  const t=V.tg&&V.tg.has(i)?V.fo&&V.fo.has(i)&&!V.tg.get(i)?'攻撃':V.tg.get(i)+'ターン':WU.seen(S.me,i)?WU.man(r.m):'?';cx.font='600 13px Oswald,sans-serif';const w=cx.measureText(t).width/2+6,named=i===V.sel||LR&&span[i]*V.z>(cap?22:46),nw=named?Math.max(w,M[i].n.length*6.8):w,b=[x-nw-2,y-11,x+nw+2,y+(named?28:12)];if(!LT&&i!==V.sel&&!named||hit(b))continue;box.push(b);const[bg,ink,band]=tone(o,S);at.set(i,[gm.has(i)||cap||V.z>=22?y-18:y-11,b[3]]);
+  if(LT||i===V.sel){cx.fillStyle='#0f121066';cx.fillRect(x-w+1.5,y-7,w*2+1,18);cx.fillStyle=bg;cx.fillRect(x-w,y-9,w*2,18);cx.fillStyle=band;cx.fillRect(x-w,y-9,w*2,3);cx.strokeStyle='#0f1210';cx.lineWidth=1;cx.strokeRect(x-w,y-9,w*2,18);cx.fillStyle=ink;cx.fillText(t,x,y+2);if(V.z>=22&&!gm.has(i)&&!cap&&!V.tg&&WU.seen(S.me,i)){const e=ech(r.m);if(e)mark(x,y-14,e,'#f3efe1')}}
   if(cap){cx.beginPath();for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,R=k%2?3:7;cx.lineTo(x-w+Math.cos(a)*R,y-9+Math.sin(a)*R)}cx.fillStyle='#d3b263';cx.fill();cx.strokeStyle='#0f1210';cx.lineWidth=1.2;cx.stroke()}
   if(gm.has(i)){cx.beginPath();cx.moveTo(x+w-6,y-16);cx.lineTo(x+w+6,y-16);cx.lineTo(x+w+6,y-7);cx.lineTo(x+w,y-2);cx.lineTo(x+w-6,y-7);cx.closePath();cx.fillStyle=o===S.me||S.G[S.me].some(g=>g.at===i)?'#d3b263':'#d9432c';cx.fill();cx.strokeStyle='#0c0e0a';cx.stroke()} // 将軍のいる地域
   if(named){cx.font='700 13px "Zen Kaku Gothic New",sans-serif';cx.strokeStyle='#12150fc0';cx.lineWidth=3.5;cx.strokeText(M[i].n,x,y+19);cx.fillStyle='#fff';cx.fillText(M[i].n,x,y+19)}}
@@ -183,7 +187,7 @@ function size(){const r=cv.getBoundingClientRect();dp=Math.min(2.5,G.devicePixel
 setTimeout(warm,250);
 // 動きが止まったら、下絵をふつうの細かさで描き直す。指を置いているあいだは引っかかるので待ち、倍率が変わっていれば粗い下絵だけ作る
 const settle=()=>{clearTimeout(idle);idle=setTimeout(()=>{if(P.size){if(base&&V.z!==base.z){held=true;req()}return settle()}moving=false;dirty=true;req()},110)};
-let anim=0;function go(x,y,z,quick){cancelAnimationFrame(anim);z=z||V.z;const a={...V};x=a.x+turn(x-a.x);const t0=performance.now(),d=quick||matchMedia('(prefers-reduced-motion:reduce)').matches?0:380;moving=true;const f=t=>{const k=d?Math.min(1,(t-t0)/d):1,e=1-(1-k)**3;V.x=a.x+(x-a.x)*e;V.y=a.y+(y-a.y)*e;V.z=a.z*(z/a.z)**e;lim();req();if(k<1)anim=requestAnimationFrame(f);else settle()};f(performance.now())}
+let anim=0;function go(x,y,z,quick){cancelAnimationFrame(anim);z=z||V.z;const a={...V};x=a.x+turn(x-a.x);const t0=performance.now(),d=quick||calm()?0:300;moving=true;const f=t=>{const k=d?Math.min(1,(t-t0)/d):1,e=1-(1-k)**3;V.x=a.x+(x-a.x)*e;V.y=a.y+(y-a.y)*e;V.z=a.z*(z/a.z)**e;lim();req();if(k<1)anim=requestAnimationFrame(f);else settle()};f(performance.now())}
 const inside=(p,x,y)=>{let r=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const[a,b]=p[i],[d,e]=p[j];if((b>y)!==(e>y)&&x<(d-a)*(y-b)/(e-b)+a)r=!r}return r};
 // 地図の座標 x,y が入っている地域
 const cellAt=(x,y)=>{for(let i=0;i<M.length;i++){const c=box[i];if(x<c[0]||x>c[2]||y<c[1]||y>c[3])continue;let k=false;for(const g of M[i].r)if(inside(ringPts(g,full),x,y))k=!k;if(k)return i}return-1};
@@ -191,13 +195,30 @@ function at(px,py,tol=22){const x=(px-W/2)/V.z+V.x,y=(py-H/2)/V.z+V.y;let b=-1,b
  const xs=[x,x-360,x+360].filter(x=>x>xl-15&&x<xr+15);
  for(const x of xs){const i=cellAt(x,y);if(i>=0)return i}
  bd=(tol/V.z)**2;for(const x of xs)M.forEach((r,i)=>{const c=box[i],u=Math.max(c[0]-x,0,x-c[2]),v=Math.max(c[1]-y,0,y-c[3]);if(u*u+v*v>=bd)return;for(const g of r.r)for(const q of ringPts(g,thin)){const d=(q[0]-x)**2+(q[1]-y)**2;if(d<bd){bd=d;b=i}}});return b}
+// 押した所のまわりに集まっている、小さくて押しにくい地域。近い順
+const near=(px,py,i)=>{if(V.z<5)return[];const d=j=>Math.hypot(sx(M[j].x)-px,sy(M[j].y)-py);return M.map((_,j)=>j).filter(j=>(j===i||span[j]*V.z<30||dot[j])&&Math.abs(M[j].y-V.y)*V.z<H&&d(j)<30).sort((a,b)=>d(a)-d(b)).slice(0,5)};
 // 行き先を選んでいるとき、画面の px,py が海なら、その海の座標。マスの真ん中が海なら真ん中、陸にかかるマスなら押した所。陸のすぐそばは、地域を選んだとみなす
 function sea(px,py){if(!V.tg||at(px,py,7)>=0)return null;const x=turn((px-W/2)/V.z+V.x),y=(py-H/2)/V.z+V.y,g=gridOf(V.z),c=[Math.floor((x+180)/g)*g-180+g/2,Math.floor((y-TOP)/g)*g+TOP+g/2];return WU.isOpen(...c)?c:WU.isOpen(x,y)?[x,y]:null}
 const P=new Map();let st=null,tap=null;
-cv.addEventListener('pointerdown',e=>{cancelAnimationFrame(anim);cv.setPointerCapture(e.pointerId);const r=cv.getBoundingClientRect();P.set(e.pointerId,[e.clientX-r.left,e.clientY-r.top]);tap=P.size===1?[e.clientX,e.clientY,performance.now()]:null;st=null});
-cv.addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;const r=cv.getBoundingClientRect(),n=[e.clientX-r.left,e.clientY-r.top],o=P.get(e.pointerId);P.set(e.pointerId,n);if(tap&&Math.hypot(e.clientX-tap[0],e.clientY-tap[1])>9)tap=null;if(tap)return;moving=true;
- if(P.size===1){V.x-=(n[0]-o[0])/V.z;V.y-=(n[1]-o[1])/V.z}else{const[a,b]=[...P.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];if(st){const wx=(st.m[0]-W/2)/V.z+V.x,wy=(st.m[1]-H/2)/V.z+V.y;V.z*=d/st.d;lim();V.x=wx-(m[0]-W/2)/V.z;V.y=wy-(m[1]-H/2)/V.z}st={d,m}}lim();req();settle()});
-const up=e=>{if(!P.delete(e.pointerId))return;st=null;if(tap&&e.type==='pointerup'&&performance.now()-tap[2]<600){const r=cv.getBoundingClientRect();const x=e.clientX-r.left,y=e.clientY-r.top;WU.onTap&&WU.onTap(at(x,y),fleetHit(x,y),sea(x,y),[x,y])}tap=null};
+// 長押し(WU.onHold)・ダブルタップ(WU.onDbl)・範囲の枠(WU.onRect)は ui.js が受け取る。使わない場面では false が返り、ふつうのタップになる
+let hold=0,last=null,vel=null,rect=null;const spot=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]},unhold=()=>{clearTimeout(hold);hold=0};
+const pressed=q=>!!WU.onHold&&WU.onHold(at(...q),fleetHit(...q),q);
+cv.addEventListener('pointerdown',e=>{cancelAnimationFrame(anim);if(moving)settle();cv.setPointerCapture(e.pointerId);const q=spot(e);P.set(e.pointerId,q);unhold();tap=P.size===1?[e.clientX,e.clientY,e.timeStamp]:null;st=null;vel=null;
+ if(V.ranging&&P.size===1)rect=q;else if(rect){rect=V.rb=null;req()}
+ if(tap&&!rect&&!e.button&&on('lp'))hold=setTimeout(()=>{hold=0;if(tap&&P.size===1&&pressed(q))tap=null},WU.prefs?WU.prefs.get('lpt'):450)});
+cv.addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;const n=spot(e),o=P.get(e.pointerId);if(tap&&Math.hypot(e.clientX-tap[0],e.clientY-tap[1])>9){tap=null;unhold();if(!rect)P.set(e.pointerId,n)}else if(!tap)P.set(e.pointerId,n);if(tap)return;
+ if(rect&&P.size===1){V.rb=[Math.min(rect[0],n[0]),Math.min(rect[1],n[1]),Math.max(rect[0],n[0]),Math.max(rect[1],n[1])];return req()}
+ moving=true;if(P.size===1){V.x-=(n[0]-o[0])/V.z;V.y-=(n[1]-o[1])/V.z;const t=performance.now();vel=vel&&t-vel.t<60?{x:vel.x*.6+(n[0]-o[0])/Math.max(4,t-vel.t)*.4,y:vel.y*.6+(n[1]-o[1])/Math.max(4,t-vel.t)*.4,t}:{x:0,y:0,t}}else{vel=null;const[a,b]=[...P.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];if(st){const wx=(st.m[0]-W/2)/V.z+V.x,wy=(st.m[1]-H/2)/V.z+V.y;V.z*=d/st.d;lim();V.x=wx-(m[0]-W/2)/V.z;V.y=wy-(m[1]-H/2)/V.z}st={d,m}}lim();req();settle()});
+// 指を離したあとの、短い慣性。速さは指の最後の動きから決め、すぐに弱まる
+const glide=v=>{let t0=performance.now();const f=t=>{const d=Math.min(40,t-t0),k=Math.exp(-d/110);t0=t;V.x-=v.x*d/V.z;V.y-=v.y*d/V.z;v.x*=k;v.y*=k;lim();req();if(Math.hypot(v.x,v.y)>.03){moving=true;anim=requestAnimationFrame(f)}else settle()};anim=requestAnimationFrame(f)};
+const up=e=>{if(!P.delete(e.pointerId))return;st=null;unhold();const q=spot(e),ok=e.type==='pointerup';
+ if(rect){const r=V.rb;rect=V.rb=null;req();if(r&&ok){tap=null;return WU.onRect&&WU.onRect(M.reduce((a,m,i)=>{const x=sx(m.x),y=sy(m.y);if(x>=r[0]&&x<=r[2]&&y>=r[1]&&y<=r[3])a.push(i);return a},[]))}}
+ if(tap&&ok&&e.timeStamp-tap[2]<600){/* 画面を組む遅れに左右されないよう、指が離れた時刻で測る */const now=e.timeStamp;if(on('dt')&&last&&now-last.t<300&&Math.hypot(q[0]-last.q[0],q[1]-last.q[1])<26&&WU.onDbl&&WU.onDbl(last.i,q)){last=null;tap=null;return}
+  const i=at(...q);last={t:now,q,i};WU.lastTap={t:now,x:e.clientX,y:e.clientY,i};WU.onTap&&WU.onTap(i,fleetHit(...q),sea(...q),q)}
+ else if(ok&&!tap&&!P.size&&vel&&on('inr')&&!calm()&&performance.now()-vel.t<50&&Math.hypot(vel.x,vel.y)>.25){const c=Math.min(1,2.2/Math.hypot(vel.x,vel.y));glide({x:vel.x*c,y:vel.y*c})}
+ vel=null;tap=null};
+// 右クリックは長押しと同じ。指の長押しでブラウザが出すメニューは止める
+cv.addEventListener('contextmenu',e=>{e.preventDefault();if(e.pointerType!=='touch'&&!P.size&&e.button===2)pressed(spot(e))});
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 // 指を離したあとにブラウザが送る click を止める。止めないと、開いたばかりの画面の、同じ所にあるボタンまで押される
 cv.addEventListener('touchend',e=>{e.preventDefault();const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName))a.blur()},{passive:false});
@@ -239,5 +260,5 @@ function pickMap(c,o){const b=idBox(o.ids),size=()=>[c.clientWidth||300,c.client
  c.onpointerup=e=>{if(!Q.delete(e.pointerId))return;two=null;if(tp&&performance.now()-tp[2]<600){const i=hit(pos(e));if(i>=0)o.on(i,o.can.has(i))}tp=null};c.onpointercancel=e=>{Q.delete(e.pointerId);two=tp=null};
  c.onwheel=e=>{e.preventDefault();zoomAt(pos(e),Math.exp(-e.deltaY*.0015))};
  draw();return{v,draw:req,zoom:k=>{if(!k){Object.assign(v,F());return req()}const[w,h]=size();zoomAt([w/2,h/2],k)},toScreen:i=>{const[w,h]=size();return[(M[i].x-v.x)*v.z+w/2,(M[i].y-v.y)*v.z+h/2]}}}
-WU.map={print,pickMap,legend,V,MODES,BCOL,SCOL,fit,refresh,req,go,focus:(i,z)=>go(M[i].x,M[i].y,z||Math.max(V.z,fit(i))),at,sea,toScreen:i=>[sx(M[i].x),sy(M[i].y)]};
+WU.map={print,pickMap,legend,V,MODES,BCOL,SCOL,fit,refresh,req,go,focus:(i,z)=>go(M[i].x,M[i].y,z||Math.max(V.z,fit(i))),at,near,sea,toScreen:i=>[sx(M[i].x),sy(M[i].y)]};
 })(globalThis);
