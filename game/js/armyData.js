@@ -57,8 +57,8 @@ const START={auto:['準備できたら自動で','集結が終わると、その
 const DLINE={def:['防衛線','この線に兵を集めて守る。','blue'],cap:['首都の最終防衛線','最後まで退かず、ほかの地域より先に兵を置く。','blue'],two:['第2防衛線','敵国と接する所の後ろにも、兵を残して守る。','blue'],sea:['沿岸防衛線','海からの上陸に備える。','blue'],city:['重要都市防衛線','大きな都市に兵を残す。','blue'],fall:['後退線','退くときは、この線まで下がって守る。','orange']};
 // 予算の決め方。[決め方,値]
 const BMODE=['上限なし','固定額','収入の%','手持ち資金の%'];
-// 方面軍の初期設定。ke:残す国家資金 gar:地域ごとの最低守備兵力 share:1か月の攻撃に出す兵の上限 loss・ratio・odds:0なら作戦方針の値 dr:自動徴兵(0しない 1守りに足りない分 2攻撃線の分も) drm:1か月の徴兵の上限 ret:自動撤退 sea:海上攻撃 sup:ほかの方面軍への支援 pr:増援の優先度
-const SET0={pol:'bal',au:1,bd:[3,50],ke:0,gar:300,share:.6,loss:0,ratio:0,odds:0,dr:1,drm:5000,ret:1,sea:0,sup:1,pr:2};
+// 方面軍の初期設定。ke:残す国家資金 gar:地域ごとの最低守備兵力 rr:敵国と接しない後方の地域に残す兵の割合 share:1か月の攻撃に出す兵の上限 loss・ratio・odds:0なら作戦方針の値 dr:自動徴兵(0しない 1守りに足りない分 2攻撃線の分も) drm:1か月の徴兵の上限 ret:自動撤退 sea:海上攻撃 sup:ほかの方面軍への支援 pr:増援の優先度
+const SET0={pol:'bal',au:1,bd:[3,50],ke:0,gar:300,rr:.2,share:.6,loss:0,ratio:0,odds:0,dr:1,drm:5000,ret:1,sea:0,sup:1,pr:2};
 // 色。塗り(薄く重ねる)と札に使う
 const COLOR=['#8a6414','#47692f','#a8442e','#7a4f99','#1f7168','#9a4d18','#5b6a2c','#9c4a6e','#2f6a91','#4d5fa0','#7a6248','#50626b'];
 Object.assign(WU,{TH,POLICY,AUTO,SUPPORT,GOALS,KIND,LSTATE,START,DLINE,BMODE,SET0,ACOLOR:COLOR});

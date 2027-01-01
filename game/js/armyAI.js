@@ -35,11 +35,13 @@ function plan(a){const s=S(),L=U.regsOf(a),c=new Map(),pol=POLICY[a.pol];let F=0
  // 防衛線
  for(const d of a.df){const Q=d.R.filter(i=>c.has(i));if(!Q.length||d.k==='fall'&&!d.min)continue;const auto=d.k==='cap'?.1*F/Q.length:d.k==='def'?.03*F:.015*F;for(const i of Q){const x=c.get(i);x.need=Math.max(x.need,d.min||auto);x.pr*=d.k==='cap'?3:d.k==='def'?1.4:1.1}}
  const Q=[...c.values()].sort((p,q)=>q.pr-p.pr||p.i-q.i);for(const x of Q){B+=x.need;x.base=0;x.want=0}
- // 1:最低の兵(大事な所から) 2:必要な兵の6割 3:進めている攻撃線の分 4:必要な兵の残り。足りなければ、大事な所から満たす。残りはすべて、敵国と接する地域へ集める
- let left=F;const give=(x,v)=>{const k=Math.max(0,Math.min(left,v-x.base));x.base+=k;left-=k};for(const x of Q)if(x.fx)give(x,x.need);for(const x of Q)give(x,Math.min(x.need,x.gar));for(const x of Q)give(x,x.need*.6);const lines=a.ln.filter(active),am=lines.length?left*Math.max(0,...lines.map(l=>U.policyOf(a,l).conc))*.5:0;left-=am;for(const x of Q)give(x,x.need);left+=am;
+ // 1:最低の兵(大事な所から) 2:必要な兵の6割 3:後方に残す分(いま後方にいる兵だけ。国境からは戻さない) 4:進めている攻撃線の分 5:必要な兵の残り。足りなければ、大事な所から満たす。残りはすべて、敵国と接する地域へ集める
+ let left=F;const give=(x,v)=>{const k=Math.max(0,Math.min(left,v-x.base));x.base+=k;left-=k};for(const x of Q)if(x.fx)give(x,x.need);for(const x of Q)give(x,Math.min(x.need,x.gar));for(const x of Q)give(x,x.need*.6);
+ {const H=Q.filter(x=>!x.e&&!x.fx),at=x=>Math.max(0,x.m+x.inc-x.base),k=E.size&&H.length?Math.min(left,Math.max(0,F*a.rr-Q.reduce((t,x)=>t+(x.e?0:x.base),0))):0;if(k>0){const W=H.reduce((t,x)=>t+at(x),0);let u=k;for(const x of H){x.rear=Math.min(u,W>k?k*at(x)/W:at(x));u-=x.rear}left-=k-u}}
+ const lines=a.ln.filter(active),am=lines.length?left*Math.max(0,...lines.map(l=>U.policyOf(a,l).conc))*.5:0;left-=am;for(const x of Q)give(x,x.need);left+=am;
  for(const x of Q)if(x.th>0&&x.base<x.need*.92){const e=Math.round(x.th/X.might),miss=Math.ceil(x.need-x.base);o.short.push({i:x.i,miss,hard:x.p.ret&&x.th>WU.strength(a.n,x.base)*x.p.ret?1:0,x:`${x.gar>=x.need&&WU.rebRisk(x.i)>0?'反乱を抑えるのに':`敵の脅威${WU.fmt(e)}人分に対し`}、兵が${WU.fmt(miss)}人足りない${x.i===X.cap?'(首都)':cut.has(x.i)?'(孤立)':''}`})}
  {const got=Q.reduce((t,x)=>t+x.base,0);o.full=B?Math.min(1,got/B):1}
- const any=Q.some(x=>x.th>0)||lines.length;for(const x of Q)x.want=x.base;
+ const any=Q.some(x=>x.th>0)||lines.length;for(const x of Q)x.want=x.base+(x.rear||0);
  // 攻撃線ごとに、先頭の足場へ集める。主攻撃線が先
  if(any){let pool=left;for(const l of lines.sort((p,q)=>q.pr-p.pr||p.id-q.id)){const p=U.policyOf(a,l),h=head(a,l);o.stage.set(l.id,h);if(!h.at||!h.at.length||!p.atk)continue;const v=Math.min(left,pool*Math.min(1,p.conc*KIND[l.k].conc),h.need);if(v<A.min)continue;const Z=h.at.filter(i=>!c.get(i).fx).slice(0,3);if(!Z.length)continue;Z.forEach((i,k)=>{const q=v*(Z.length===1?1:k?(1-.6)/(Z.length-1):.6);c.get(i).want+=q;c.get(i).st=(c.get(i).st||0)+q});left-=v}}
  o.lo=Math.max(0,Math.round(left));
@@ -62,7 +64,7 @@ function retreat(a,P){const s=S(),n=a.n,fall=new Set(a.df.filter(d=>d.k==='fall'
   if(!L.length){X.warn.push([x.i,`${nm}は危ないが、退く先がない`]);continue}const k=go(a,x.i,L[0],m,'ret');if(k){x.fled=1;x.m-=k;const y=P.c.get(L[0]);if(y)y.inc+=k;U.note(a,`${nm}の${WU.fmt(k)}人が${M[L[0]].n}へ退いた`,'ret',x.i)}else X.warn.push([x.i,`${nm}は危ないが、移動の資金が足りず退けない`])}}
 // 方面軍どうしの支援。送る側の設定(sup)が許すときだけ、余った兵を足りない地域へ
 function support(L,Ps){let k=0;const s=S(),n=X.n;for(const b of L.slice().sort((p,q)=>q.pr-p.pr||Ps.get(q.id).risk-Ps.get(p.id).risk)){const P=Ps.get(b.id);if(!P||U.paused(b)||b.au<1)continue;const want=P.short.map(z=>{const x=P.c.get(z.i);return{i:z.i,q:z.miss-Math.max(0,x.inc),hot:z.i===X.cap||x.th>WU.strength(n,x.m+x.inc)*2}});for(const l of b.ln){const h=P.stage.get(l.id);if(active(l)&&h&&h.at&&h.at.length&&h.have<h.need*.7)want.push({i:h.at[0],q:h.need-h.have,atk:1})}
-  for(const w of want.slice(0,6)){for(const a of L){if(k>=A.help.n||w.q<A.min)break;if(a===b||!a.sup||U.paused(a)||a.au<1||w.atk&&a.sup<3||a.sup===1&&!w.hot)continue;const Q=Ps.get(a.id),near=[...Q.c.values()].map(x=>{const keep=Math.max(x.base+(x.st||0),x.fx>0?x.fx:0);return[x,held(a,x.i)?0:Math.min(s.R[x.i].m-s.R[x.i].fm,x.m-keep),WU.turns(x.i,w.i,n)]}).filter(z=>z[1]>=A.min&&z[2]<=A.near).sort((p,q)=>p[2]-q[2]||q[1]-p[1]);
+  for(const w of want.slice(0,6)){for(const a of L){if(k>=A.help.n||w.q<A.min)break;if(a===b||!a.sup||U.paused(a)||a.au<1||w.atk&&a.sup<3||a.sup===1&&!w.hot)continue;const Q=Ps.get(a.id),near=[...Q.c.values()].map(x=>{const keep=Math.max(x.base+(x.rear||0)+(x.st||0),x.fx>0?x.fx:0);return[x,held(a,x.i)?0:Math.min(s.R[x.i].m-s.R[x.i].fm,x.m-keep),WU.turns(x.i,w.i,n)]}).filter(z=>z[1]>=A.min&&z[2]<=A.near).sort((p,q)=>p[2]-q[2]||q[1]-p[1]);
     for(const[x,v]of near){if(k>=A.help.n||w.q<A.min)break;const m=go(a,x.i,w.i,Math.min(v,w.q),'aid');if(m){x.m-=m;w.q-=m;k++;P.c.get(w.i).inc+=m;U.note(a,`${b.nm}の${M[w.i].n}へ${WU.fmt(m)}人を送った`,'help',w.i);U.note(b,`${a.nm}から${WU.fmt(m)}人の援軍が来る`,'help',w.i)}}}}}}
 /* ---- 攻撃 ---- */
 // 攻撃先の好み。道に沿う所ほど、包囲できる所ほど高い
