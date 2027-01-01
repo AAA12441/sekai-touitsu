@@ -30,7 +30,7 @@ function update(){if(!X||!S()||S().end||!$('#title').hidden){const e=$('#notes')
  cur=all();const o=mem(),ks=cur.map(key),d={};for(const k in o.d)if(ks.includes(k))d[k]=o.d[k];const add=cur.filter((q,i)=>!o.ac.includes(ks[i])).map(q=>({m:S().t,l:q.l,g:q.g,t:q.t,y:q.y,a:q.a,v:q.v}));
  if(add.length||ks.length!==o.ac.length||ks.some((k,i)=>k!==o.ac[i])||Object.keys(d).length!==Object.keys(o.d).length)WU.prefs.put('nt',{d,ac:ks,h:[...add,...o.h].slice(0,KEEP)});draw()}
 const fresh=()=>{const d=mem().d,top=WU.prefs.on('ntop');const gd=!$('#guide').hidden;return cur.filter(q=>!(gd&&q.l===1&&q.g==='research')&&allow(q)&&(!top||q.l===3)&&!(d[key(q)]>=q.l))};
-function draw(){const e=$('#notes');if(!e)return;const L=fresh(),q=L[0];if(!q){e.hidden=true;e.innerHTML='';X.dock();return}
+function draw(){const e=$('#notes');if(!e)return;if(WU.run.on())return WU.run.draw();const L=fresh(),q=L[0];if(!q){e.hidden=true;e.innerHTML='';X.dock();return}
  const h=`<button class="nb l${q.l}" data-a="ngo" data-v="0">${GI(q.g==='lost'?'capture':q.g)}<span><strong><em>${LV[q.l]}</em>${q.t}</strong>${q.y?`<small>${q.y}</small>`:''}</span></button>${L.length>1?`<button class="nn" data-a="nlist" aria-label="お知らせをすべて見る。${L.length}件">${L.length}件</button>`:''}<button class="x" data-a="nhide" data-v="0" aria-label="このお知らせを閉じる">${GI('close')}</button>`;
  if(e.innerHTML!==h)e.innerHTML=h;e.hidden=false;X.dock()}
 const seen=L=>{const o=mem(),d={...o.d};for(const q of L)d[key(q)]=q.l;WU.prefs.put('nt',{...o,d});draw()},go=q=>{X.A[q.a](String(q.v))};

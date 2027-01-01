@@ -14,7 +14,8 @@ const serve=()=>new Promise(r=>{const s=http.createServer((q,a)=>fs.readFile(pat
   const st=()=>ev(()=>JSON.stringify(WU.S)),jump=i=>ev(i=>{WU.map.focus(i,3);WU.onTap(i)},i).then(()=>w(150));
   try{await f({p,ok,ev,w,press,ans,vis,txt,begin,st,jump,ready})}catch(e){ok(false,e.message.split('\n')[0])}ok(!errs.length,errs.join(' / '));await c.close();console.log((bad.some(z=>z.startsWith(name+':'))?'✗ ':'✓ ')+name)};
  const T=[
- ['案内が、することを1つずつ出し、済むと次へ進む',async x=>{const{ok,press,txt,vis,ev,w,ans}=x,g=()=>txt('#guide strong');await x.begin('USA','始める');
+ ['「始める」では、おすすめをその場で行い、済むと次のおすすめに変わる',async x=>{const{ok,press,txt,vis,ev,w}=x,g=()=>txt('#guide strong');await x.begin('USA','始める');await w(300);const a=await g();ok(/スキル/.test(a),'最初にスキルをすすめない');await press('advgo');await w(200);ok(!await vis('#panel'),'画面が開いてしまう');ok(await ev(()=>!!WU.nowOn('USA')),'スキルを取らない');ok(await g()!==a,'次のおすすめに変わらない');await w(700);await press('advgo');await w(200);ok(await ev(()=>WU.regs('USA').some(i=>WU.devLv(i,'ind')>0)),'開発しない');await press('undo');await w(300);ok(await ev(()=>!WU.regs('USA').some(i=>WU.devLv(i,'ind')>0)),'おすすめの開発を戻せない')}],
+ ['「詳細」で案内を出すと、することを1つずつ出し、済むと次へ進む',async x=>{const{ok,press,txt,vis,ev,w,ans}=x,g=()=>txt('#guide strong');await x.begin('USA');await press('open','nation');await press('sec','set');await press('uiset','on');await press('shut');
   ok(await vis('#guide')&&/スキル/.test(await g()),'最初にスキルを案内しない');await press('gnext');ok(await vis('#panel'),'スキルの画面が開かない');await press('learn');await press('shut');ok(/開発/.test(await g()),'開発へ進まない:'+await g());
   await press('gnext');await press('dev');ok(!/産業を開発/.test(await g()),'開発したのに進まない');ok(/兵/.test(await g()),'徴兵か解散を案内しない');
   const j=await ev(()=>JSON.parse(localStorage.getItem('sekai2027ui')).gp);ok(j&&j[0]&&j[0].dev,'進みぐあいが残らない');
