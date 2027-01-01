@@ -1959,9 +1959,9 @@ function uniteMove(a,L,o){const X=S.N,x=X[a],join=!!o.join,up=n=>L.includes(n)?a
  /* 戦争。受けつぐ国がもう戦っている相手なら、その戦争に合わせる */
  const gone={};for(const k of Object.keys(S.war)){const p=k.split('|'),n=p.find(z=>L.includes(z));if(!n)continue;const e=p[0]===n?p[1]:p[0];(gone[e]=gone[e]||[]).push([n,S.war[k],S.ws[k]])}
  for(const e in gone){const k=K(a,e),had=k in S.war,Q=gone[e],t=had?S.war[k]:Math.min(...Q.map(q=>q[1])),A=Q.map(([n,s,w])=>w&&w.t===s?[n,w]:null).filter(Boolean),mine=S.ws[k]&&S.ws[k].t===S.war[k]?[[a,S.ws[k]]]:[],W=[...mine,...A];
-  if(!had){S.war[k]=t;delete S.al[k];delete S.nap[k];delete S.tr[k]}
+  if(!had){S.war[k]=t;delete S.al[k];delete S.nap[k];delete S.tr[k];forget()}
   if(W.length){const w={t,l:Math.max(...W.map(q=>q[1].l??q[1].t))},f=W.map(q=>q[1].f).filter(v=>v!==undefined);if(f.length)w.f=Math.max(...f);for(const[n,q]of W){if(q[n])w[a]=(w[a]||[0,0,0]).map((v,j)=>v+q[n][j]);if(q[e])w[e]=(w[e]||[0,0,0]).map((v,j)=>v+q[e][j])}S.ws[k]=w}
-  for(const[n,s]of Q){const kn=K(n,e);if(!had){if((S.iv[n]||{})[e]===s)(S.iv[a]=S.iv[a]||{})[e]=t;if((S.iv[e]||{})[n]===s)S.iv[e][a]=t}if(S.iv[e])delete S.iv[e][n];delete S.war[kn];delete S.ws[kn];
+  for(const[n,s]of Q){const kn=K(n,e);if(!had){if((S.iv[n]||{})[e]===s)(S.iv[a]=S.iv[a]||{})[e]=t;if((S.iv[e]||{})[n]===s)S.iv[e][a]=t}if(S.iv[e])delete S.iv[e][n];delete S.war[kn];forget();delete S.ws[kn];
    if(S.cp[e]&&S.cp[e][n]!==undefined){S.cp[e][a]=(S.cp[e][a]||0)+S.cp[e][n];delete S.cp[e][n]}if(S.cp[n]&&S.cp[n][e]!==undefined)(S.cp[a]=S.cp[a]||{})[e]=(S.cp[a][e]||0)+S.cp[n][e]}}
  for(const n of L){delete S.cp[n];delete S.iv[n]}for(const r of S.R)if(r.oc&&L.includes(r.oc[0])){const t=S.war[K(a,r.o)];r.oc=t!==undefined&&r.o!==a?[a,t]:null}
  if(!join){for(const n of L)warOver(n,`${name}に統合`);for(const e of Object.keys(S.js)){const j=S.js[e],q=up(e);for(const f of['p','b','m'])for(const n of L)if(j[f]&&n in j[f]){j[f][a]=f==='m'?1:(j[f][a]||0)+j[f][n];delete j[f][n]}if(q!==e){const t=S.js[q];if(t)for(const f of['p','b','m'])for(const n in j[f])t[f][n]=f==='m'?1:(t[f][n]||0)+j[f][n];else S.js[q]=j;delete S.js[e]}}}
