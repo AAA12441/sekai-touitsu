@@ -1,5 +1,5 @@
 // 方面軍の試験。node --test tools/army.test.js
-const test=require('node:test'),A=require('node:assert'),D='../game/js/';for(const f of ['map','data','generals','passives','demodata','demography','engine','politicsData','partiesData','partyNames','election','politics','politicsAI','armyData','army','armyMigrate','armyFront','armyLine','armyAI','armyCpu','armyReport'])require(D+f+'.js');
+const test=require('node:test'),A=require('node:assert'),D='../game/js/';for(const f of ['map','data','generals','passives','demodata','demography','engine','politicsData','partiesData','partyNames','election','politics','politicsAI','armyData','army','armyMigrate','armyBorder','armyLine','armyAI','armyCpu','armyReport'])require(D+f+'.js');
 const W=WU,U=W.army,ng=(n='JPN',sd=1)=>{W.newGame(n,1,sd);return W.S},at=x=>W.ID[x],tot=n=>{let t=0;for(const[h]of U.units(n))t+=h.m;return t},hash=()=>require('crypto').createHash('md5').update(JSON.stringify(W.S)).digest('hex');
 // いつでも成り立つこと。兵・担当・番号・司令官・資金・前線・攻撃線
 const inv=(w='')=>{const s=W.S,L=s.ta?s.ta.L:[],own=new Map(L.map(a=>[a.id,a.n])),ids=L.flatMap(a=>[a.id,...a.fr.map(f=>f.id),...a.ln.map(l=>l.id),...a.df.map(d=>d.id)]);A.equal(new Set(ids).size,ids.length,'番号の重なり'+w);
