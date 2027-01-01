@@ -9,16 +9,16 @@ const stop=(t,u)=>{if(st&&!st.why){st.why=t;st.u=u?1:0}draw()};
 const crisis=()=>{const i=WU.income(me()).net;return i<0&&S().N[me()].mo<-i*3},DIPK={join:'join',ww:'join',op:'join',ally:'dip',bloc:'dip',coal:'dip',peace:'dip',bpeace:'dip',vote:'dip'};
 const threat=()=>[.../* もう戦っている国と、開戦を待つ国が国境に集まるのは、分かっているので数えない */WU.alarms().filter(w=>w.at.length&&!WU.war(w.n,me())&&!WU.prepOf(w.n,me())).map(w=>'a'+w.n),...WU.fleets(me()).map(x=>x.f).filter(f=>f.a&&WU.war(f.n,me())&&S().R[f.j].o===me()).map(f=>'f'+f.n+f.j)];
 // 月を進める前に控える
-const before=()=>{const n=me();b4={en:new Set(WU.enemies(n)),pr:new Set(WU.preps(n)),own:WU.regs(n).slice(),rb:new Set(WU.rebels(n)),cr:crisis(),th:new Set(threat()),of:new Set(S().of)}};
+const before=()=>{const n=me();b4={en:new Set(WU.enemies(n)),pr:new Set(WU.preps(n)),own:WU.regs(n).slice(),rb:new Set(WU.rebels(n)),cr:crisis(),th:new Set(threat()),of:new Set(S().of),ax:new Set(WU.nations.offers().map(o=>o.f))}};
 // 進んだ月に、止める理由があるか
 function why(){const n=me(),b=b4;if(!b)return'';
  const W=WU.enemies(n).filter(z=>!b.en.has(z)),P=WU.preps(n).filter(z=>!b.pr.has(z)&&(WU.prepOf(n,z)||{}).by!==n),names=L=>nm(L[0])+(L.length>1?`など${L.length}か国`:'');
  if(want('war')&&P.length)return`${names(P)}に宣戦された`;if(want('war')&&W.length)return`${names(W)}との戦争が始まった`;
  const L=b.own.filter(i=>S().R[i].o!==n),R=WU.rebels(n).filter(i=>!b.rb.has(i));if(want('lost')&&L.length)return`${M[L[0]].n}${L.length>1?`など${L.length}地域`:''}を失った`;/* 鎮圧を任せているときは、反乱では止めない */if(want('lost')&&R.length&&!S().auto.move)return`${M[R[0]].n}で反乱が起きた`;
- const o=S().of.find(o=>!b.of.has(o)&&want(DIPK[o.ty]||'deal'));if(o)return`${nm(o.f)}から使者が来た`;
+ const J=WU.nations.offers().filter(o=>!b.ax.has(o.f));if(J.length&&want('dip'))return`${names(J.map(o=>o.f))}が併合を申し出た`;const o=S().of.find(o=>!b.of.has(o)&&want(DIPK[o.ty]||'deal'));if(o)return`${nm(o.f)}から使者が来た`;
  if(want('end')&&(S().wd.length||S().dv.length))return'戦争が終わった';if(want('near')&&threat().some(k=>!b.th.has(k)))return'敵の軍が近づいている';if(want('money')&&crisis()&&!b.cr)return'資金が尽きそう';if(want('ev')&&S().ev.length)return'将軍のことで、決めることがある';return''}
 // 新聞のうち、年始の号と大戦の速報は、開かずに「記録」へ入れる。戦争の号は残す
-const file=()=>{const keep=[];for(const q of S().nw){if(q.y||q.bf){WU.news.open(q);st.np++}else keep.push(q)}S().nw=keep};
+const file=()=>{const keep=[];for(const q of S().nw){if(q.y||q.bf||q.mg===1){WU.news.open(q);st.np++}else keep.push(q)}S().nw=keep};
 // 月の処理が終わったときに ui.js が呼ぶ。1=報告を開かずに続ける 文字列=止まったので、先頭に理由を付けて報告する 空=ふだんの月
 function after(){if(!st)return'';file();const y=st.why||why();st.k++;if(st.n)st.n--;if(!y&&(st.n||st.inf)&&!S().end&&!st.req)return 1;
  const k=st.k,np=st.np,t=y?`${y}ので止めた`:st.req?'自動進行を止めた':`${k}か月進めた`;end();return[t,...(y&&k>1?[`${k}か月進んだ`]:[]),...(np?['新聞は「記録」に入れた']:[])].join('・')}

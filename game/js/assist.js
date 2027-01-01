@@ -59,14 +59,14 @@ function undoable(k,ok){const f=X.A[k];X.A[k]=(...a)=>withUndo(()=>f(...a),!ok||
 function withUndo(f,can=true){const u=X.last(),t=S().t;f();const v=X.last();if(!can||!u||v===u||S().t!==t||S().end)return;un={u,v,p:X.panel()};
  const el=$('#toast');if(!el.classList.contains('on')||el.querySelector('button'))return;const b=document.createElement('button');b.dataset.a='undo';b.textContent='元に戻す';el.append(b);el.classList.add('act');X.hold(6000)}
 // 部品が後から足した操作も、同じしくみで戻せるようにする
-function undo(){const q=un;un=null;$('#toast').classList.remove('on');if(!q||X.last()!==q.v)return X.toast('もう元に戻せない');WU.load(JSON.parse(q.u));X.done(true);if(q.p&&X.panel()===q.p)X.show(q.p,1);else if(X.sheet()){const q=X.sheet();q.t==='amy'&&S().ta&&WU.army.get(WU.map.V.am)?WU.amv.sheet(WU.map.V.am):q.i>=0?X.region(q.i):X.A.amun0()}guide();X.toast('元に戻した',1)}
+function undo(){const q=un;un=null;$('#toast').classList.remove('on');if(!q||X.last()!==q.v)return X.toast('もう元に戻せない');WU.load(JSON.parse(q.u));X.done(true);if(q.p&&X.panel()===q.p)X.show(q.p,1);else if(X.sheet()){const q=X.sheet();if(q.i>=0)X.region(q.i)}guide();X.toast('元に戻した',1)}
 /* 端末の「戻る」 */
 // ゲームの中では、いちばん上の画面を1つ閉じる。閉じるものがなければ、中断するかを確かめる。履歴に1つ印を置き、使うたびに置き直す
 const mark1=()=>{try{if(!(history.state&&history.state.wu))history.pushState({wu:1},'')}catch{}};
 const tap=b=>{if(!b||b.disabled)return false;b.click();return true};
 function closeTop(){const m=$('#modal');if(!m.hidden){tap([...m.querySelectorAll('[data-m]')].find(b=>/^(閉じる|やめる|戻る|キャンセル|続ける$)/.test(b.textContent.trim())));return true}
  if(!$('#battle').hidden)return true;if(!$('#modes').hidden)return X.modes(false),true;if(WU.quick.shut())return true;
- const h=$('#hint');if(!h.hidden&&tap(h.querySelector('[data-a=cancel],[data-a=scancel],[data-a=lookx],[data-a=ampx],[data-a=msback],[data-a=msend]')))return true;
+ const h=$('#hint');if(!h.hidden&&tap(h.querySelector('[data-a=cancel],[data-a=scancel],[data-a=lookx],[data-a=msback],[data-a=msend]')))return true;
  for(const s of['#panel','#sheet']){const e=$(s);if(!e.hidden)return tap(e.querySelector('.head .bk')||[...e.querySelectorAll('.head .x')].at(-1))}return false}
 addEventListener('popstate',()=>{if(!X||!S()||!$('#title').hidden&&$('#modal').hidden)return;if($('#title').hidden&&X.busy()){mark1();return}
  if(!closeTop())X.modal('<h2>ゲームを中断する</h2><p>いまの状態は保存されている。タイトルの「続きから」で再開できる。</p>',[['続ける',null],['タイトルへ戻る',()=>X.A.quit(),'sub']]);mark1()});

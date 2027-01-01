@@ -1,7 +1,7 @@
 // 地図の長押し(パソコンでは右クリック)で開く小さなメニュー。よく使う操作への近道で、どれも地域の画面からも行える
 // 開くだけでは何も決まらない。押すと、いつもの画面か確かめの画面が開く。できない操作は理由を添えて残す
 (function(G){'use strict';const WU=G.WU,M=WU.M,$=s=>document.querySelector(s),GI=WU.glyph,fmt=WU.fmt,nm=WU.nm;let X=null,cb=[];
-const S=()=>WU.S,me=()=>S().me,N=()=>S().N[me()],armyNo=()=>WU.army.list().length?'':'方面軍がない';
+const S=()=>WU.S,me=()=>S().me,N=()=>S().N[me()];
 const shut=f=>{const e=$('#quick');if(e.hidden)return false;e.hidden=true;e.innerHTML='';cb=[];if(f)$('#map').focus({preventScroll:true});return true};
 // 自国の地域から i へ送れる所。動ける兵の多い順
 const senders=i=>WU.regs(me()).filter(j=>j!==i&&WU.movable(j,me()).m>=100).sort((a,b)=>WU.movable(b,me()).m-WU.movable(a,me()).m).slice(0,40).filter(j=>WU.reach(j,me()).has(i));
@@ -11,14 +11,13 @@ const own=i=>{const r=S().R[i],q=WU.quota(i),k=WU.draftCost(i),open=f=>()=>{X.sh
  ['徴兵','draft',r.rb?'反乱中':q<10?'集める人がいない':N().mo<k*10?'資金が足りない':'',open(()=>X.A.draft()),`あと${WU.man(q)}人`],
  ['兵士を移動','move',mv?'':r.m?'行動済み':'兵がいない',open(()=>X.A.mv()),`${WU.man(mv)}人が動ける`],
  ['開発','develop','',open(()=>X.A.devo())],['建物','building','',open(()=>X.A.bld())],
- [WU.army.of(i)?'方面軍の命令':'方面軍へ加える','layers','',()=>WU.army.of(i)?X.A.amhr(i):WU.amv.joinUI([i]),WU.army.of(i)?WU.army.of(i).nm:''],
- ['防衛線を置く','def',WU.army.of(i)?'':'方面軍に入っていない',()=>WU.amv.order(i,'def')],fav('r',i)]};
+ fav('r',i)]};
 const foe=i=>{const o=S().R[i].o,src=[...WU.nb(i).filter(j=>X.ours(j)),...WU.landSrc(me(),i)];return[
  ['攻撃','attack',src.length?'':WU.coast(i)?'隣にも沿岸にも兵がいない':'隣に兵がいない',()=>{X.shut();X.region(i);X.A.atk()},src.length?'勝率を見て決める':''],
- ['攻撃線を引く','front',armyNo(),()=>WU.amv.order(i,'line')],['敵の戦力','search','',()=>power(i)],['共同作戦','ally',X.opNo(i),()=>{X.shut();X.region(i);X.A.op()}],
+ ['敵の戦力','search','',()=>power(i)],['共同作戦','ally',X.opNo(i),()=>{X.shut();X.region(i);X.A.op()}],
  ['国の情報','nation','',()=>X.A.nat(o)],['戦況','war','',()=>{X.shut();X.nav('wars')}],fav('r',i)]};
 const ally=i=>{const o=S().R[i].o;return[['外交','diplomacy','',()=>X.A.nat(o),`友好度 ${WU.rel(me(),o)}`],['援軍を送る','aid',senders(i).length?'':'送れる兵がいない',()=>send(i)],['共同作戦','ally','敵の地域を長押しして頼む',()=>{}],['戦況','war','',()=>{X.shut();X.nav('wars')}],fav('r',i)]};
-const other=i=>{const o=S().R[i].o;return[['外交','diplomacy','',()=>X.A.nat(o),`友好度 ${WU.rel(me(),o)}`],['攻撃','attack',WU.prepOf(me(),o)?`開戦まであと${WU.prepOf(me(),o).left}か月`:'交戦していない',()=>{}],['攻撃線を引く','front',armyNo(),()=>WU.amv.order(i,'line')],fav('r',i)]};
+const other=i=>{const o=S().R[i].o;return[['外交','diplomacy','',()=>X.A.nat(o),`友好度 ${WU.rel(me(),o)}`],['攻撃','attack',WU.prepOf(me(),o)?`開戦まであと${WU.prepOf(me(),o).left}か月`:'交戦していない',()=>{}],fav('r',i)]};
 // 海の上の部隊
 const sea=f=>{const c=S().mv.indexOf(f);if(f.n===me()){const no=WU.seaNo(f);return[['部隊を移動','move',no,()=>X.A.smv(c)],['その場で待機','reserve',no||(f.q&&f.t<=S().t?'待機している':''),()=>X.A.sstop(c)],['上陸作戦','attack',no||(WU.seaFoes(f).length?'':'届く敵の海岸がない'),()=>X.A.smv(c)],['航路を確認','ship','',()=>X.A.fleet(c)]]}
  return[['迎撃','attack',WU.war(f.n,me())?WU.huntNo(me(),f)||'':'交戦していない',()=>X.A.hopen(c)],['船団を確認','ship','',()=>X.A.fleet(c)],['国の情報','nation','',()=>X.A.nat(f.n)]]};

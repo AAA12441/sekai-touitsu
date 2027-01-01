@@ -1,5 +1,5 @@
 // おまかせ国家運営とワンタップの計画。node --test tools/steward.test.js
-const test=require('node:test'),A=require('node:assert');for(const f of 'map data generals passives demodata demography engine politicsData partiesData partyNames election politics politicsAI armyData army armyMigrate armyBorder armyLine armyAI armyCpu armyReport steward'.split(' '))require(`../game/js/${f}.js`);
+const test=require('node:test'),A=require('node:assert');for(const f of 'map data generals passives demodata demography engine politicsData partiesData partyNames election politics politicsAI steward lateData nations invade'.split(' '))require(`../game/js/${f}.js`);
 const W=WU,Q=W.steward,ng=(n='USA',s=7)=>{W.newGame(n,1,s);return W.S},clr=()=>{for(const k of['nw','wd','dv','ev','of'])W.S[k].length=0},war=(a='USA',b='MEX')=>{ng(a);W.S.N[a].mo=60000;W.declare(a,b);clr();W.refresh()},snap=()=>JSON.stringify(W.S);
 test('新しいゲームも古い保存も、何も選ばないうちは自動で何もしない',()=>{const S=ng();A.ok(!Q.on());A.ok(!S.auto.st);const a=S.N.USA.mo,net=W.income('USA').net;W.endTurn();A.ok(Math.abs(W.S.N.USA.mo-a-net)<net*.2);A.ok(!W.S.auto.st);const o=JSON.parse(snap());delete o.auto;W.load(o);A.ok(!Q.on())});
 test('前の版の自動運営(econ など)は、そのままの動きで残る',()=>{ng();W.S.auto.econ=true;const a=Q.get();A.equal(a.p,'own');A.ok(a.dev&&a.men&&!a.fin);W.endTurn();A.ok(!W.S.auto.st)});

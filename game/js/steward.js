@@ -53,11 +53,11 @@ function gatherPlan(t,b=N().mo*.5){const P=WU.garrison(me()),F=new Map(fronts().
 function draftPlan(b=N().mo*.5,mx=Infinity){const i=WU.income(me()),one=WU.upkeepAdd(me(),1000)/1000,w=WU.enemies(me()).length>0,safe=one>0?Math.max(0,(w?i.net+N().mo/12:i.net*.7)/one):Infinity;let q=Math.min(mx,safe),c=0;const F=new Map(fronts().map(x=>[x.i,x.e])),L=WU.regs(me()).filter(i=>!S().R[i].rb).map(i=>({i,q:WU.quota(i),u:WU.draftCost(i)})).filter(x=>x.q>=10).sort((a,b)=>(F.has(b.i)?1+F.get(b.i):0)-(F.has(a.i)?1+F.get(a.i):0)||a.u-b.u||b.q-a.q),dr=[];
  for(const x of L){if(q<10)break;const m=Math.floor(Math.min(x.q*.6,q,Math.max(0,b-c)/x.u)/10)*10;if(m<10)continue;dr.push({i:x.i,m,c:m*x.u});c+=m*x.u;q-=m}return{at:dr.map(x=>x.i),mv:[],dr,c,m:sum(dr,'m'),up:WU.upkeepAdd(me(),sum(dr,'m'))}}
 // 計画を行う。送った・集めた人数と、使った資金を返す
-function runMen(p){let m=0,d=0;const a=N().mo,hit=new Set;for(const x of p.mv){const v=WU.movable(x.f,me()).m;if(v>0&&WU.move(x.f,x.to,Math.min(1,x.m/v+1e-9),me())){m+=Math.min(v,x.m);hit.add(x.to);if(S().ta)WU.army?.touch?.([x.f,x.to])}}for(const x of p.dr){const c=WU.draft(me(),x.i,x.m);if(c){d+=c;hit.add(x.i)}}return{m,d,c:a-N().mo,at:[...hit]}}
+function runMen(p){let m=0,d=0;const a=N().mo,hit=new Set;for(const x of p.mv){const v=WU.movable(x.f,me()).m;if(v>0&&WU.move(x.f,x.to,Math.min(1,x.m/v+1e-9),me())){m+=Math.min(v,x.m);hit.add(x.to);}}for(const x of p.dr){const c=WU.draft(me(),x.i,x.m);if(c){d+=c;hit.add(x.i)}}return{m,d,c:a-N().mo,at:[...hit]}}
 /* 開発 */
 // how rec:おすすめ(産業を中心に、人口の減る地域は住宅) roi:費用の安い産業から low:開発の少ない地域から。b:使ってよい資金
 const DEVH={rec:['おすすめ','収入が増える順に、人口の減る地域には住宅も'],roi:['収益を優先','産業だけを、費用の安い地域から'],low:['遅れた地域を優先','開発の少ない地域から、産業と住宅を']};
-function devPlan(b=N().mo*.5,how='rec',L=WU.regs(me())){const n=me(),R=L.filter(i=>S().R[i].o===n&&!S().R[i].rb),Q=[];if(!R.length)return{L:[],c:0,at:[]};const f=i=>M[i].g===n?1:1.25,push=(k,A)=>A.forEach(i=>Q.push({i,k,w:WU.devCost(n,i,k)*f(i)}));push('ind',R);if(how==='low')push('home',R);else if(how==='rec')push('home',R.filter(i=>WU.popRate(i)<0));
+function devPlan(b=N().mo*.5,how='rec',L=WU.regs(me())){const n=me(),R=L.filter(i=>S().R[i].o===n&&!S().R[i].rb),Q=[];if(!R.length)return{L:[],c:0,at:[]};const f=i=>WU.hm(i)===n?1:1.25,push=(k,A)=>A.forEach(i=>Q.push({i,k,w:WU.devCost(n,i,k)*f(i)}));push('ind',R);if(how==='low')push('home',R);else if(how==='rec')push('home',R.filter(i=>WU.popRate(i)<0));
  const lv=x=>WU.devLv(x.i,'ind')+WU.devLv(x.i,'home');Q.sort(how==='low'?(a,b)=>lv(a)-lv(b)||a.w-b.w:how==='rec'?(a,b)=>(a.k==='home'?a.w*1.6:a.w)-(b.k==='home'?b.w*1.6:b.w):(a,b)=>a.w-b.w||S().R[b.i].pop-S().R[a.i].pop);
  // 費用は、先に開発した分だけ上がっていくので、種類ごとにまとめて devBatch で数える
  let c=0;const out=[];for(const k of['ind','home']){const A=Q.filter(x=>x.k===k).slice(0,400),top=k==='home'?b-c:A.length===Q.length?b:Math.min(b,Math.max(b*(how==='low'?.5:.75),A.length?WU.devCost(n,A[0].i,k)+1:0)),C=WU.devBatch(n,A.map(x=>x.i),k,1,Math.max(0,top));A.forEach((x,j)=>{if(C[j]!==null){out.push({i:x.i,k,c:C[j]});c+=C[j]}})}
@@ -66,10 +66,10 @@ const runDev=p=>{const a=N().mo,at=new Set;let k=0;for(const x of p.L)if(WU.deve
 /* 攻撃 */
 // 敵の地域 t を攻める、おすすめの組み合わせ。守備兵を残した余りの兵を使い、足りなければ海からも足す。勝てるなら、多すぎる兵は出さない
 // safe:守備兵を残せる分だけで考える(自動の攻撃用)。返り:src=出兵元 gid=将軍 tac=戦術 c=費用 f=見込み thin=守備兵が少なくなるか
-// free:方面軍が受け持つ地域の兵は使わない(自動の攻撃用)
-function atkPlan(t,{safe,N:K=40,free}={}){const n=me(),army=i=>free&&S().ta&&!!WU.army?.of?.(i),o=S().R[t].o;if(!WU.war(o,n))return null;const P=WU.garrison(n),own=i=>WU.troop(i,n).m>0&&WU.movable(i,n).m>0&&!WU.locked(n,i)&&!army(i),A=WU.nb(t).filter(own),face=i=>WU.nb(i).some(j=>j!==t&&WU.war(n,S().R[j].o)),mo=N().mo;
- const mk=(L,pf)=>{let src=L.map(i=>[i,pf(i),n]).filter(x=>x[1]>.02&&WU.movable(x[0],n).m*x[1]>=1);const c=WU.strikeCost(n,src,undefined,t);if(c>mo){const b=WU.strikeCost(n,src.map(x=>[x[0],1e-9,n]),undefined,t),k=(mo*.98-b)/Math.max(1e-9,c-b);if(k<=.02)return null;src=src.map(x=>[x[0],x[1]*k,n])}return src.length?src:null};
- const odds=(src,tac,q=K)=>{if(!src)return null;const gid=WU.genBest(n,src.map(x=>x[0]),t),f=WU.forecast(n,src,t,q,gid,{tac,sp:false});return f&&{src,gid,tac,f,c:WU.strikeCost(n,src,undefined,t)}},better=(a,b)=>!a?b:!b?a:b.f.p>a.f.p+.005?b:a;
+// sb:出兵の基本の費用 P:残す守備兵の計算。何か所も続けて調べるときに、先に求めて渡す
+function atkPlan(t,{safe,N:K=40,sb,P}={}){const n=me(),o=S().R[t].o;if(!WU.war(o,n))return null;P=P||WU.garrison(n);sb=sb??WU.strikeBase(n,t);const own=i=>WU.troop(i,n).m>0&&WU.movable(i,n).m>0&&!WU.locked(n,i),A=WU.nb(t).filter(own),face=i=>WU.nb(i).some(j=>j!==t&&WU.war(n,S().R[j].o)),mo=N().mo;
+ const mk=(L,pf)=>{let src=L.map(i=>[i,pf(i),n]).filter(x=>x[1]>.02&&WU.movable(x[0],n).m*x[1]>=1);const c=WU.strikeCost(n,src,undefined,t,sb);if(c>mo){const b=WU.strikeCost(n,src.map(x=>[x[0],1e-9,n]),undefined,t,sb),k=(mo*.98-b)/Math.max(1e-9,c-b);if(k<=.02)return null;src=src.map(x=>[x[0],x[1]*k,n])}return src.length?src:null};
+ const odds=(src,tac,q=K)=>{if(!src)return null;const gid=WU.genBest(n,src.map(x=>x[0]),t),f=WU.forecast(n,src,t,q,gid,{tac,sp:false});return f&&{src,gid,tac,f,c:WU.strikeCost(n,src,undefined,t,sb)}},better=(a,b)=>!a?b:!b?a:b.f.p>a.f.p+.005?b:a;
  const keep=i=>WU.spare(n,i,.95,P(i,face(i))),full=()=>.8,tac0=WU.TACS[0];
  const build=pf=>{let on=A.slice(),z=odds(mk(on,pf),tac0);if(!z||z.f.p<.85){const w=i=>WU.movable(i,n).m*pf(i)*(1-WU.farCut(i,t,n)),L=WU.landSrc(n,t).filter(i=>!on.includes(i)&&own(i)&&w(i)>200).sort((a,b)=>w(b)-w(a)).slice(0,6);for(const j of L){const q=odds(mk([...on,j],pf),tac0);if(q&&(!z||q.f.p>z.f.p+.02)){z=q;on.push(j)}if(z&&z.f.p>=.85)break}}return z};
  let z=build(keep),thin=0;if(!safe&&(!z||z.f.p<.75)){const y=build(full);if(y&&(!z||y.f.p>z.f.p+.08)){z=y;thin=1}}if(!z)return null;
@@ -77,15 +77,16 @@ function atkPlan(t,{safe,N:K=40,free}={}){const n=me(),army=i=>free&&S().ta&&!!W
  for(let k=0;k<4&&z.src.length>1&&z.f.p>=.97;k++){const s=z.src.slice().sort((a,b)=>WU.movable(a[0],n).m*a[1]-WU.movable(b[0],n).m*b[1]).slice(1),q=odds(s,tac0);if(!q||q.f.p<.97)break;z=q}
  if(z.f.p<.99)for(const q of WU.TACS)if(q!==tac0)z=better(z,odds(z.src,q));
  return{t,o,...z,thin,lack:z.c>mo}}
-const runAtk=p=>{const r=WU.attack(me(),p.src,p.t,undefined,p.gid,{tac:p.tac,sp:false});if(r&&S().ta)WU.army?.touch?.([...p.src.map(x=>x[0]),p.t]);return r};
+const runAtk=p=>{return WU.attack(me(),p.src,p.t,undefined,p.gid,{tac:p.tac,sp:false})};
 // いま攻められる敵の地域。値打ちと、見えている守備兵(見えなければ推定)で並べる
-function targets(k=12){const n=me(),L=new Set,E=new Set(WU.enemies(n));if(!E.size)return[];for(const i of[...WU.regs(n),...WU.abroad(n).map(g=>g.i)])if(WU.movable(i,n).m>150)for(const j of WU.nb(i))if(E.has(S().R[j].o))L.add(j);return[...L].map(t=>[t,(WU.value(t)+.3)*(S().N[S().R[t].o].cap===t?2:1)/(1+foeM(t)/4e4)]).sort((a,b)=>b[1]-a[1]).slice(0,k).map(x=>x[0])}
+// auto:自動運営が選ぶとき。自動侵攻に任せた国は、そちらが攻めるので除く
+function targets(k=12,auto){const n=me(),L=new Set,E=new Set(WU.enemies(n).filter(e=>!(auto&&S().inv&&S().inv[e])));if(!E.size)return[];for(const i of[...WU.regs(n),...WU.abroad(n).map(g=>g.i)])if(WU.movable(i,n).m>150)for(const j of WU.nb(i))if(E.has(S().R[j].o))L.add(j);return[...L].map(t=>[t,(WU.value(t)+.3)*(S().N[S().R[t].o].cap===t?2:1)/(1+foeM(t)/4e4)]).sort((a,b)=>b[1]-a[1]).slice(0,k).map(x=>x[0])}
 // いちばん攻めやすい所。p0:これより低い勝率なら出さない
-function bestAtk(p0=.7,k=6,o={}){let z=null;for(const t of targets(k)){const p=atkPlan(t,{safe:1,N:24,...o});if(p&&!p.lack&&p.f.p>=p0&&(!z||p.f.p*(WU.value(t)+.3)>z.f.p*(WU.value(z.t)+.3)))z=p}return z}
+function bestAtk(p0=.7,k=6,o={}){let z=null;for(const t of targets(k,o.auto)){const p=atkPlan(t,{safe:1,N:24});if(p&&!p.lack&&p.f.p>=p0&&(!z||p.f.p*(WU.value(t)+.3)>z.f.p*(WU.value(z.t)+.3)))z=p}return z}
 /* 毎月の自動運営 */
 // engine.js の turnRun が、月の始めに1回呼ぶ。徴兵・建設・移動は、コンピューターの国と同じ判断(aiEcon・aiMoves)に、方針の重みと予算を渡して使う
 const rec=(L,k,x,y)=>L.push({k,x,y});
-function step(){const n=me(),x=N(),a=S().auto,c=get(),P=POL[c.p]||POL.bal,L=[],q0=x.mo,war=WU.enemies(n).length>0;if(!x.al||!on())return;let b=purse(c);const R=WU.regs(n),lv=()=>R.reduce((a,i)=>a+(S().R[i].o===n?WU.devLv(i,'ind')+WU.devLv(i,'home'):0),0),use=f=>{const m=x.mo;f();b=Math.max(0,b-Math.max(0,m-x.mo));return m-x.mo};
+function step(){const n=me(),x=N(),a=S().auto,c=get(),P=POL[c.p]||POL.bal,L=[],q0=x.mo,war=WU.enemies(n).length>0;if(!x.al||!on())return;let b=purse(c);if(S().inv)b*=.5;/* 自動侵攻の費用を、翌月に残す */const R=WU.regs(n),lv=()=>R.reduce((a,i)=>a+(S().R[i].o===n?WU.devLv(i,'ind')+WU.devLv(i,'home'):0),0),use=f=>{const m=x.mo;f();b=Math.max(0,b-Math.max(0,m-x.mo));return m-x.mo};
  // 反乱の鎮圧は、ほかより先に
  if(c.move&&WU.rebels(n).length)use(()=>{const m=WU.marching(n).length;WU.aiQuell(n);const k=WU.marching(n).length-m;if(k>0)rec(L,'move',`反乱の鎮圧に${k}部隊を送った`,'反乱中は収入と徴兵が止まるため')});
  if(b>20&&(c.dev||c.men)){const m0=WU.men(n),v0=lv(),mx=c.men?room(c):0,red=WU.income(n).net<0;
@@ -94,9 +95,9 @@ function step(){const n=me(),x=N(),a=S().auto,c=get(),P=POL[c.p]||POL.bal,L=[],q
   if(dv>0)rec(L,'dev',`${dv}回開発した`,red?'赤字を減らすため、費用の安い産業から':`「${P.n}」の予算の範囲で、費用の安い地域から`);if(dm>0)rec(L,'men',`${fmt(dm)}人を徴兵した`,war?'前線と、人の多い地域で補充':'収支の余裕の範囲で補充');if(dm<0)rec(L,'men',`後方の兵 ${fmt(-dm)}人を解散した`,'毎月の収支が赤字だったため');if(c.men&&mx<10&&war)rec(L,'men','徴兵を見送った',c.cap&&men()>=c.cap?'兵力の上限に達しているため':'維持費で資金が尽きるおそれがあるため');
   }
  else if((c.dev||c.men)&&c.fin&&q0<floorOf(c))rec(L,'fin','開発と徴兵を見送った',`資金を最低残高(${fmt(floorOf(c))})まで残すため`);
- if(c.move&&b>1){const m=new Set(WU.marching(n)),fm=R.reduce((t,i)=>t+S().R[i].fm,0);use(()=>withPurse(b,()=>{if(war)WU.aiMoves(n);else if(!S().ta&&(WU.preps(n).length||WU.alarms().length))runMen(shiftPlan(x.mo*.6));else WU.refill(n)}));const Q=WU.marching(n).filter(f=>!m.has(f)),k=Q.length,t=sum(Q,'m')+Math.max(0,R.reduce((t,i)=>t+S().R[i].fm,0)-fm);if(k||t>100)rec(L,'move',`${fmt(t)}人を動かした`,war?'敵の多い前線へ、後方の余った兵を送るため':WU.preps(n).length?'開戦に備えて、国境へ集めるため':'守りの薄い地域を補うため')}
+ if(c.move&&b>1){const m=new Set(WU.marching(n)),fm=R.reduce((t,i)=>t+S().R[i].fm,0);use(()=>withPurse(b,()=>{if(war)WU.aiMoves(n);else if((WU.preps(n).length||WU.alarms().length))runMen(shiftPlan(x.mo*.6));else WU.refill(n)}));const Q=WU.marching(n).filter(f=>!m.has(f)),k=Q.length,t=sum(Q,'m')+Math.max(0,R.reduce((t,i)=>t+S().R[i].fm,0)-fm);if(k||t>100)rec(L,'move',`${fmt(t)}人を動かした`,war?'敵の多い前線へ、後方の余った兵を送るため':WU.preps(n).length?'開戦に備えて、国境へ集めるため':'守りの薄い地域を補うため')}
  if(c.gen&&war){const k=WU.aiGens(n);if(k)rec(L,'gen',`将軍${k}人を前線へ送った`,'敵と向き合う地域に将軍がいないため')}
- if(c.atk&&war){let k=0;const top=1+Math.min(5,Math.floor(R.length/25)),got=[],bad=[];for(let g=0;g<top;g++){const p=withPurse(Math.max(b,c.fin?0:x.mo),()=>bestAtk(.8,6,{free:1}));if(!p)break;use(()=>{const r=runAtk(p);if(r){k++;(r.took?got:bad).push(p.t)}else k=99});if(k>=99||!x.al)break}
+ if(c.atk&&war){let k=0;const top=1+Math.min(5,Math.floor(R.length/25)),got=[],bad=[];for(let g=0;g<top;g++){const p=withPurse(Math.max(b,c.fin?0:x.mo),()=>bestAtk(.8,6,{auto:1}));if(!p)break;use(()=>{const r=runAtk(p);if(r){k++;(r.took?got:bad).push(p.t)}else k=99});if(k>=99||!x.al)break}
   if(got.length)rec(L,'atk',`${got.slice(0,3).map(i=>M[i].n).join('・')}${got.length>3?`など${got.length}地域`:''}を占領した`,'守備兵を残しても、勝率が8割を超えたため');if(bad.length)rec(L,'atk',`${bad.map(i=>M[i].n).join('・')}を攻めたが、占領できなかった`,'勝率は8割を超えていた');if(!k)rec(L,'atk','攻撃を見送った','守備兵を残して、勝率が8割を超える相手がいない')}
  const u=q0-x.mo;a.st.L=[...(a.st.L||[]),{t:S().t,c:Math.round(u),L}].slice(-LOGM)}
 // 将軍の配置を任せているとき、判断の要らない知らせを片付ける。枠が空いていれば取り立て、捕虜はそのまま留める
@@ -113,5 +114,5 @@ function advise(skip=new Set){const n=me(),x=N(),i=WU.income(n),L=[],c=get(),war
  if(!c.men&&!war&&i.net>gross()*.15&&(i.up||0)<gross()*.35){const p=draftPlan(mo*.3);if(p.m>=1000)add({k:'draft',g:'draft',t:'全国で兵を集める',y:`${fmt(p.m)}人・資金${fmt(p.c)}・維持費 毎月+${fmt(p.up)}`,b:'集める',p})}
  if((war||prep)&&!c.move){const p=shiftPlan(mo*.4);if(p.m>=2000)add({k:'shift',g:'move',t:'余った兵を国境へ送る',y:`${p.mv.length}部隊・${fmt(p.m)}人・資金${fmt(p.c)}`,b:'送る',p})}
  add({k:'end',g:'endturn',t:'問題なし。次の月へ進む',y:war?'前線の守りは足りている':'いま急いで行うことはない',b:'進める'});return L}
-WU.steward={POL,KEYS,KEYT,DEVH,ST0,get,put,policy,toggle,on,gross,floorOf,purse,withPurse,room,fronts,fillPlan,shiftPlan,gatherPlan,draftPlan,runMen,devPlan,runDev,atkPlan,runAtk,targets,bestAtk,step,settle,last,advise};
+WU.steward={foeM,extraOf,carry,POL,KEYS,KEYT,DEVH,ST0,get,put,policy,toggle,on,gross,floorOf,purse,withPurse,room,fronts,fillPlan,shiftPlan,gatherPlan,draftPlan,runMen,devPlan,runDev,atkPlan,runAtk,targets,bestAtk,step,settle,last,advise};
 })(globalThis);
