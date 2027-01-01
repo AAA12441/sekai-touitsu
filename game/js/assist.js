@@ -59,7 +59,7 @@ function undoable(k,ok){const f=X.A[k];X.A[k]=(...a)=>withUndo(()=>f(...a),!ok||
 function withUndo(f,can=true){const u=X.last(),t=S().t;f();const v=X.last();if(!can||!u||v===u||S().t!==t||S().end)return;un={u,v,p:X.panel()};
  const el=$('#toast');if(!el.classList.contains('on')||el.querySelector('button'))return;const b=document.createElement('button');b.dataset.a='undo';b.textContent='元に戻す';el.append(b);el.classList.add('act');X.hold(6000)}
 // 部品が後から足した操作も、同じしくみで戻せるようにする
-function undo(){const q=un;un=null;$('#toast').classList.remove('on');if(!q||X.last()!==q.v)return X.toast('もう元に戻せない');WU.load(JSON.parse(q.u));X.done(true);if(q.p&&X.panel()===q.p)X.show(q.p,1);else if(X.sheet()){const q=X.sheet();q.t==='amy'&&S().am&&WU.army.get(WU.map.V.am)?WU.amv.sheet(WU.map.V.am):q.i>=0&&X.region(q.i)}guide();X.toast('元に戻した',1)}
+function undo(){const q=un;un=null;$('#toast').classList.remove('on');if(!q||X.last()!==q.v)return X.toast('もう元に戻せない');WU.load(JSON.parse(q.u));X.done(true);if(q.p&&X.panel()===q.p)X.show(q.p,1);else if(X.sheet()){const q=X.sheet();q.t==='amy'&&S().ta&&WU.army.get(WU.map.V.am)?WU.amv.sheet(WU.map.V.am):q.i>=0?X.region(q.i):X.A.amun0()}guide();X.toast('元に戻した',1)}
 /* 端末の「戻る」 */
 // ゲームの中では、いちばん上の画面を1つ閉じる。閉じるものがなければ、中断するかを確かめる。履歴に1つ印を置き、使うたびに置き直す
 const mark1=()=>{try{if(!(history.state&&history.state.wu))history.pushState({wu:1},'')}catch{}};

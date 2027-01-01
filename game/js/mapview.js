@@ -13,13 +13,13 @@ const cells=[thin,full].map(A=>{const c=[];return i=>c[i]||(c[i]=(()=>{const q=n
 const span=M.map(r=>Math.max(...r.r.map(g=>{const p=ringPts(g,thin);let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const[x,y]of p){a=Math.min(a,x);b=Math.max(b,x);c=Math.min(c,y);d=Math.max(d,y)}return Math.sqrt((b-a)*(d-c))})));
 const lakes=D.lakes.map(poly),decor=D.decor.map(([i,L])=>[i,L.map(poly)]),dot=M.map((r,i)=>r.k===1),dotR=5;
 const on=k=>!WU.prefs||WU.prefs.on(k),calm=()=>WU.prefs?WU.prefs.rm():matchMedia('(prefers-reduced-motion:reduce)').matches; // on:設定(uiPrefs.js) calm:動きを減らすか
-const V={ms:null,rb:null,x:10,y:-40,z:3,mode:0,sel:-1,tg:null,src:null,pk:null,to:null,fo:null,nx:null,at:null,sf:null,sp:null,sl:0,al:null,cr:null,ui:[],ready:false};let fl=[],W=0,H=0,dp=1,base=null,dirty=true,raf=0,idle=0,moving=false,held=false;
+const V={ms:null,drawing:false,dp:null,rb:null,x:10,y:-40,z:3,mode:0,sel:-1,tg:null,src:null,pk:null,to:null,fo:null,nx:null,at:null,sf:null,sp:null,sl:0,al:null,cr:null,ui:[],ready:false};let fl=[],W=0,H=0,dp=1,base=null,dirty=true,raf=0,idle=0,moving=false,held=false;
 // 地図は360度で一周する。turn:横の差を、近いほうの向き(-180〜180)に直す
 const turn=d=>d-Math.round(d/360)*360,xl=Math.min(...abox.map(b=>b[0])),xr=Math.max(...abox.map(b=>b[2]));
-const MODES=['国別','友好','人口','視界','陣営','大戦','政治体制','国家方針','軍団図'],SCOL=['#b03a2a','#2f6ea8'],BCOL=['#3f6f9b','#a8442e','#5d8442','#7d5a94','#c08a2e']; // BCOL:陣営の色 SCOL:大戦の枢軸国と同盟国の色
+const MODES=['国別','友好','人口','視界','陣営','大戦','政治体制','国家方針','作戦図'],SCOL=['#b03a2a','#2f6ea8'],BCOL=['#3f6f9b','#a8442e','#5d8442','#7d5a94','#c08a2e']; // BCOL:陣営の色 SCOL:大戦の枢軸国と同盟国の色
 const COL={me:'#c79a45',foe:'#a93222',fr:'#4d7a99',mid:'#b9b292',good:'#5b8a55',bad:'#b06a3a',few:'#c6bf9f',many:'#2f4a3a',see:'#9aa67c',hid:'#41463d',lone:'#e8d48a',other:'#8d7a9c',sea:'#35606a',dark:'#1a282b'};
 // 反乱軍のいる地域は、反乱軍の色に塗り替える。人口と視界の表示では、もとの意味が分からなくなるので塗り替えない
-const REBC='#6f4585',rebOn=()=>V.mode!==2&&V.mode!==3,armyOn=()=>V.mode===8&&!!WU.S&&!!WU.amap; // armyOn:軍団の表示(armyMap.js)
+const REBC='#6f4585',rebOn=()=>V.mode!==2&&V.mode!==3,armyOn=()=>V.mode===8&&!!WU.S&&!!WU.amap; // armyOn:作戦図(armyMap.js)
 // 表示ごとの凡例。[名前,色]
 // 大戦の表示。sm:WU.sideMap() の結果(地図を描くたびに調べ直す) sideC:X の i 番目の側の色
 let sm=null;const sideC=(m,i)=>SCOL[m.ax[i]<0?i:m.ax[i]];
@@ -118,7 +118,8 @@ function draw(){raf=0;if(!W||!title.hidden)return; // 表紙に隠れている�
  // 海の上の部隊の矢印。V.sf から、選んだ海のマス(V.sp)か地域へ
  {const a=V.sf||V.sp&&V.sel>=0&&[M[V.sel].x,M[V.sel].y],L=V.sp?[V.sp]:V.sf?[...(V.pk||V.to||[])].map(ptOf):[];if(a)for(const[u,v]of L){const x=sx(u);arrow(x+turn(a[0]-u)*V.z,sy(a[1]),x,sy(v),V.sl?'#c2412c':'#7c9458',4)}}
  for(const o of S.jo)if(o.i!==V.sel)ring(o.i,'#e8b53c',2.2); // 共同作戦の目標
- const ae=armyOn()&&{sx,sy,turn,z:V.z,W,H,V,ring,arcs:V.z>=9?full:thin};if(ae)WU.amap.under(cx,ae);labels(S);if(ae)WU.amap.over(cx,ae);
+ const ae=armyOn()&&{sx,sy,turn,z:V.z,W,H,V,ring,fill:(i,col)=>{cx.save();cx.translate(W/2,H/2);cx.scale(V.z,V.z);cx.translate(turn(M[i].x-V.x)-M[i].x,-V.y);cx.fillStyle=col;cx.fill(shape(i));cx.restore()},arcs:V.z>=9?full:thin};if(ae)WU.amap.under(cx,ae);labels(S);if(ae)WU.amap.over(cx,ae);
+  if(V.dp&&V.dp.length>1){for(const[c,w]of[['#0f1210',9],[V.dc||'#f2cf3f',5]]){cx.strokeStyle=c;cx.lineWidth=w;cx.lineCap=cx.lineJoin='round';cx.beginPath();V.dp.forEach((p,j)=>j?cx.lineTo(...p):cx.moveTo(...p));cx.stroke()}} // なぞっている線
   if(V.rb){const[a,b,c,d]=V.rb;cx.fillStyle='#e6cb8633';cx.fillRect(a,b,c-a,d-b);cx.strokeStyle='#fff';cx.lineWidth=2;cx.setLineDash([6,4]);cx.strokeRect(a,b,c-a,d-b);cx.setLineDash([])} // 範囲で選ぶ枠
  // キーで動かしているときの、真ん中の印
  if(V.cr){const[x,y]=V.cr;for(const[c,k]of[['#0b141a',5],['#fff',2]]){cx.strokeStyle=c;cx.lineWidth=k;cx.beginPath();for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1]]){cx.moveTo(x+u*5,y+v*5);cx.lineTo(x+u*15,y+v*15)}cx.stroke()}}}
@@ -199,20 +200,26 @@ function at(px,py,tol=22){const x=(px-W/2)/V.z+V.x,y=(py-H/2)/V.z+V.y;let b=-1,b
 const near=(px,py,i)=>{if(V.z<5)return[];const d=j=>Math.hypot(sx(M[j].x)-px,sy(M[j].y)-py);return M.map((_,j)=>j).filter(j=>(j===i||span[j]*V.z<30||dot[j])&&Math.abs(M[j].y-V.y)*V.z<H&&d(j)<30).sort((a,b)=>d(a)-d(b)).slice(0,5)};
 // 行き先を選んでいるとき、画面の px,py が海なら、その海の座標。マスの真ん中が海なら真ん中、陸にかかるマスなら押した所。陸のすぐそばは、地域を選んだとみなす
 function sea(px,py){if(!V.tg||at(px,py,7)>=0)return null;const x=turn((px-W/2)/V.z+V.x),y=(py-H/2)/V.z+V.y,g=gridOf(V.z),c=[Math.floor((x+180)/g)*g-180+g/2,Math.floor((y-TOP)/g)*g+TOP+g/2];return WU.isOpen(...c)?c:WU.isOpen(x,y)?[x,y]:null}
+// 指の通り道 L(画面の点の並び)が通った地域。順番のまま、続けて同じ地域は1つにする
+const along=L=>{const o=[];let a=L[0];for(const b of L){const d=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.ceil(d/7));for(let k=1;k<=n;k++){const i=at(a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n,6);if(i>=0&&o[o.length-1]!==i)o.push(i)}a=b}return o};
 const P=new Map();let st=null,tap=null;
 // 長押し(WU.onHold)・ダブルタップ(WU.onDbl)・範囲の枠(WU.onRect)は ui.js が受け取る。使わない場面では false が返り、ふつうのタップになる
 let hold=0,last=null,vel=null,rect=null;const spot=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]},unhold=()=>{clearTimeout(hold);hold=0};
 const pressed=q=>!!WU.onHold&&WU.onHold(at(...q),fleetHit(...q),q);
 cv.addEventListener('pointerdown',e=>{cancelAnimationFrame(anim);if(moving)settle();cv.setPointerCapture(e.pointerId);const q=spot(e);P.set(e.pointerId,q);unhold();tap=P.size===1?[e.clientX,e.clientY,e.timeStamp]:null;st=null;vel=null;
  if(V.ranging&&P.size===1)rect=q;else if(rect){rect=V.rb=null;req()}
+ // なぞって線を引く(V.drawing)。2本目の指が触れたら、線をやめて地図の移動と拡大に切り替える
+ if(V.drawing&&P.size===1)V.dp=[q];else if(V.dp){V.dp=null;req()}
  if(tap&&!rect&&!e.button&&on('lp'))hold=setTimeout(()=>{hold=0;if(tap&&P.size===1&&pressed(q))tap=null},WU.prefs?WU.prefs.get('lpt'):450)});
-cv.addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;const n=spot(e),o=P.get(e.pointerId);if(tap&&Math.hypot(e.clientX-tap[0],e.clientY-tap[1])>9){tap=null;unhold();if(!rect)P.set(e.pointerId,n)}else if(!tap)P.set(e.pointerId,n);if(tap)return;
+cv.addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;const n=spot(e),o=P.get(e.pointerId);if(tap&&Math.hypot(e.clientX-tap[0],e.clientY-tap[1])>9){tap=null;unhold();if(!rect&&!V.dp)P.set(e.pointerId,n)}else if(!tap)P.set(e.pointerId,n);if(tap)return;
  if(rect&&P.size===1){V.rb=[Math.min(rect[0],n[0]),Math.min(rect[1],n[1]),Math.max(rect[0],n[0]),Math.max(rect[1],n[1])];return req()}
+ if(V.dp&&P.size===1){V.dp.push(n);return req()}
  moving=true;if(P.size===1){V.x-=(n[0]-o[0])/V.z;V.y-=(n[1]-o[1])/V.z;const t=performance.now();vel=vel&&t-vel.t<60?{x:vel.x*.6+(n[0]-o[0])/Math.max(4,t-vel.t)*.4,y:vel.y*.6+(n[1]-o[1])/Math.max(4,t-vel.t)*.4,t}:{x:0,y:0,t}}else{vel=null;const[a,b]=[...P.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];if(st){const wx=(st.m[0]-W/2)/V.z+V.x,wy=(st.m[1]-H/2)/V.z+V.y;V.z*=d/st.d;lim();V.x=wx-(m[0]-W/2)/V.z;V.y=wy-(m[1]-H/2)/V.z}st={d,m}}lim();req();settle()});
 // 指を離したあとの、短い慣性。速さは指の最後の動きから決め、すぐに弱まる
 const glide=v=>{let t0=performance.now();const f=t=>{const d=Math.min(40,t-t0),k=Math.exp(-d/110);t0=t;V.x-=v.x*d/V.z;V.y-=v.y*d/V.z;v.x*=k;v.y*=k;lim();req();if(Math.hypot(v.x,v.y)>.03){moving=true;anim=requestAnimationFrame(f)}else settle()};anim=requestAnimationFrame(f)};
 const up=e=>{if(!P.delete(e.pointerId))return;st=null;unhold();const q=spot(e),ok=e.type==='pointerup';
  if(rect){const r=V.rb;rect=V.rb=null;req();if(r&&ok){tap=null;return WU.onRect&&WU.onRect(M.reduce((a,m,i)=>{const x=sx(m.x),y=sy(m.y);if(x>=r[0]&&x<=r[2]&&y>=r[1]&&y<=r[3])a.push(i);return a},[]))}}
+ if(V.dp){const L=V.dp;V.dp=null;req();if(ok&&!tap&&L.length>1){vel=null;return WU.onTrace&&WU.onTrace(along(L))}}
  if(tap&&ok&&e.timeStamp-tap[2]<600){/* 画面を組む遅れに左右されないよう、指が離れた時刻で測る */const now=e.timeStamp;if(on('dt')&&last&&now-last.t<300&&Math.hypot(q[0]-last.q[0],q[1]-last.q[1])<26&&WU.onDbl&&WU.onDbl(last.i,q)){last=null;tap=null;return}
   const i=at(...q);last={t:now,q,i};WU.lastTap={t:now,x:e.clientX,y:e.clientY,i};WU.onTap&&WU.onTap(i,fleetHit(...q),sea(...q),q)}
  else if(ok&&!tap&&!P.size&&vel&&on('inr')&&!calm()&&performance.now()-vel.t<50&&Math.hypot(vel.x,vel.y)>.25){const c=Math.min(1,2.2/Math.hypot(vel.x,vel.y));glide({x:vel.x*c,y:vel.y*c})}
