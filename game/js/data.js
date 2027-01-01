@@ -72,6 +72,11 @@ const POL={women:{n:'女性の労働参加',d:'徴兵や労働力不足による
 const CIV={ind:{n:'工業技術',d:'1段階ごとに収入+8%'},gov:{n:'占領統治',d:'占領地は収入が2割少ない。1段階ごとにその差が縮まり、反乱も起こりにくくなる'},sat:{n:'衛星技術',d:'敵地の兵力や、海の上の船団が見える範囲が広がる'}};
 // 地域に建てる建物。3段階まで。c:1段階目の費用
 const BLD={def:{n:'防衛施設',d:'守る側の強さ+8%。砲撃でも弱まらない',c:900},hosp:{n:'病院',d:'負傷兵の毎月の復帰+10%。隣の自国の地域にも届く',c:700},brk:{n:'兵舎',d:'徴兵できる人数+15%',c:600},fac:{n:'工場',d:'毎月の収入+50',c:800},lab:{n:'研究所',d:'スキルと国の技術が早く身につく。多く建てるほど伸びは小さい',c:900}};
+// 軍の維持費。計算は engine.js の armyPay。man:兵1人あたりの、毎月の額
+// 兵の給料や装備の値段は国の豊かさで違うので、始めの軍の維持費が重すぎる国では、始めの兵の数までを割安に数える。それを超えた兵には、どの国も man の額がそのままかかる
+// room:始めの収入のうち、始めの軍に使い切らせない割合 min:その額の下限(小さな国でも、開発やスキルに少しずつ使えるように)
+// keep:軍がどれだけ重くても、room の額のうち必ず残る割合。軍が重い国ほど残りは少なくなり、keep に近づく。始めの軍が収入の 1-room までの国は、何も変わらない
+const ARMY={man:.0015,room:.2,min:16,keep:.5};
 // 戦争疲労度(0〜100)の数値。計算は engine.js の「戦争疲労度」。点は、どれも1か月に足し引きする値
 const WEAR={
  // 段階。to 未満まで。c:画面の色の名前
@@ -125,5 +130,5 @@ const KEEP={k:1,flat:1.2,eco:.18,pow:.85,pop:.12,lv:.3,km:[[500,1],[750,1.2],[15
 // 遷都。cost:費用(毎月の地域からの収入の何か月分か) min:費用の下限 t:準備の月数 cool:次に移せるまでの月数 back:取りやめたときに戻る資金の割合
 // ai:コンピューターの国の判断。mo:費用が手持ちのこの割合までなら移す val:移す先に要る経済力(いまの首都との比)[戦争で逃がすとき,平和なとき] min:節約が収入のこの割合より大きいとき pay:節約の何か月分で費用を取り戻せるか n:見比べる地域の数
 const MOVEC={cost:3,min:60,t:3,cool:60,back:.5,ai:{mo:.6,val:[.1,.3],min:.03,pay:180,n:12}};
-Object.assign(WU,{MOVEC,KEEP,TAC,BLD,NAT:N,POPS:POP,NAVY,SK,SKB,SKE,SKM,SKX,SKI,SKU,skillsAt,TERR,LAW,AGEL,AGEB,DEMOC,POL,WEAR,CIV});
+Object.assign(WU,{ARMY,MOVEC,KEEP,TAC,BLD,NAT:N,POPS:POP,NAVY,SK,SKB,SKE,SKM,SKX,SKI,SKU,skillsAt,TERR,LAW,AGEL,AGEB,DEMOC,POL,WEAR,CIV});
 })(globalThis);
