@@ -1,5 +1,5 @@
 // 作戦 × 国 × 難易度 × 種 をまとめて回し、1行1回の JSON で書き出す
-// node tools/playtest/run.js <出力ファイル> <作戦 ABCDEFGHI> <国 USA,JPN,LKA> <難易度 1> <種 1,2,3> [月の上限]
+// node tools/playtest/run.js <出力ファイル> <作戦 ABCDEFGHIJ> <国 USA,JPN,LKA> <難易度 1> <種 1,2,3> [月の上限]
 const { fork } = require('child_process'), fs = require('fs'), os = require('os');
 if (process.argv[2] === '--one') { const { play } = require('./bots.js'); process.on('message', j => { let r; try { r = play(j); } catch (e) { r = { ...j, end: 'error', err: String(e.stack).slice(0, 600) }; } process.send(r); }); }
 else {

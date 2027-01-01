@@ -333,7 +333,7 @@ function devPlan(n,i,k){const base=DEV[k].c,rate=devRate(devEco(n)),lv=devLv(i,k
 const devCost=(n,i,k)=>devPlan(n,i,k).c;
 // 住宅は、その地域で生まれる子どもを増やす(DM.born)。1回で人口の減りが止まって年0.5%増え、重ねるほど上がるが、上がり方はだんだんゆるやかになる。大人が急に増えることはない
 // popRate:地域 i の人口が1か月に増える割合。いまの年齢構成での、出生から自然死亡を引いた見込み。more は、あと何回か開発したとき
-function popRate(i,more=0){const p=S.R[i].pop*1e6;if(!(p>0))return 0;const{M:A,F}=DM.one(i),g=M[i].g,X=DM.month(),[sm,sf]=X.s[g];let d=0;for(let j=0;j<DM.AG;j++)d+=A[j]*(1-sm[j])+F[j]*(1-sf[j]);return(DM.born(DM.dot(F,DM.at('b',DM.FERT))*X.f[g]/12,d,p,devLv(i,'home')+more,birthMul(S.R[i].o))-d)/p}
+function popRate(i,more=0){const p=S.R[i].pop*1e6;if(!(p>0))return 0;const{M:A,F}=DM.one(i),g=hm(i),X=DM.month(),[sm,sf]=X.s[g];let d=0;for(let j=0;j<DM.AG;j++)d+=A[j]*(1-sm[j])+F[j]*(1-sf[j]);return(DM.born(DM.dot(F,DM.at('b',DM.FERT))*X.f[g]/12,d,p,devLv(i,'home')+more,birthMul(S.R[i].o))-d)/p}
 function fort(n,i){const r=S.R[i],c=fortCost(i);if(r.o!==n||r.f>=3||S.N[n].mo<c)return false;S.N[n].mo-=c;spent(n,'f',c);r.f++;return true}
 // x 回続けて開発する費用の合計。1回ごとに費用が上がるので、回数を1つずつ進めて数え、終わったらもとに戻す
 function devSum(n,i,k,x){const r=S.R[i],f=DEV[k].f,had=f in r,d=r[f],e=ec[n];let c=0;for(let j=0;j<x;j++){c+=devCost(n,i,k);r[f]=(r[f]||0)+1;delete ec[n]}if(had)r[f]=d;else delete r[f];if(e===undefined)delete ec[n];else ec[n]=e;return c}
@@ -1737,7 +1737,7 @@ function causes(a,b){const top=S.N[b].vs&&S.N[S.N[b].vs].al?S.N[b].vs:b,E=[...ne
  // 味方か、友好国(友好度 CAUSE.pal 以上)に攻め込んだ戦争が続いているか、宣戦している
  for(const e of E){const z=alive().filter(z=>z!==a&&!E.includes(z)&&!war(a,z)&&(friend(a,z)||rel(a,z)>=CAUSE.pal)).sort((p,q)=>friend(a,q)-friend(a,p)).find(z=>((S.iv[z]||{})[e]!==undefined&&S.iv[z][e]===S.war[K(z,e)]||(e+'>'+z)in S.wp));if(z){L.push({k:'pal',x:`${friend(a,z)?'味方':'友好国'}の${nm(z)}を${war(z,e)?'攻めている':'攻めようとしている'}`,s:`${nm(z)}の救援`});break}}
  const g=E.find(e=>grudge(a,e));if(g)L.push({k:'gr',x:`${CAUSE.y/12}年以内に、${nm(g)}から攻め込まれた`,s:'侵略への報復'});
- const pl=by(R.filter(i=>hm(i)!==a&&S.N[hm(i)].al&&friend(a,hm(i))&&!E.includes(hm(i))));if(pl.length)L.push({k:'free',x:`味方の${nm(M[pl[0]].g)}のもとの領土(${cnt(pl.filter(i=>hm(i)===M[pl[0]].g))})を持っている`,s:`${nm(M[pl[0]].g)}の領土の解放`});
+ const pl=by(R.filter(i=>hm(i)!==a&&S.N[hm(i)].al&&friend(a,hm(i))&&!E.includes(hm(i))));if(pl.length){const z=hm(pl[0]);L.push({k:'free',x:`味方の${nm(z)}のもとの領土(${cnt(pl.filter(i=>hm(i)===z))})を持っている`,s:`${nm(z)}の領土の解放`})}
  if(S.co&&S.co.st&&E.includes(S.co.h))L.push({k:'coal',x:`世界の脅威として、${nm(S.co.h)}に包囲網が結ばれている`,s:'世界の脅威への対抗'});
  return L}
 // 宣戦したときに掲げた大義は、準備期間のあいだに理由がなくなっても使える。S.wc={'宣戦した国>された国':{t:開戦する月,s:掲げた言葉}}

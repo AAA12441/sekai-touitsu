@@ -48,6 +48,8 @@ test('超大国:半年に1度だけ調べ、続けては起きない',()=>{begin
 test('超大国:地理に合う名前で、同じ名前は使わない',()=>{begin('USA',1);A.ok(W.AREA.easia.u.concat(W.LANDNAME.as).includes(X.nameOf(['CHN','KOR'])));A.ok(W.AREA.sam.u.includes(X.nameOf(['BRA','ARG'])));S().nn={BRA:{n:W.AREA.sam.u[0],t:0,m:['URU'],o:'ブラジル'}};for(let k=0;k<8;k++)A.notEqual(X.nameOf(['COL','PER']),W.AREA.sam.u[0]);const all=Object.keys(W.AREAOF);A.equal(all.length,W.CODES.length);A.equal(new Set(all).size,W.CODES.length)});
 test('超大国:新しいゲームには、前のゲームの国名も履歴も残らない',()=>{begin('USA',1);X.form('FRA',['BEL'],'ヨーロッパ連邦');begin('JPN',2);A.equal(W.nm('FRA'),'フランス');A.equal(S().nn,undefined);A.equal(S().uh,undefined)});
 
+test('統合:統合でできた味方のもとの領土を持つ国にも、宣戦できる(3.5.0で落ちていた)',()=>{begin('USA',1);const t=W.regs('BEL').find(i=>W.hm(i)==='BEL');W.capture(t,'ESP',true);clean();A.ok(W.unite('FRA',['BEL'],{n:'西ヨーロッパ連邦'}).ok);S().al[['FRA','USA'].sort().join('|')]=1;S().R[t].o='ESP';W.recall();A.equal(W.hm(t),'FRA');const c=W.causes('USA','ESP').find(c=>c.k==='free');A.ok(c,'大義が出ない');A.match(c.x,/西ヨーロッパ連邦/);A.ok(W.act('war','USA','ESP').ok);
+ for(const a of W.alive())for(const b of W.alive())if(a!==b)W.causes(a,b)});
 /* 降伏勧告 */
 const sole=(me='USA',foe='CUB')=>{begin(me);war(me,foe);S().N[foe].we=60};
 test('降伏勧告:交戦中・国力3倍以上のときだけできる',()=>{begin();A.match(X.callNo('CUB'),/交戦中/);war('USA','CUB');A.equal(X.callNo('CUB'),'');W.LATE.call.ratio=1e6;A.match(X.callNo('CUB'),/倍以上必要/)});
