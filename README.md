@@ -73,7 +73,9 @@
   - 経済推移:総経済力・総人口・1人当たり・総兵力・累計戦死者・国家数・自国のシェアの折れ線グラフ。押すかなぞると、その月の数が出る。過去最高の経済力や人口、最大の年間成長率と下落率も残る
   - 国別統計:上位10か国の構成比の円グラフと、8つの基準で並べ替えられるランキング。国を押すと国の画面へ移る
   - 陣営別統計:陣営と無所属の経済力・人口・兵力と世界シェア。加盟国の属国は、宗主国の陣営に入れて数える
-- 国を選ぶ一覧に、毎月の赤字で始まる国と、その額が出る
+- どの国も、毎月の収支が黒字で始まる。国の経済力に比べて始めの軍が大きすぎる国(北朝鮮・ウクライナなど)は、始めの兵の数までの維持費が割安になり、収入の1〜2割ほどが残る。とても小さな国には、少しずつ開発やスキルに使えるだけの余裕がある。自国にもコンピューターの国にも同じ式を使う
+- 始めの数を超えて集めた兵には、維持費が全額かかる。徴兵のしすぎ、戦争による収入の減り、広げすぎ、領土維持費、政策の費用では、これまでどおり赤字になり、資金が尽きると兵が離れていく
+- 国を選ぶ一覧に、軍の維持費が重く余裕の少ない国と、毎月の黒字の額が出る
 - 海を渡って攻めるときは、勝率が80%を超えるまで、出す地域が自動で選ばれる。1つのボタンですべて選べる
 - 戦争をしていない国にも、属国になるよう求められる。応じると、相手の経済力に応じた資金を払う
 - 講和会議で、賠償金・領土の割譲・属国化を交渉できる。領土は地図を押して、首都のほかは相手の国全体から選べる。求める領土の代金は貢献ポイントから差し引き、資金では買えない。有利なら求め、不利なら差し出して戦争を終わらせる。相手から条件を示してくることもある
@@ -180,6 +182,7 @@
 - テスト:計算は `node --test tools/test.js`、`node --test tools/skills.test.js`(スキル)、`node --test tools/passives.test.js`(将軍のパッシブスキル)、`node --test tools/politics.test.js`、`node --test tools/regress.test.js`(前に見つかった不具合)。画面は `node tools/uitest.js`(`playwright` が必要。11の画面サイズで、開始から徴兵・開発・移動・外交・攻撃・ターン終了・再開までを操作し、はみ出し・文字切れ・ボタンの大きさ・文字の濃さも調べる。`node tools/uitest.js 390x844` で1つだけ)。地域のシートの高さは `node tools/sheet.browser.js`。新聞の紙面は `node tools/newstest.js`
 - 画面のデザイン:「押すものは金属、読むものは紙」を決まりにしている。考え方は [ART_DIRECTION](docs/design/ART_DIRECTION.md)、色・文字・部品は [DESIGN_SYSTEM](docs/design/DESIGN_SYSTEM.md)、画面を足すときの決まりは [UI_GUIDELINES](docs/design/UI_GUIDELINES.md)、素材の出どころは [ASSET_CREDITS](docs/design/ASSET_CREDITS.md)
 - 画面の色・文字の大きさ・余白は `game/css/style.css` の先頭の変数にまとめてある。緑=良い、赤=危険・損害・敵、黄=注意、青=選択・味方、金=大事な操作と資金。幅760px以上では、左に縦のメニュー、右に画面とシートを置く
+- 始めの収支の確認:`node --test tools/economy.test.js`(全197か国の始めの収支、支出なしの12か月、軍拡での赤字)。一覧と通しのシミュレーションは `node tools/ecosim.js [table|year|ai]`。軍の維持費の数値は `game/js/data.js` の `ARMY`、計算は `engine.js` の `armyPay`
 - 政治:国ごとの体制・政党・選挙の決まりと係数(`POLI`)は `game/js/politicsData.js`、実在の政党と議席は `game/js/partiesData.js`(1行が1つの国。書き方は先頭の説明)、ゲームの中で生まれる党の名前は `game/js/partyNames.js`(国の組ごとの表と、分裂・合併の決まり)、得票・ドント式・連立の計算は `game/js/election.js`、毎月の動き・選挙・政変・保存は `game/js/politics.js`、方針をコンピューターの国の判断につなぐ倍率は `game/js/politicsAI.js`、画面は `game/js/politicsView.js`。乱数は政治だけの列(`S.po.sd`)を使う。自国(`S.me`)には、どの倍率も1を返す。係数を変えたら `node --test tools/politics.test.js` と、`tools/polsim/` の自動進行(使い方は `run.js` の先頭)で前の版と比べる。`tools/polsim/effect.js` は、方針ごとの行動の差を測る
 - 世界経済の統計:毎月の記録と集計は `game/js/worldStats.js`(`WU.we`)、画面は `game/js/worldView.js`。記録は保存データの `eh` に置き、ターンの終わりに1か月1行だけ足す。世界の記録は直近20年を毎月、それより前を毎年1月だけ残し、国ごとの記録は前年比に使う13か月分だけ残す。数えるだけで、ゲームの計算と乱数には関わらない。記録のない古い保存データは、読みこんだ月から記録を始める。試験は `node --test tools/worldstats.test.js`
 - 人口の計算は `game/js/demography.js`(人数の出し入れ・出生・死亡・加齢・保存の圧縮)、画面のグラフは `game/js/demoview.js`、係数は `game/js/data.js` の `LAW`・`AGEL`・`AGEB`・`DEMOC` にまとめてある。兵や人口を増減させるときは、必ず `WU.DM` を通す

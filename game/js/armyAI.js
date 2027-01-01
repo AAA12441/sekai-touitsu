@@ -128,7 +128,7 @@ function autoOps(a){const n=a.n;
 function rebels(a){for(const i of WU.rebels(a.n).filter(i=>U.mine(a,i)).slice(0,2)){const c=WU.withPool({n:a.n,ok:j=>U.mine(a,j)&&!held(a,j)},()=>WU.quell(a.n,i));if(c)U.note(a,`${M[i].n}の反乱を鎮めるため、${WU.fmt(c)}人を送った`,'reb',i)}}
 // 足りない兵を徴兵する。順番:最低の守備兵に届かない地域(兵が0の所も)→ 守りに足りない分 → 攻撃線に足りない分(dr が2のとき)
 // 守りに足りない分と攻撃線の分は、交戦中か開戦の準備中だけ。平和なときに増やしつづけないため。収支が赤字で、資金の蓄えも少ないときは集めない
-function recruit(a,P){if(!a.dr)return;const n=a.n,Q=[...P.c.values()].filter(x=>x.fx!==-1).sort((p,q)=>q.pr-p.pr||p.i-q.i),now=x=>x.m+x.inc,inc=WU.income(n),per=Math.max(1e-6,inc.up/Math.max(1,WU.men(n))),got=[];let k=0,miss=0,why='',q=Math.min(a.drm||0,Math.max(0,(inc.net+S().N[n].mo/A.save)/per));if(q<1&&a.drm)why='国の収支が赤字で、兵を増やせない';
+function recruit(a,P){if(!a.dr)return;const n=a.n,Q=[...P.c.values()].filter(x=>x.fx!==-1).sort((p,q)=>q.pr-p.pr||p.i-q.i),now=x=>x.m+x.inc,inc=WU.income(n),got=[];let k=0,miss=0,why='',q=Math.min(a.drm||0,WU.menFor(n,inc.net+S().N[n].mo/A.save));if(q<1&&a.drm)why='国の収支が赤字で、兵を増やせない';
  const call=(x,v)=>{v=Math.ceil(v);if(v<1)return;if(q<1)return void(miss+=v);const cost=WU.draftCost(x.i),can=WU.quota(x.i),rm=U.room(a)/cost,d=WU.draft(n,x.i,Math.min(v,q,can,rm));if(d){U.pay(a,'d',d*cost);q-=d;k+=d;x.m+=d;got.push([x.i,d])}if(d<v&&q>=1){miss+=v-d;why=rm<can?'今月使える資金がない':'集められる人がいない'}return d};
  // 近くの地域で集めた兵は、次の月から足りない所へ動く
  const wide=v=>{for(const x of Q.slice().sort((p,r)=>WU.quota(r.i)-WU.quota(p.i)).slice(0,A.pool)){if(v<1||q<1)break;const m=miss,d=call(x,Math.min(v,WU.quota(x.i)))||0;miss=m;v-=d}if(v>=1)miss+=v};
