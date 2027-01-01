@@ -41,27 +41,31 @@ const kana=s=>s.replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+96))
 const hit=(q,L,name)=>{const A=[],B=[];for(const x of L){const n=kana(name(x));n.startsWith(q)?A.push(x):n.includes(q)&&B.push(x)}return[...A,...B]};
 function find(){const mv=X.moving(),can=mv?i=>!!(WU.map.V.tg&&WU.map.V.tg.has(i)):()=>true,L0=M.map((_,i)=>i).filter(can);
  const row=i=>{const r=S().R[i],o=r.o;return`<button class="row" data-i="${i}">${X.mark(o,1)}<span>${M[i].n}<small>${o===me()?'自国':nm(o)}${S().N[o].cap===i?'の首都':''}${WU.seen(me(),i)?`・兵 ${fmt(r.m)}`:''}</small></span><span class="r">${mv?'選ぶ':'見る'}</span></button>`},nat=n=>{const i=S().N[n].cap;return i<0?'':`<button class="row" data-i="${i}">${X.mark(n,1)}<span>${nm(n)}<small>${n===me()?'自国':X.stateOf(n)}・${WU.regs(n).length}地域</small></span><span class="r">首都へ</span></button>`};
- X.modal(`<h2>${mv?'行き先を名前で探す':'国・地域を探す'}</h2><input type="search" id="fq" placeholder="${mv?'地域名':'国名か地域名'}" aria-label="${mv?'地域名':'国名か地域名'}で探す" autocomplete="off" enterkeyhint="search"><div id="fl"></div>`,[['閉じる',null,'sub stick']]);
+ X.modal(`<h2>${mv?'行き先を名前で探す':'国・地域を探す'}</h2>${mv?'':`<div class="chips" id="ft" role="group" aria-label="探し方">${[['q','検索'],['fav','お気に入り'],['hist','履歴']].map(([k,t])=>`<button data-t="${k}" class="${k==='q'?'on':''}" aria-pressed="${k==='q'}">${t}</button>`).join('')}</div>`}<input type="search" id="fq" placeholder="${mv?'地域名':'国名か地域名'}" aria-label="${mv?'地域名':'国名か地域名'}で探す" autocomplete="off" enterkeyhint="search"><div id="fl"></div>`,[['閉じる',null,'sub stick']]);
+ const ft=$('#ft'),pickI=e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i;$('#modal').hidden=true;if(X.moving()){X.focus(i);WU.onTap(i)}else X.A.jump(i)};if(ft)ft.onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;WU.snd.play('pick');for(const q of ft.children){q.classList.toggle('on',q===b);q.setAttribute('aria-pressed',q===b)}const t=b.dataset.t;$('#fq').hidden=t!=='q';if(t==='q'){$('#fl').onclick=pickI;draw()}else WU.favs.draw($('#fl'),t)};
  const inp=$('#fq'),box=$('#fl'),draw=()=>{const q=kana(inp.value.trim());let h='';
   if(!q){const by=f=>L0.filter(i=>S().R[i].o===me()).sort((a,b)=>f(b)-f(a)).slice(0,5),E=mv?[]:WU.enemies(me()).slice(0,6);
    h=`${E.length?`<h3>交戦中の国</h3>${E.map(nat).join('')}`:''}<h3>自国の兵の多い地域</h3>${by(i=>S().R[i].m).map(row).join('')||'<p class="empty">選べる地域がない</p>'}`}
   else{const A=mv?[]:hit(q,WU.alive(),nm),R=hit(q,L0,i=>M[i].n);h=`${A.length?`<h3>国</h3>${A.slice(0,12).map(nat).join('')}`:''}${R.length?`<h3>地域</h3>${R.slice(0,MAX).map(row).join('')}${R.length>MAX?`<p class="lab">ほか${R.length-MAX}件。名前を続けて入れると絞れる。</p>`:''}`:''}`||`<p class="empty">「${esc(inp.value.trim())}」を含む${mv?'行き先':'国や地域'}はない</p>`}box.innerHTML=h};
  inp.oninput=draw;inp.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){const b=box.querySelector('[data-i]');if(b&&inp.value.trim())b.click()}};
- box.onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i;$('#modal').hidden=true;if(X.moving()){X.focus(i);WU.onTap(i)}else X.A.jump(i)};draw();inp.focus({preventScroll:true})}
+ box.onclick=pickI;draw();inp.focus({preventScroll:true})}
 /* 直前の操作の取り消し */
 // 徴兵や開発のように、くじを引かず、その場で終わる操作だけを戻せる。月を進めるか、別の操作をすると戻せなくなる
 let un=null;
-function undoable(k,ok){const f=X.A[k];X.A[k]=(...a)=>{const u=X.last(),can=u&&(!ok||ok(...a)),t=S().t;f(...a);const v=X.last();if(!can||v===u||S().t!==t||S().end)return;un={u,v,p:X.panel()};
- const el=$('#toast');if(!el.classList.contains('on'))return;const b=document.createElement('button');b.dataset.a='undo';b.textContent='元に戻す';el.append(b);el.classList.add('act');X.hold(6000)}}
-function undo(){const q=un;un=null;$('#toast').classList.remove('on');if(!q||X.last()!==q.v)return X.toast('もう元に戻せない');WU.load(JSON.parse(q.u));X.done(true);if(q.p&&X.panel()===q.p)X.show(q.p,1);else if(X.sheet())X.region(X.sheet().i);guide();X.toast('元に戻した',1)}
+function undoable(k,ok){const f=X.A[k];X.A[k]=(...a)=>withUndo(()=>f(...a),!ok||ok(...a))}
+// f を行い、保存の中身が変わっていて、知らせが出ていれば、そこに「元に戻す」を付ける。can:戻せる操作か
+function withUndo(f,can=true){const u=X.last(),t=S().t;f();const v=X.last();if(!can||!u||v===u||S().t!==t||S().end)return;un={u,v,p:X.panel()};
+ const el=$('#toast');if(!el.classList.contains('on')||el.querySelector('button'))return;const b=document.createElement('button');b.dataset.a='undo';b.textContent='元に戻す';el.append(b);el.classList.add('act');X.hold(6000)}
+// 部品が後から足した操作も、同じしくみで戻せるようにする
+function undo(){const q=un;un=null;$('#toast').classList.remove('on');if(!q||X.last()!==q.v)return X.toast('もう元に戻せない');WU.load(JSON.parse(q.u));X.done(true);if(q.p&&X.panel()===q.p)X.show(q.p,1);else if(X.sheet()){const q=X.sheet();q.t==='amy'&&S().am&&WU.army.get(WU.map.V.am)?WU.amv.sheet(WU.map.V.am):q.i>=0&&X.region(q.i)}guide();X.toast('元に戻した',1)}
 /* 端末の「戻る」 */
 // ゲームの中では、いちばん上の画面を1つ閉じる。閉じるものがなければ、中断するかを確かめる。履歴に1つ印を置き、使うたびに置き直す
 const mark1=()=>{try{if(!(history.state&&history.state.wu))history.pushState({wu:1},'')}catch{}};
 const tap=b=>{if(!b||b.disabled)return false;b.click();return true};
 function closeTop(){const m=$('#modal');if(!m.hidden){tap([...m.querySelectorAll('[data-m]')].find(b=>/^(閉じる|やめる|戻る|キャンセル|続ける$)/.test(b.textContent.trim())));return true}
- if(!$('#battle').hidden)return true;if(!$('#modes').hidden)return X.modes(false),true;
- const h=$('#hint');if(!h.hidden&&tap(h.querySelector('[data-a=cancel],[data-a=scancel],[data-a=lookx]')))return true;
- for(const s of['#panel','#sheet']){const e=$(s);if(!e.hidden)return tap(e.querySelector('.head .bk')||e.querySelector('.head .x'))}return false}
+ if(!$('#battle').hidden)return true;if(!$('#modes').hidden)return X.modes(false),true;if(WU.quick.shut())return true;
+ const h=$('#hint');if(!h.hidden&&tap(h.querySelector('[data-a=cancel],[data-a=scancel],[data-a=lookx],[data-a=ampx],[data-a=msback],[data-a=msend]')))return true;
+ for(const s of['#panel','#sheet']){const e=$(s);if(!e.hidden)return tap(e.querySelector('.head .bk')||[...e.querySelectorAll('.head .x')].at(-1))}return false}
 addEventListener('popstate',()=>{if(!X||!S()||!$('#title').hidden&&$('#modal').hidden)return;if($('#title').hidden&&X.busy()){mark1();return}
  if(!closeTop())X.modal('<h2>ゲームを中断する</h2><p>いまの状態は保存されている。タイトルの「続きから」で再開できる。</p>',[['続ける',null],['タイトルへ戻る',()=>X.A.quit(),'sub']]);mark1()});
 /* つなぎ */
@@ -69,6 +73,6 @@ function init(x){X=x;const A=X.A,after=(k,f)=>{const o=A[k];A[k]=(...a)=>{const 
  for(const k of['dodraft','dodis','draftall','fort','raise','dev','dev10','learn','rsv'])undoable(k);
  undoable('domove',()=>{const q=X.sheet();return q&&q.at&&!(q.tgt>=0)&&q.at.every(j=>S().R[j].o===me())});
  for(const[k,d]of[['dodraft','men'],['draftall','men'],['dodis','men'],['dev','dev'],['dev10','dev'],['domove','mv'],['doatk','atk']])after(k,()=>did(d));after('act',v=>{if(v==='good')did('good')});
- return{find,undo,gnext:()=>now&&now.go(),gstop:()=>{put(null);X.uiSet({gd:1});guide();X.toast('案内をやめた。「国勢」の「設定・遊び方」で、また出せる',1,4000)}}}
-WU.assist={init,kana,guide,start,arm:mark1,reset:()=>{un=null}};
+ X.undoable=undoable;return{find,undo,gnext:()=>now&&now.go(),gstop:()=>{put(null);X.uiSet({gd:1});guide();X.toast('案内をやめた。「国勢」の「設定・遊び方」で、また出せる',1,4000)}}}
+WU.assist={undoable,withUndo,init,kana,guide,start,arm:mark1,reset:()=>{un=null}};
 })(globalThis);

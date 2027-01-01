@@ -9,7 +9,9 @@
  --focus:#fff;--plate:#c4a96f;--onb:#c4a96f;--oni:#1b1a12;--tx:url(../assets/textures/metal.png)}
 :root{--r:2px;--toph:56px;--navh:64px;--pad:12px;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);
  --body:"Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif;--num:Oswald,"Zen Kaku Gothic New",sans-serif;--ttl:"Zen Antique","Zen Kaku Gothic New",serif;
- --hi:inset 0 1px #ffffff2b;--k:#0d0f0e}
+ --hi:inset 0 1px #ffffff2b;--k:#0d0f0e;
+ /* 部品の大きさ・間・動き・影・押せないとき */
+ --tap:44px;--btnh:48px;--ico:24px;--s1:4px;--s2:8px;--s3:12px;--s4:16px;--fx:160ms;--ease:cubic-bezier(.2,.7,.3,1);--shadow:0 4px 14px #0008;--dis:.5}
 /* 紙の地。書類はすべてこの色 */
 #panel,#sheet,#modal>div,.res,.dos{color-scheme:light;
  --bg:#cbc1a4;--panel:#d9d0b7;--panel2:#cec4a8;--panel3:#c1b695;--line:#b1a683;--edge:#756c50;
