@@ -53,7 +53,7 @@ function gatherPlan(t,b=N().mo*.5){const P=WU.garrison(me()),F=new Map(fronts().
 function draftPlan(b=N().mo*.5,mx=Infinity){const i=WU.income(me()),one=WU.upkeepAdd(me(),1000)/1000,w=WU.enemies(me()).length>0,safe=one>0?Math.max(0,(w?i.net+N().mo/12:i.net*.7)/one):Infinity;let q=Math.min(mx,safe),c=0;const F=new Map(fronts().map(x=>[x.i,x.e])),L=WU.regs(me()).filter(i=>!S().R[i].rb).map(i=>({i,q:WU.quota(i),u:WU.draftCost(i)})).filter(x=>x.q>=10).sort((a,b)=>(F.has(b.i)?1+F.get(b.i):0)-(F.has(a.i)?1+F.get(a.i):0)||a.u-b.u||b.q-a.q),dr=[];
  for(const x of L){if(q<10)break;const m=Math.floor(Math.min(x.q*.6,q,Math.max(0,b-c)/x.u)/10)*10;if(m<10)continue;dr.push({i:x.i,m,c:m*x.u});c+=m*x.u;q-=m}return{at:dr.map(x=>x.i),mv:[],dr,c,m:sum(dr,'m'),up:WU.upkeepAdd(me(),sum(dr,'m'))}}
 // 計画を行う。送った・集めた人数と、使った資金を返す
-function runMen(p){let m=0,d=0;const a=N().mo,hit=new Set;for(const x of p.mv){const v=WU.movable(x.f,me()).m;if(v>0&&WU.move(x.f,x.to,Math.min(1,x.m/v+1e-9),me())){m+=Math.min(v,x.m);hit.add(x.to);if(S().ta)WU.army?.touch?.([x.f,x.to])}}for(const x of p.dr){const c=WU.draft(me(),x.i,x.m);if(c){d+=c;hit.add(x.i)}}return{m,d,c:a-N().mo,at:[...hit]}}
+function runMen(p){let m=0,d=0;const a=N().mo,hit=new Set;for(const x of p.mv){const v=WU.movable(x.f,me()).m;if(v>0&&WU.move(x.f,x.to,Math.min(1,x.m/v+1e-9),me())){m+=Math.min(v,x.m);hit.add(x.to);}}for(const x of p.dr){const c=WU.draft(me(),x.i,x.m);if(c){d+=c;hit.add(x.i)}}return{m,d,c:a-N().mo,at:[...hit]}}
 /* 開発 */
 // how rec:おすすめ(産業を中心に、人口の減る地域は住宅) roi:費用の安い産業から low:開発の少ない地域から。b:使ってよい資金
 const DEVH={rec:['おすすめ','収入が増える順に、人口の減る地域には住宅も'],roi:['収益を優先','産業だけを、費用の安い地域から'],low:['遅れた地域を優先','開発の少ない地域から、産業と住宅を']};
@@ -66,8 +66,7 @@ const runDev=p=>{const a=N().mo,at=new Set;let k=0;for(const x of p.L)if(WU.deve
 /* 攻撃 */
 // 敵の地域 t を攻める、おすすめの組み合わせ。守備兵を残した余りの兵を使い、足りなければ海からも足す。勝てるなら、多すぎる兵は出さない
 // safe:守備兵を残せる分だけで考える(自動の攻撃用)。返り:src=出兵元 gid=将軍 tac=戦術 c=費用 f=見込み thin=守備兵が少なくなるか
-// free:方面軍が受け持つ地域の兵は使わない(自動の攻撃用)
-function atkPlan(t,{safe,N:K=40,free}={}){const n=me(),army=i=>free&&S().ta&&!!WU.army?.of?.(i),o=S().R[t].o;if(!WU.war(o,n))return null;const P=WU.garrison(n),own=i=>WU.troop(i,n).m>0&&WU.movable(i,n).m>0&&!WU.locked(n,i)&&!army(i),A=WU.nb(t).filter(own),face=i=>WU.nb(i).some(j=>j!==t&&WU.war(n,S().R[j].o)),mo=N().mo;
+function atkPlan(t,{safe,N:K=40}={}){const n=me(),o=S().R[t].o;if(!WU.war(o,n))return null;const P=WU.garrison(n),own=i=>WU.troop(i,n).m>0&&WU.movable(i,n).m>0&&!WU.locked(n,i),A=WU.nb(t).filter(own),face=i=>WU.nb(i).some(j=>j!==t&&WU.war(n,S().R[j].o)),mo=N().mo;
  const mk=(L,pf)=>{let src=L.map(i=>[i,pf(i),n]).filter(x=>x[1]>.02&&WU.movable(x[0],n).m*x[1]>=1);const c=WU.strikeCost(n,src,undefined,t);if(c>mo){const b=WU.strikeCost(n,src.map(x=>[x[0],1e-9,n]),undefined,t),k=(mo*.98-b)/Math.max(1e-9,c-b);if(k<=.02)return null;src=src.map(x=>[x[0],x[1]*k,n])}return src.length?src:null};
  const odds=(src,tac,q=K)=>{if(!src)return null;const gid=WU.genBest(n,src.map(x=>x[0]),t),f=WU.forecast(n,src,t,q,gid,{tac,sp:false});return f&&{src,gid,tac,f,c:WU.strikeCost(n,src,undefined,t)}},better=(a,b)=>!a?b:!b?a:b.f.p>a.f.p+.005?b:a;
  const keep=i=>WU.spare(n,i,.95,P(i,face(i))),full=()=>.8,tac0=WU.TACS[0];
@@ -77,7 +76,7 @@ function atkPlan(t,{safe,N:K=40,free}={}){const n=me(),army=i=>free&&S().ta&&!!W
  for(let k=0;k<4&&z.src.length>1&&z.f.p>=.97;k++){const s=z.src.slice().sort((a,b)=>WU.movable(a[0],n).m*a[1]-WU.movable(b[0],n).m*b[1]).slice(1),q=odds(s,tac0);if(!q||q.f.p<.97)break;z=q}
  if(z.f.p<.99)for(const q of WU.TACS)if(q!==tac0)z=better(z,odds(z.src,q));
  return{t,o,...z,thin,lack:z.c>mo}}
-const runAtk=p=>{const r=WU.attack(me(),p.src,p.t,undefined,p.gid,{tac:p.tac,sp:false});if(r&&S().ta)WU.army?.touch?.([...p.src.map(x=>x[0]),p.t]);return r};
+const runAtk=p=>{return WU.attack(me(),p.src,p.t,undefined,p.gid,{tac:p.tac,sp:false})};
 // いま攻められる敵の地域。値打ちと、見えている守備兵(見えなければ推定)で並べる
 function targets(k=12){const n=me(),L=new Set,E=new Set(WU.enemies(n));if(!E.size)return[];for(const i of[...WU.regs(n),...WU.abroad(n).map(g=>g.i)])if(WU.movable(i,n).m>150)for(const j of WU.nb(i))if(E.has(S().R[j].o))L.add(j);return[...L].map(t=>[t,(WU.value(t)+.3)*(S().N[S().R[t].o].cap===t?2:1)/(1+foeM(t)/4e4)]).sort((a,b)=>b[1]-a[1]).slice(0,k).map(x=>x[0])}
 // いちばん攻めやすい所。p0:これより低い勝率なら出さない
@@ -94,9 +93,9 @@ function step(){const n=me(),x=N(),a=S().auto,c=get(),P=POL[c.p]||POL.bal,L=[],q
   if(dv>0)rec(L,'dev',`${dv}回開発した`,red?'赤字を減らすため、費用の安い産業から':`「${P.n}」の予算の範囲で、費用の安い地域から`);if(dm>0)rec(L,'men',`${fmt(dm)}人を徴兵した`,war?'前線と、人の多い地域で補充':'収支の余裕の範囲で補充');if(dm<0)rec(L,'men',`後方の兵 ${fmt(-dm)}人を解散した`,'毎月の収支が赤字だったため');if(c.men&&mx<10&&war)rec(L,'men','徴兵を見送った',c.cap&&men()>=c.cap?'兵力の上限に達しているため':'維持費で資金が尽きるおそれがあるため');
   }
  else if((c.dev||c.men)&&c.fin&&q0<floorOf(c))rec(L,'fin','開発と徴兵を見送った',`資金を最低残高(${fmt(floorOf(c))})まで残すため`);
- if(c.move&&b>1){const m=new Set(WU.marching(n)),fm=R.reduce((t,i)=>t+S().R[i].fm,0);use(()=>withPurse(b,()=>{if(war)WU.aiMoves(n);else if(!S().ta&&(WU.preps(n).length||WU.alarms().length))runMen(shiftPlan(x.mo*.6));else WU.refill(n)}));const Q=WU.marching(n).filter(f=>!m.has(f)),k=Q.length,t=sum(Q,'m')+Math.max(0,R.reduce((t,i)=>t+S().R[i].fm,0)-fm);if(k||t>100)rec(L,'move',`${fmt(t)}人を動かした`,war?'敵の多い前線へ、後方の余った兵を送るため':WU.preps(n).length?'開戦に備えて、国境へ集めるため':'守りの薄い地域を補うため')}
+ if(c.move&&b>1){const m=new Set(WU.marching(n)),fm=R.reduce((t,i)=>t+S().R[i].fm,0);use(()=>withPurse(b,()=>{if(war)WU.aiMoves(n);else if((WU.preps(n).length||WU.alarms().length))runMen(shiftPlan(x.mo*.6));else WU.refill(n)}));const Q=WU.marching(n).filter(f=>!m.has(f)),k=Q.length,t=sum(Q,'m')+Math.max(0,R.reduce((t,i)=>t+S().R[i].fm,0)-fm);if(k||t>100)rec(L,'move',`${fmt(t)}人を動かした`,war?'敵の多い前線へ、後方の余った兵を送るため':WU.preps(n).length?'開戦に備えて、国境へ集めるため':'守りの薄い地域を補うため')}
  if(c.gen&&war){const k=WU.aiGens(n);if(k)rec(L,'gen',`将軍${k}人を前線へ送った`,'敵と向き合う地域に将軍がいないため')}
- if(c.atk&&war){let k=0;const top=1+Math.min(5,Math.floor(R.length/25)),got=[],bad=[];for(let g=0;g<top;g++){const p=withPurse(Math.max(b,c.fin?0:x.mo),()=>bestAtk(.8,6,{free:1}));if(!p)break;use(()=>{const r=runAtk(p);if(r){k++;(r.took?got:bad).push(p.t)}else k=99});if(k>=99||!x.al)break}
+ if(c.atk&&war){let k=0;const top=1+Math.min(5,Math.floor(R.length/25)),got=[],bad=[];for(let g=0;g<top;g++){const p=withPurse(Math.max(b,c.fin?0:x.mo),()=>bestAtk(.8,6));if(!p)break;use(()=>{const r=runAtk(p);if(r){k++;(r.took?got:bad).push(p.t)}else k=99});if(k>=99||!x.al)break}
   if(got.length)rec(L,'atk',`${got.slice(0,3).map(i=>M[i].n).join('・')}${got.length>3?`など${got.length}地域`:''}を占領した`,'守備兵を残しても、勝率が8割を超えたため');if(bad.length)rec(L,'atk',`${bad.map(i=>M[i].n).join('・')}を攻めたが、占領できなかった`,'勝率は8割を超えていた');if(!k)rec(L,'atk','攻撃を見送った','守備兵を残して、勝率が8割を超える相手がいない')}
  const u=q0-x.mo;a.st.L=[...(a.st.L||[]),{t:S().t,c:Math.round(u),L}].slice(-LOGM)}
 // 将軍の配置を任せているとき、判断の要らない知らせを片付ける。枠が空いていれば取り立て、捕虜はそのまま留める

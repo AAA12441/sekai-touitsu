@@ -116,9 +116,6 @@ body[data-hc="1"] :is(.btn,.row,.chips button,.seg button,.ntc){outline:1px soli
 body[data-calm="1"] *,body[data-calm="1"] *::before,body[data-calm="1"] *::after{animation-duration:.01ms!important;transition-duration:.01ms!important;animation-iteration-count:1!important}
 
 
-/* 軍団の一覧 */
-.amc .bar{margin:0 0 6px}.amt{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;color:var(--dim)}.amc .kv small{font-size:12px;color:var(--dim);margin-left:8px}.amc .btns{margin-top:8px}.amh>.r small{color:var(--dim)}
-.fold>summary .amb+span{text-align:left;flex:1}
 #hint.goal{border-top:3px solid var(--warn);background:#3a3420}
 /* 将軍の比較 */
 .gcs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.gcs select{min-width:0;width:100%;min-height:44px}
@@ -137,22 +134,6 @@ body[data-calm="1"] *,body[data-calm="1"] *::before,body[data-calm="1"] *::after
 @media(max-height:600px) and (max-width:759.98px){.nbr{display:none}}
 /* 低い画面でシートを開いているあいだは、知らせを上の帯に重ね、選んだ地域を隠さない */
 @media(max-height:600px) and (max-width:759.98px){#app:has(#sheet:not([hidden])) #toast,#app:has(#sheet:not([hidden])) #toast.act{top:calc(var(--st) + 1px);bottom:auto}}
-/* 方面軍 */
-.amg9{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}.amg9 .btn{min-height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:3px 1px;font-size:13px;font-weight:700;line-height:1.2;white-space:nowrap}.amg9 .gi{width:18px;height:18px;margin:0}.amg9 .go1{background:linear-gradient(#dac38c,#b2955c);background-color:#c9ae74;color:#1b1a12}
-.amn{display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;min-height:44px;margin:0;padding:0;background:none;border:0;color:inherit;font-size:14px;white-space:nowrap}.amn i{font-style:normal;font-weight:700}.amn b{font-size:15px}
-@media(max-width:759px){#app:has(.ams) #legend,#app:has(.ams) #tools :is([data-a=home],[data-a=find],[data-a=msel],[data-a=amhq]){display:none}}
-.amop{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:44px;margin-top:8px;padding:6px 10px;text-align:left;font-size:15px;background:var(--panel2);border:1px solid var(--edge);border-left:5px solid var(--red);color:inherit}.amop span{min-width:0;overflow-wrap:anywhere}.amop b{flex:none;white-space:nowrap}.ams{margin-top:6px}
-#hint.ms .edi{margin:2px 0 0;font-size:14px;line-height:1.45;color:var(--dim);min-height:20px}#hint.ms .edb{display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:6px}#hint.ms .edb button{min-height:48px;grid-column:auto}
-.amp{padding:4px 0 8px;border-bottom:1px solid var(--line)}.amp h4{margin:8px 0 2px;font-size:16px}.amp h5{margin:6px 0 0;font-size:14px;color:var(--bad)}.amp ul{margin:2px 0;padding:0;list-style:none}.amp li{line-height:1.5;display:flex;gap:2px;align-items:baseline}.amp li:before{content:'・';flex:none}.amp .aj{min-height:44px;padding:4px 0;text-align:left;background:none;border:0;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:3px}
-#ac .amcl{min-width:44px;justify-content:center}.amc .facts{margin-top:8px}
-/* 地域や線を決めているあいだは、地図を広く使う */
-#app.amed #legend,#app.amed #guide,#app.amed #notes,#app.amed #tools button:not([data-a=zoom]){display:none}
-.amsl:has(select){grid-template-columns:1fr 54%}.amsl select{font-size:15px;padding-left:10px;text-overflow:ellipsis}
-.amhd>div{min-width:0}.amhd :is(h2,p){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.amhd p .tag{margin-right:4px}
-@media(max-width:759px) and (max-height:640px),(max-height:520px){.amg9 .gi{display:none}.amg9 .btn{min-height:44px}.ams{margin:4px 0;padding:3px 0}.amop{min-height:44px;padding:4px 8px;margin-top:5px;font-size:14px}.amop span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#app:has(.ams) #legend{display:none}}
-@media(min-width:760px){#app.amed #hint{left:auto;right:calc(10px + var(--sr));bottom:10px;width:330px;transform:none}#app.amed #hint .chips{flex-wrap:wrap}}
-@media(max-width:759px) and (max-height:640px){#sheet:has(.ams){max-height:310px}}
-.amy small{font-size:13px}
 
 /* ---- 簡単操作(js/quickPlay.js・autoRun.js) ----
    .qs:遊び方が「かんたん」か「標準」 .run:続けて進めているあいだ */

@@ -11,12 +11,10 @@ function calc(){if(!now||!now.f)return;const{f,cost}=now,kv=(a,b)=>`<div class="
 /* 戦いのあと */
 // 出した条件を覚えておく。r:戦いの結果 a:攻撃の画面の状態 cost:払った費用
 const note=(r,a,cost,b4)=>{last={t:a.t,from:[...a.on],p:a.p,q:{...a.q},tac:a.tac,sea:!!a.sea,cost,b4}};
-// 方面軍ごとの損害
-const loss=r=>S().ta&&r.army?r.army.map(id=>WU.army.get(id)).filter(a=>a&&a.n===S().me).map(a=>`<div class="kv"><span>担当の方面軍</span><b>${X.esc(a.nm)}</b></div>`).join(''):'';
 const after=r=>{if(!last||r.a!==me()||r.t!==last.t)return'';const can=j=>S().R[j].o===me(),f0=last.from.find(can),won=can(last.t),b=(k,g,t,no='')=>`<button class="btn sub" data-go="${k}" ${no?'disabled':''}>${GI(g)}${t}${no?`<small>${no}</small>`:''}</button>`;
- return`${last.cost?`<div class="kv"><span>使った資金</span><b>${fmt(Math.ceil(last.cost))}</b></div>`:''}${loss(r)}${r.end?'':`<div class="aft">${won?b('aid','move','援軍を送る',f0===undefined?'送る地域がない':''):b('again','attack','同じ条件で再び準備',WU.war(S().R[last.t].o,me())&&!last.sea?'':'いまは攻められない')}${b('fill','draft','兵力を補充',f0===undefined&&!won?'地域がない':'')}${b('src','search','攻撃元を見る',f0===undefined?'地域がない':'')}${b('army','layers','方面軍を見る',S().ta&&WU.army.list().length?'':'方面軍がない')}</div>`}`};
+ return`${last.cost?`<div class="kv"><span>使った資金</span><b>${fmt(Math.ceil(last.cost))}</b></div>`:''}${r.end?'':`<div class="aft">${won?b('aid','move','援軍を送る',f0===undefined?'送る地域がない':''):b('again','attack','同じ条件で再び準備',WU.war(S().R[last.t].o,me())&&!last.sea?'':'いまは攻められない')}${b('fill','draft','兵力を補充',f0===undefined&&!won?'地域がない':'')}${b('src','search','攻撃元を見る',f0===undefined?'地域がない':'')}</div>`}`};
 // 結果の画面で選んだ近道。どれも画面を開くだけで、決めるのは自分
-function go(k){const q=last;if(!q)return;const can=j=>S().R[j].o===me(),f0=q.from.find(can);if(k==='src')return X.A.jump(f0);if(k==='fill'){X.A.jump(can(q.t)?q.t:f0);return X.A.draft()}if(k==='army')return X.A.amhq();
+function go(k){const q=last;if(!q)return;const can=j=>S().R[j].o===me(),f0=q.from.find(can);if(k==='src')return X.A.jump(f0);if(k==='fill'){X.A.jump(can(q.t)?q.t:f0);return X.A.draft()}
  if(k==='aid'){X.region(f0);if(WU.movable(f0,me()).m<1)return X.toast('この地域の兵は、今月はもう動けない',1);return X.moveTo([q.t])}
  if(k==='again')X.again(q)}
 const init=x=>{X=x;WU.afterBattle=after;WU.goAfter=go;return{bcalc:calc}};
