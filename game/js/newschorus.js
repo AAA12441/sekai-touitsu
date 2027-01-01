@@ -32,7 +32,7 @@ function fits(l,i,c){if(!l.any)return true;const q=l.need;return!(q.jp&&c!=='JPN
 // S.vx={u:使った声の印を古い順に4字ずつ,L:[最近の10号。{no,t,k,b,h,s,x,V:[[欄の見出し,[[文,話した人]]]],q:載せた声の印}],w:最後に戦争をしていた月,a:[前の年始の同盟国],r:{国:前の年始の友好度},m:前の年始の兵力}
 const KEEP=10,store=()=>S().vx=S().vx||{u:'',L:[],w:0},recent=()=>new Set(store().L.flatMap(p=>p.q.match(/.{4}/gs)||[]));
 /* ---- いまの状況 ---- */
-const num=n=>n>=1e8?`${Math.round(n/1e7)/10}億`:n>=1e4?`${Math.round(n/1e4).toLocaleString('en-US')}万`:n>=1e3?`${Math.round(n/100)*100}`:String(Math.round(n)),worth=L=>L.slice().sort((a,b)=>M[b].v-M[a].v),land=c=>{const s=S(),L=[];for(let i=0;i<M.length;i++)if(s.own0[i]===c)L.push(i);if(L.length)return L;for(let i=0;i<M.length;i++)if(M[i].g===c||M[i].o===c)L.push(i);return L},held=c=>{const L=land(c).filter(i=>S().R[i].o===c);return L.length?L:land(c)};
+const num=n=>n>=1e8?`${Math.round(n/1e7)/10}億`:n>=1e4?`${Math.round(n/1e4).toLocaleString('en-US')}万`:n>=1e3?`${Math.round(n/100)*100}`:String(Math.round(n)),worth=L=>L.slice().sort((a,b)=>M[b].v-M[a].v),land=c=>{const s=S(),L=[];for(let i=0;i<M.length;i++)if(s.own0[i]===c)L.push(i);if(L.length)return L;for(let i=0;i<M.length;i++)if(WU.hm(i)===c||M[i].o===c)L.push(i);return L},held=c=>{const L=land(c).filter(i=>S().R[i].o===c);return L.length?L:land(c)};
 const band=t=>t<3?'t0':t<6?'t3':t<12?'t6':t<36?'t12':t<60?'t36':t<120?'t60':'t120',DEAD=[[1e7,'dd1000'],[5e6,'dd500'],[1e6,'dd100'],[5e5,'dd50'],[1e5,'dd10'],[5e4,'dd5'],[1e4,'dd1'],[1,'dd0']];
 // 平均年齢
 const ages=n=>{const T=WU.DM.total(n);let a=0,t=0;for(let k=0;k<T.M.length;k++){const v=T.M[k]+T.F[k];a+=v*(k+.5);t+=v}return t?a/t:30};
@@ -40,7 +40,7 @@ const foesOf=n=>WU.enemies(n);
 /* kind:場面(newsvoice.js と同じ。uni は世界統一) q:記事の材料 o:newsvoice.js に渡すもの。{f:印,v:文に入れる言葉,…} を返す */
 function scene(kind,q,o){const s=S(),n=me(),x=s.N[n],f=new Set(),v={W:nm(n)},add=(c,...k)=>{if(c)for(const z of k)f.add(z)},en=foesOf(n),live=x.al,uni=kind==='uni',close=/^(won|calm|lost)$/.test(kind),open=/^(attack|defend|joined)$/.test(kind),A=WU.alive(),R=WU.regs(n),wr=s.wr||[],r=close?q:null;
  const sc={f,v,kind,n,E:(o.E||[]).slice(),lost:kind==='lost',R};
- if(uni){f.add('U');add(s.t>=84,'longago');const L=R.filter(i=>M[i].g!==n);if(L.length)v.G=P(L[h32(n+s.t)%L.length]);return sc}
+ if(uni){f.add('U');add(s.t>=84,'longago');const L=R.filter(i=>WU.hm(i)!==n);if(L.length)v.G=P(L[h32(n+s.t)%L.length]);return sc}
  {const L=sc.E.filter(e=>s.N[e]&&(!close||s.N[e].al));if(L.length)v.F=nm(L[(q.no||0)%L.length])}
  if(kind==='lost'){add(1,'E','L')}
  else if(close)add(1,'E',kind==='won'?'W':'C');
@@ -63,7 +63,7 @@ function scene(kind,q,o){const s=S(),n=me(),x=s.N[n],f=new Set(),v={W:nm(n)},add
   const cap=x.cap,h=x.wx&&x.wx.h;add(x.cl||h&&h[1]===1&&s.R[h[0]].o!==n,'caplost');add(h&&h[1]===2&&!x.cl,'capback');add(!f.has('caplost')&&cap>=0&&s.R[cap].o===n&&M[cap].a.some(j=>en.includes(s.R[j].o)),'capdg');
   add(wr.some(z=>(z.b||[]).some(b=>b.s&&b.a&&s.t-b.t<=12)),'sea');
   const pal=team.slice(1);if(pal.length){f.add('pals');v.A=nm(pal[(q.no||0)%pal.length])}}
- const gone=worth(land(n).concat(M.map((_,i)=>i).filter(i=>M[i].g===n)).filter((i,k,a)=>a.indexOf(i)===k&&s.R[i].o!==n&&en.includes(s.R[i].o)));sc.gone=gone;if(gone.length){f.add('inv');v.L=P(gone[(q.no||0)%Math.min(8,gone.length)])}
+ const gone=worth(land(n).concat(M.map((_,i)=>i).filter(i=>WU.hm(i)===n)).filter((i,k,a)=>a.indexOf(i)===k&&s.R[i].o!==n&&en.includes(s.R[i].o)));sc.gone=gone;if(gone.length){f.add('inv');v.L=P(gone[(q.no||0)%Math.min(8,gone.length)])}
  add(en.some(e=>{const w=s.N[e].wx,i=w&&w.h?w.h[0]:-1;return i>=0&&s.R[i].o===n}),'foecap');
  // 国の力
  const val=c=>s.N[c].v,rank=1+A.filter(c=>val(c)>val(n)).length,H=s.hist||[],h1=H[H.length-13],h0=H[0],share=R.length/M.length,free=A.filter(c=>c!==n&&s.N[c].vs!==n),inc=WU.income(n);
@@ -73,7 +73,7 @@ function scene(kind,q,o){const s=S(),n=me(),x=s.N[n],f=new Set(),v={W:nm(n)},add
  const age=ages(n);v.O=Math.round(age);add(age>=41,'old');add(age<=24,'young');
  const tr=Object.keys(s.tr||{}).filter(z=>s.tr[z]&&z.split('|').includes(n)).map(z=>z.split('|').find(c=>c!==n)).filter(c=>s.N[c].al&&!WU.war(c,n));v.t=tr.length;add(tr.length,'trade');add(!tr.length,'notrade');if(tr.length)v.B=nm(tr[(q.no||0)%tr.length]);
  // 領土。got:よその国から得た地域
- const got=R.filter(i=>M[i].g!==n&&M[i].o!==n);sc.got=got;const fresh=(r?Object.keys(r.z||{}).filter(i=>r.z[i]===1&&s.R[i].o===n).map(Number):got.filter(i=>s.R[i].tk>s.t-12));add(got.length,'occ1');add(fresh.length,'gain');v.g=fresh.length;if(fresh.length)v.G=P(worth(fresh)[(q.no||0)%Math.min(6,fresh.length)]);
+ const got=R.filter(i=>WU.hm(i)!==n&&M[i].o!==n);sc.got=got;const fresh=(r?Object.keys(r.z||{}).filter(i=>r.z[i]===1&&s.R[i].o===n).map(Number):got.filter(i=>s.R[i].tk>s.t-12));add(got.length,'occ1');add(fresh.length,'gain');v.g=fresh.length;if(fresh.length)v.G=P(worth(fresh)[(q.no||0)%Math.min(6,fresh.length)]);
  // 外交。前の年始の記録と比べる
  const X=store(),pals=A.filter(c=>c!==n&&WU.ally(c,n)),pick=L=>L[(q.no||0)%L.length];add(pals.length,'ally');add(!pals.length&&!A.some(c=>c!==n&&WU.friend(c,n)),'alone');
  if(X.a){const a=pals.filter(c=>!X.a.includes(c)),b=X.a.filter(c=>s.N[c].al&&!pals.includes(c)&&!WU.war(c,n));add(a.length,'allynew');add(b.length&&!a.length,'allyend');if(a.length)v.A=nm(pick(a));if(b.length&&!a.length)v.C=nm(pick(b));else if(X.r){const d=Object.keys(X.r).filter(c=>s.N[c].al&&!WU.war(c,n)).map(c=>[c,WU.rel(c,n)-X.r[c]]).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]))[0];if(d&&Math.abs(d[1])>=20){f.add(d[1]>0?'relup':'reldn');v.C=nm(d[0])}}
@@ -86,17 +86,17 @@ function scene(kind,q,o){const s=S(),n=me(),x=s.N[n],f=new Set(),v={W:nm(n)},add
 /* ---- 欄ごとの、話す人のいる場所と印 ---- */
 // 1つの欄は [{f:印,v:言葉,c:話す人の国,at:[地域],w:地域から場所の書き方を作る関数}] のどれかから選ぶ。at が無ければ場所を書かない
 const with_=(sc,F,V)=>{const f=new Set(sc.f);for(const k of F)if(k)k[0]==='-'?f.delete(k.slice(1)):f.add(k);return{f,v:{...sc.v,...V}}},mix=(L,r)=>L.map(x=>[r(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
-const past0=i=>P(i)===nm(M[i].g)?P(i):`${P(i)}(もと${nm(M[i].g)})`,spot=(i,c)=>P(i)===nm(c)?P(i):`${P(i)}(${nm(c)})`;
-const home=(sc,r)=>{const s=S(),n=sc.n;if(sc.f.has('U')){const by={};for(const i of sc.R)(by[M[i].g]=by[M[i].g]||[]).push(i);return mix(Object.keys(by),r).slice(0,60).map(c=>mix(by[c],r)[0])}const own=sc.R.filter(i=>s.own0[i]===n),L=own.length?own:sc.R.length?sc.R:land(n);return mix(worth(L).slice(0,60),r)};
+const past0=i=>P(i)===nm(WU.hm(i))?P(i):`${P(i)}(もと${nm(WU.hm(i))})`,spot=(i,c)=>P(i)===nm(c)?P(i):`${P(i)}(${nm(c)})`;
+const home=(sc,r)=>{const s=S(),n=sc.n;if(sc.f.has('U')){const by={};for(const i of sc.R)(by[WU.hm(i)]=by[WU.hm(i)]||[]).push(i);return mix(Object.keys(by),r).slice(0,60).map(c=>mix(by[c],r)[0])}const own=sc.R.filter(i=>s.own0[i]===n),L=own.length?own:sc.R.length?sc.R:land(n);return mix(worth(L).slice(0,60),r)};
 const CTX={
  // 自国の暮らし。まだ別の戦争が続いているときの終戦の号外では、戦争中の声にする
- life(sc,r){const s=sc.f.has('E')&&sc.f.has('war')?with_(sc,['-E','-W','-C','M'],{}):sc;return[{f:s.f,v:s.v,c:sc.n,at:home(sc,r),w:i=>sc.f.has('U')&&M[i].g!==sc.n?past0(i):P(i),u:sc.f.has('U')}]},
+ life(sc,r){const s=sc.f.has('E')&&sc.f.has('war')?with_(sc,['-E','-W','-C','M'],{}):sc;return[{f:s.f,v:s.v,c:sc.n,at:home(sc,r),w:i=>sc.f.has('U')&&WU.hm(i)!==sc.n?past0(i):P(i),u:sc.f.has('U')}]},
  desk(sc){return[{f:sc.f,v:sc.v,c:sc.n}]},
  enemy(sc,r){const s=S();return mix(sc.E.filter(e=>s.N[e]),r).slice(0,5).map(e=>{const L=land(e),x=s.N[e],near=L.filter(i=>WU.nb(i).some(j=>s.R[j].o===sc.n)),h=x.wx&&x.wx.h,now=x.al?held(e):L,gone=!x.al||!WU.regs(e).length;return{...with_(sc,['-foecap','-nohome','-occreb',h&&s.R[h[0]].o===sc.n&&s.R[h[0]].o!==e&&'foecap',gone&&'nohome',L.some(i=>s.R[i].o===sc.n&&s.R[i].rb>0)&&'occreb'],{}),c:e,at:mix([...new Set([...worth(near).slice(0,8),...worth(now).slice(0,14)])],r),w:i=>spot(i,e)}})},
- occ(sc,r){const s=S(),n=sc.n,out=[];if(sc.lost)return out;const put=(L,F,V,w)=>{if(L.length)out.push({...with_(sc,F,V),c:M[L[0]].g,at:mix(L,r),w})},by={};
-  for(const i of sc.R){const g=M[i].g,q=s.R[i];if(g===n||M[i].o===n&&!sc.f.has('U')){if(q.tk!==undefined&&q.tk>s.t-13&&q.oc&&q.oc[0]!==n&&!sc.f.has('U')){(by['f'+q.oc[0]]=by['f'+q.oc[0]]||[]).push(i)}continue}const a=s.t-(q.tk??0),k=[g,a<6?'occ0':a<12?'occ6':a<36?'occ12':'occ36',(q.nx||0)>=3?'reocc':'',q.rb>0?'occreb':''].join(' ');(by[k]=by[k]||[]).push(i)}
+ occ(sc,r){const s=S(),n=sc.n,out=[];if(sc.lost)return out;const put=(L,F,V,w)=>{if(L.length)out.push({...with_(sc,F,V),c:WU.hm(L[0]),at:mix(L,r),w})},by={};
+  for(const i of sc.R){const g=WU.hm(i),q=s.R[i];if(g===n||M[i].o===n&&!sc.f.has('U')){if(q.tk!==undefined&&q.tk>s.t-13&&q.oc&&q.oc[0]!==n&&!sc.f.has('U')){(by['f'+q.oc[0]]=by['f'+q.oc[0]]||[]).push(i)}continue}const a=s.t-(q.tk??0),k=[g,a<6?'occ0':a<12?'occ6':a<36?'occ12':'occ36',(q.nx||0)>=3?'reocc':'',q.rb>0?'occreb':''].join(' ');(by[k]=by[k]||[]).push(i)}
   for(const k of mix(Object.keys(by).sort(),r).slice(0,sc.f.has('U')?14:7)){const L=worth(by[k]).slice(0,12);if(k[0]==='f'){const o=k.slice(1);put(L,['freed'],{F:nm(o)},P);continue}const[g,...F]=k.split(' '),x=s.N[g],at=WU.war(n,g),late=!at;put(L,[...F,!x.al&&'occgone',x.al&&x.su>=0&&'occsur',late&&x.al&&'inpeace'],{F:nm(g)},i=>sc.f.has('U')||late?past0(i):`${nm(n)}が占領した${P(i)}`)}return out},
- ref(sc,r){const s=S(),n=sc.n,out=[],L=worth(sc.R.filter(i=>s.own0[i]===n)),en=foesOf(n),all=[...new Set([...sc.E,...en])].filter(e=>s.N[e]);if(sc.lost){const o=[...new Set(land(n).flatMap(i=>WU.nb(i)))].filter(i=>!sc.E.includes(s.R[i].o)&&M[i].g!==n);return o.length?[{...with_(sc,['homeref'],{}),c:n,at:mix(o,r).slice(0,20),w:i=>`${nm(n)}から${spot(i,s.R[i].o)}へ`}]:out}if(!L.length)return out;if(sc.f.has('U'))return[{f:sc.f,v:sc.v,c:n,at:mix(L.slice(0,30),r),w:P}];
+ ref(sc,r){const s=S(),n=sc.n,out=[],L=worth(sc.R.filter(i=>s.own0[i]===n)),en=foesOf(n),all=[...new Set([...sc.E,...en])].filter(e=>s.N[e]);if(sc.lost){const o=[...new Set(land(n).flatMap(i=>WU.nb(i)))].filter(i=>!sc.E.includes(s.R[i].o)&&WU.hm(i)!==n);return o.length?[{...with_(sc,['homeref'],{}),c:n,at:mix(o,r).slice(0,20),w:i=>`${nm(n)}から${spot(i,s.R[i].o)}へ`}]:out}if(!L.length)return out;if(sc.f.has('U'))return[{f:sc.f,v:sc.v,c:n,at:mix(L.slice(0,30),r),w:P}];
   const bd=L.filter(i=>WU.nb(i).some(j=>all.includes(s.R[j].o))),far=L.filter(i=>!bd.includes(i)),put=(A,F,V,w)=>{if(A.length)out.push({...with_(sc,F,V),c:n,at:mix(A.slice(0,20),r),w})};
   for(const e of mix(all,r).slice(0,3)){const w=i=>`${nm(e)}から${P(i)}へ`,a=bd.filter(i=>WU.nb(i).some(j=>land(e).includes(j)||s.R[j].o===e));put(a,['enref',WU.war(n,e)&&'nearfront'],{E:nm(e)},w);put(far,['enref','farref'],{E:nm(e)},w)}
   const g=(sc.gone||[]).slice(0,6);for(const l of mix(g,r).slice(0,2)){put(far.length?far:L,['homeref'],{L:P(l)},i=>`${P(l)}から${P(i)}へ`);put(bd,['homeref','nearfront'],{L:P(l)},i=>`${P(l)}から${P(i)}へ`)}
@@ -127,7 +127,7 @@ const dice=x=>{let a=h32(x);return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15
 // cat の欄に、声を k 人まで足す。Z:この号でもう使ったもの{h:文,y:話す人,i:地域} old:使った声の順番 near:最近の10号の声
 function choose(cat,k,C,Z,rank,near,r,L=[],loose){const B=book()[cat],tag={},age={},job={},n0=L.length;let miss=0;if(!C.length)return L;
  for(let j=0;L.length<k&&miss<C.length;j++){const c=C[j%C.length],U=[],V=[];
-  for(const l of B){if(Z.h.has(l.h)||near.has(l.h)&&!loose||!holds(l,c.f)||l.vars.some(q=>c.v[q]===undefined))continue;const y=put(l.y,c.v);if(Z.y.has(l.y)||Z.y.has(y))continue;let i=-1;if(c.at&&!l.at){const T=c.at.length;i=-2;for(let q=0;q<T;q++){const a=c.at[(q+j)%T];if(fits(l,a,c.u?M[a].g:c.c)){if(!Z.i.has(a)){i=a;break}if(i<0)i=a}}if(i===-2)continue}else if(!fits(l,-1,c.c))continue;
+  for(const l of B){if(Z.h.has(l.h)||near.has(l.h)&&!loose||!holds(l,c.f)||l.vars.some(q=>c.v[q]===undefined))continue;const y=put(l.y,c.v);if(Z.y.has(l.y)||Z.y.has(y))continue;let i=-1;if(c.at&&!l.at){const T=c.at.length;i=-2;for(let q=0;q<T;q++){const a=c.at[(q+j)%T];if(fits(l,a,c.u?WU.hm(a):c.c)){if(!Z.i.has(a)){i=a;break}if(i<0)i=a}}if(i===-2)continue}else if(!fits(l,-1,c.c))continue;
    (rank.has(l.h)?V:U).push([l,y,i])}
   let e=null;if(U.length){const w=U.map(([l])=>l.n*.4**(tag[l.g]||0)*.65**(age[l.old]||0)*.4**(job[l.job]||0)),t=w.reduce((a,b)=>a+b,0);let z=r()*t;e=U[U.length-1];for(let q=0;q<U.length;q++)if((z-=w[q])<0){e=U[q];break}}
   else if(V.length)e=V.reduce((a,b)=>rank.get(b[0].h)<rank.get(a[0].h)?b:a);

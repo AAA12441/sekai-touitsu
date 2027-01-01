@@ -2,7 +2,7 @@
 // s:場面(peace 平時 / tense 緊張 / prep 開戦準備 / war 戦時 / ruin 世界大戦・存亡の危機 / eve 統一目前) h:強さ0〜1
 (function(G){'use strict';const WU=G.WU;
 WU.mood=was=>{const S=WU.S,me=S.me,x=S.N[me],foes=WU.enemies(me),own=n=>n===me||S.N[n].vs===me;
- if(foes.length){let home=0,lost=0,mine=0,held=0;S.R.forEach((r,i)=>{if(own(r.o))held++;if(r.o===me)mine++;if(WU.M[i].g===me){home++;if(WU.war(r.o,me))lost++}});
+ if(foes.length){let home=0,lost=0,mine=0,held=0;S.R.forEach((r,i)=>{if(own(r.o))held++;if(r.o===me)mine++;if(WU.hm(i)===me){home++;if(WU.war(r.o,me))lost++}});
   // 味方の分も数えた、こちら側の強さの割合。敵の強さは、画面に出るのと同じ推定を使う
   const us=[me,...WU.alive().filter(n=>n!==me&&WU.friend(n,me)&&foes.some(e=>WU.war(n,e)))].reduce((a,n)=>a+WU.est(me,n),0),them=foes.reduce((a,n)=>a+WU.est(me,n),0),p=us/(us+them||1),cap=x.cap<0||S.R[x.cap].o!==me;
   const dire=lost>=home/3&&lost>0||cap&&lost>0||mine<=2&&home>=6||p<.22&&lost>0,ww=!!S.ww&&[S.ww.a,S.ww.b].some(q=>q.L.includes(me));
